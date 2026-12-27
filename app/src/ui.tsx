@@ -1,7 +1,7 @@
 // Small shared pieces: icons, dates, text formatting, avatars, thumbnails, navigation.
 import type { ComponentChildren, JSX } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { thumb, thumbNow, type Thumbed } from './store';
 
 const PATHS: Record<string, string> = {
@@ -38,7 +38,42 @@ addEventListener('hashchange', () => { route.value = location.hash.slice(1) || '
 export const go = (to: string, replace = false) => {
   if (replace) { history.replaceState(null, '', `#${to}`); route.value = to; } else location.hash = to;
 };
-export const back = () => (history.length > 1 ? history.back() : go('/', true));
+/** True while a back button is being answered. The iPhone's own back swipe already animates, so it must not. */
+export const leaving = { byButton: false };
+export const back = () => {
+  leaving.byButton = true;
+  if (history.length > 1) history.back(); else go('/', true);
+  setTimeout(() => { leaving.byButton = false; }, 600);
+};
+
+/** A row of choices whose highlight glides to the one that is picked. */
+export function Glide<T extends string>({ items, value, onPick, class: name, role = 'group', label }: {
+  items: { key: T; body: ComponentChildren }[]; value: T; onPick: (key: T) => void; class: string; role?: 'group' | 'tablist' | 'navigation'; label?: string }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+  const [moving, setMoving] = useState(false);
+  useLayoutEffect(() => {
+    const el = row.current!;
+    const measure = () => {
+      const on = el.querySelector<HTMLElement>('.on');
+      if (on?.offsetWidth) setMark({ x: on.offsetLeft, w: on.offsetWidth });
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [value, items.length]);
+  useEffect(() => { const t = requestAnimationFrame(() => setMoving(true)); return () => cancelAnimationFrame(t); }, []);
+  return (
+    <div class={`glide ${name}`} ref={row} role={role} aria-label={label}>
+      {mark && <span class={`mark ${moving ? 'moving' : ''}`} style={{ width: mark.w, transform: `translateX(${mark.x}px)` }} />}
+      {items.map(({ key, body }) => (
+        <button key={key} class={key === value ? 'on' : ''} role={role === 'tablist' ? 'tab' : undefined}
+          aria-selected={role === 'tablist' ? key === value : undefined} aria-pressed={role === 'group' ? key === value : undefined}
+          aria-current={role === 'navigation' && key === value ? 'page' : undefined} onClick={() => onPick(key)}>{body}</button>))}
+    </div>
+  );
+}
 
 // --- dates ---------------------------------------------------------------------------------------
 const f = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', options);
@@ -104,14 +139,15 @@ export function useThumb(item: Thumbed): string | undefined {
   }, [item.pack, item.pack_offset]);
   return url;
 }
-const TINTS = [['#dcece6', '#376f5c'], ['#e6eaf8', '#4c5a93'], ['#f2e7db', '#966341'], ['#f1e2ec', '#905b80'], ['#e9ead8', '#6e793d'], ['#dce9ed', '#3d6470']];
 export function Avatar({ name, picture, size = 50, id = 0 }: { name: string; picture: Thumbed; size?: number; id?: number }) {
   const url = useThumb(picture);
-  const [background, color] = TINTS[id % TINTS.length];
-  const initials = name.replace(/^[~+]/, '').split(/\s+/).slice(0, 2).map(w => [...w][0] ?? '').join('').toUpperCase();
+  // Without a profile photo, everyone gets a small sky of their own. It stays the same every time.
+  let n = id;
+  for (const letter of name) n = (n * 31 + letter.codePointAt(0)!) % 9973;
+  const place = `${((n % 4) / 3) * 100}% ${((Math.floor(n / 4) % 4) / 3) * 100}%`;
   return (
-    <span class="avatar" style={{ width: size, height: size, background, color, fontSize: size * 0.36 }}>
-      {url ? <img src={url} alt="" decoding="async" /> : initials}
+    <span class="avatar" style={{ width: size, height: size, backgroundPosition: place }}>
+      {url && <img src={url} alt="" decoding="async" />}
     </span>
   );
 }

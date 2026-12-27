@@ -26,6 +26,17 @@ KINDS = {0: "text", 1: "image", 2: "video", 3: "audio", 4: "contact", 5: "locati
          7: "text", 8: "document", 10: "system", 11: "gif", 14: "deleted", 15: "sticker",
          38: "image", 39: "video", 46: "poll", 59: "call"}
 POLL_VOTE = 66
+BY_EXTENSION = {"jpg": "image", "jpeg": "image", "png": "image", "heic": "image", "webp": "sticker",
+                "mp4": "video", "mov": "video", "opus": "audio", "m4a": "audio", "mp3": "audio"}
+
+
+def tidy(name: str) -> str:
+    """WhatsApp wraps some names in invisible marks that set the writing direction."""
+    return "".join(c for c in name if c not in "\u200e\u200f\u202a\u202b\u202c\u2066\u2067\u2068\u2069").strip()
+
+
+def is_number(name: str) -> bool:
+    return not any(c.isalpha() for c in name)
 
 
 class WrongPassword(Exception):
@@ -37,7 +48,6 @@ class Stored:
     """One file inside the backup. Decrypts itself on the way out when the backup is protected."""
     path: Path
     key: Optional[bytes] = None
-    size: int = 0                      # of the plain content, only needed with a key
     start: int = 0                     # where it begins, when it sits inside a larger file
     length: Optional[int] = None
 
@@ -45,7 +55,7 @@ class Stored:
         """The plain content, piece by piece."""
         cipher = Cipher(algorithms.AES(self.key), modes.CBC(bytes(16))).decryptor() if self.key else None
         remaining = self.length if self.length is not None else self.path.stat().st_size
-        left = self.size
+        held = b""
         with open(self.path, "rb") as source:
             source.seek(self.start)
             while remaining:
@@ -54,11 +64,18 @@ class Stored:
                     raise OSError("A file in the backup is shorter than it should be")
                 remaining -= len(chunk)
                 if cipher:
-                    chunk = cipher.update(chunk)[:left]     # the last block is padded, size trims it
-                    left -= len(chunk)
-                yield chunk
-        if cipher and left:
-            raise OSError("A file in the backup is shorter than it should be")
+                    chunk = held + cipher.update(chunk)
+                    chunk, held = chunk[:-16], chunk[-16:]
+                if chunk:
+                    yield chunk
+        if cipher:
+            # The end of a protected file is marked by its padding. The size the phone lists is no use
+            # for this: it compacts databases while sending them, so they are smaller than listed.
+            pad = held[-1] if len(held) == 16 else 0
+            if not 1 <= pad <= 16 or held[-pad:] != bytes([pad]) * pad:
+                raise OSError("A file in the backup was cut off or damaged")
+            if pad < 16:
+                yield held[:-pad]
 
     def copy_to(self, target: Path) -> None:
         with open(target, "wb") as out:
@@ -242,7 +259,7 @@ class WhatsAppBackup:
             return stored
         wrapped = objects[record["EncryptionKey"].data]["NS.data"]
         key = aes_key_unwrap(self._keys.get_key(int.from_bytes(wrapped[:4], "little")), wrapped[4:])
-        return replace(stored, key=key, size=record["Size"])
+        return replace(stored, key=key)
 
     def _database(self, name: str) -> Optional[sqlite3.Connection]:
         if not self.path_of(name):
@@ -289,8 +306,28 @@ class WhatsAppBackup:
             contacts.close()
         for jid, name in self.db.execute(
                 "SELECT ZCONTACTJID, ZPARTNERNAME FROM ZWACHATSESSION WHERE ZPARTNERNAME IS NOT NULL"):
-            if jid and name.strip("\u200e\u200f "):
-                names.setdefault(jid, name.strip("\u200e\u200f "))
+            saved = tidy(name)
+            if jid and saved and not is_number(saved):
+                names[jid] = saved                 # the name in your address book wins
+            elif jid and saved:
+                names.setdefault(jid, saved)
+        # In many groups people appear under a hidden identity (@lid) instead of their number.
+        # WhatsApp keeps the pairs, so a name known for one side can be used for the other.
+        hidden = self._database("LID.sqlite")
+        if hidden:
+            for table, identity in (("ZWAZACCOUNT", "ZIDENTIFIER"), ("ZWAPHONENUMBERLIDPAIR", "ZLID")):
+                if {identity, "ZPHONENUMBER"} <= self._columns(hidden, table):
+                    for one, number in hidden.execute(
+                            f"SELECT {identity}, ZPHONENUMBER FROM {table} WHERE ZPHONENUMBER IS NOT NULL"):
+                        digits = str(number).partition("@")[0].lstrip("+")
+                        aliases.setdefault(f"{str(one).partition('@')[0]}@lid", f"{digits}@s.whatsapp.net")
+            hidden.close()
+        for pair in aliases.items():
+            known = [names[j] for j in pair if j in names and not is_number(names[j])]
+            if known:
+                best = next((n for n in known if not n.startswith("~")), known[0])
+                for jid in pair:
+                    names[jid] = best
         return names, aliases
 
     def name_of(self, jid: str) -> str:
@@ -312,8 +349,8 @@ class WhatsAppBackup:
             jid = row["s_ZCONTACTJID"]
             if not jid or jid.endswith("@status"):
                 continue
-            title = (row["s_ZPARTNERNAME"] or "").strip("\u200e\u200f ")
-            yield Chat(jid=jid, name=title or self.name_of(jid), group=jid.endswith("@g.us"),
+            title = tidy(row["s_ZPARTNERNAME"] or "")
+            yield Chat(jid=jid, name=self.name_of(jid) if is_number(title) else title, group=jid.endswith("@g.us"),
                        archived=bool(row["s_ZARCHIVED"]), picture=pictures.get(jid.partition("@")[0]))
 
     def _pictures(self) -> dict[str, Stored]:
@@ -382,7 +419,11 @@ class WhatsAppBackup:
         if kind in ("image", "video", "gif") and not text:
             text = row["i_ZTITLE"] or ""   # caption
         if kind == "other":
+            # Newer message types we have no name for: go by what they carry.
             extra["type"] = raw_type
+            kind = BY_EXTENSION.get(media.ext, "document") if media and media.path else "text" if text else "other"
+            if media and not media.path:
+                media = None
         return Message(
             chat=chat, mid=mid, ts=ts, sort=row["m_ZSORT"] or 0, from_me=from_me, sender=sender,
             kind=kind, raw_type=raw_type, text=text, reply_to=quoted_id(row["i_ZMETADATA"]),

@@ -102,29 +102,37 @@ def run(events: Events, use_phone: bool) -> None:
         except phone_backup.PhoneProblem as error:
             raise Problem(str(error), error.code) from error
 
+    if not keychain.read(keychain.DRIVE_REFRESH_TOKEN):
+        raise Problem("Google Drive is not connected yet.", "drive")
     events.send("read", "Reading chats", 0)
     archive = Archive(volume / "archive")
+    uploader = None
     try:
-        with WhatsAppBackup(find_device_folder(volume / phone_backup.FOLDER), keychain.read(keychain.IPHONE_PASSWORD)) as backup:
-            added = archive.merge(backup, lambda done, total: events.send(
-                "read", "Adding new messages and media", 100 * done / max(1, total)))
-        events.send("read", f"{added.new_messages:,} new messages, {added.new_files:,} new files ({human(added.new_bytes)})", 100)
-
-        if not keychain.read(keychain.DRIVE_REFRESH_TOKEN):
-            raise Problem("Google Drive is not connected yet.", "drive")
         drive = wa_upload.Drive()
         places = wa_upload.folders(drive)
-        wa_upload.upload_media(archive, drive, places["media"], lambda done, total, size: events.send(
-            "upload", f"Uploading {done:,} of {total:,} files ({human(size)})", 100 * done / max(1, total)))
+        uploader = wa_upload.Uploader(archive, drive, places["media"])
+        with WhatsAppBackup(find_device_folder(volume / phone_backup.FOLDER), keychain.read(keychain.IPHONE_PASSWORD)) as backup:
+            added = archive.merge(backup, on_save=uploader.queue_new, progress=lambda done, total: events.send(
+                "read", f"Adding messages and media ({uploader.done:,} files already uploaded)", 100 * done / max(1, total)))
+        uploader.queue_new()
+        events.send("read", f"{added.new_messages:,} new messages, {added.new_files:,} new files ({human(added.new_bytes)})", 100)
+
+        # The chats go first, so they can be read on the phone while the media is still on its way.
         events.send("upload", "Preparing chats for your phone")
         with tempfile.TemporaryDirectory() as out:
-            wa_upload.upload_package(archive, drive, places["app"], Path(out))
+            wa_upload.upload_package(archive, drive, places["app"], Path(out), lambda done, total: events.send(
+                "upload", f"Making small previews, {done:,} of {total:,}", 100 * done / max(1, total)))
         wa_upload.publish_key()
+        events.send("upload", "Your chats can be opened on your phone now. Media is still uploading.", chats_ready=True)
+        uploader.finish(lambda done, total, size: events.send(
+            "upload", f"Uploading {done:,} of {total:,} files ({human(size)})", 100 * done / max(1, total)))
         final = report(archive)
         (settings.FOLDER / "last-success").touch()
         events.send("done", f"Done. {final['messages']:,} messages and {final['files']:,} files ({human(final['size'])}) "
                             f"are in Google Drive and checked.", 100, report=final)
     finally:
+        if uploader:
+            uploader.stop()
         archive.close()
 
 

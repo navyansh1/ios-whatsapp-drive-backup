@@ -178,7 +178,7 @@ def test_bad_metadata_is_ignored():
     assert quoted_id(b"\xff\xff\xff") == "" and quoted_id(None) == ""
 
 
-def protect(folder: Path, password: str):
+def protect(folder: Path, password: str, listed_extra: int = 0, cut: int = 0):
     """Encrypt a fake backup the way an iPhone does."""
     def seal(key, data):
         padded = data + bytes([16 - len(data) % 16]) * (16 - len(data) % 16)
@@ -201,9 +201,9 @@ def protect(folder: Path, password: str):
     for (file_id,) in db.execute("SELECT fileID FROM Files").fetchall():
         path, key = folder / file_id[:2] / file_id, os.urandom(32)
         plain = path.read_bytes()
-        path.write_bytes(seal(key, plain))
+        path.write_bytes(seal(key, plain)[:-cut or None])
         details = {"$version": 100000, "$archiver": "NSKeyedArchiver", "$top": {"root": plistlib.UID(1)},
-                   "$objects": ["$null", {"Size": len(plain), "EncryptionKey": plistlib.UID(2)},
+                   "$objects": ["$null", {"Size": len(plain) + listed_extra, "EncryptionKey": plistlib.UID(2)},
                                 {"NS.data": struct.pack("<I", 3) + aes_key_wrap(class_key, key)}]}
         db.execute("UPDATE Files SET file = ? WHERE fileID = ?",
                    (plistlib.dumps(details, fmt=plistlib.FMT_BINARY), file_id))
@@ -233,3 +233,48 @@ def test_protected_backup_needs_the_right_password(phone, password):
     protect(folder, "correct horse")
     with pytest.raises(WrongPassword):
         WhatsAppBackup(folder, password)
+
+
+def test_databases_smaller_than_the_phone_listed(phone, archive):
+    folder = find_device_folder(phone.write())
+    protect(folder, "correct horse", listed_extra=70_000)       # iOS compacts them while sending
+    with WhatsAppBackup(folder, "correct horse") as backup:
+        assert archive.merge(backup).new_messages == 6
+
+
+def test_cut_off_file_is_noticed(phone):
+    folder = find_device_folder(phone.write())
+    protect(folder, "correct horse", cut=16)
+    with pytest.raises(OSError, match="cut off"):
+        WhatsAppBackup(folder, "correct horse")
+
+
+@pytest.mark.parametrize("saved, shown", [("Asha", "Asha"), ("\u202a+91 11111 11111\u202c", "~Asha at work")])
+def test_unsaved_people_show_their_profile_name(phone, saved, shown):
+    folder = find_device_folder(phone.write())
+    with WhatsAppBackup(folder) as backup:
+        backup.db.execute("INSERT INTO ZWAPROFILEPUSHNAME VALUES(?, 'Asha at work')", (FRIEND,))
+        backup.db.execute("UPDATE ZWACHATSESSION SET ZPARTNERNAME = ? WHERE ZCONTACTJID = ?", (saved, FRIEND))
+        backup.names, backup.aliases = backup._contacts()
+        assert next(c for c in backup.chats() if c.jid == FRIEND).name == shown
+
+
+def test_hidden_identities_get_the_name_behind_them(phone, tmp_path):
+    made = tmp_path / "lid.sqlite"
+    db = sqlite3.connect(made)
+    db.execute("CREATE TABLE ZWAZACCOUNT(ZIDENTIFIER, ZPHONENUMBER)")
+    db.execute("INSERT INTO ZWAZACCOUNT VALUES('555', ?)", (FRIEND.partition("@")[0],))
+    db.commit()
+    db.close()
+    phone.add_file("LID.sqlite", made.read_bytes())
+    with WhatsAppBackup(find_device_folder(phone.write())) as backup:
+        assert backup.name_of("555@lid") == "Asha"
+        assert backup.name_of("777@lid") == "777"
+
+
+def test_unknown_types_are_shown_by_what_they_carry(phone, archive):
+    phone.message(FRIEND, "N1", kind=42, at=200, media="Media/a/photo.jpg")
+    phone.message(FRIEND, "N2", "Your order is ready", kind=32, at=210)
+    phone.message(FRIEND, "N3", kind=71, at=220)
+    run(phone, archive)
+    assert [row(archive, m)["kind"] for m in ("N1", "N2", "N3")] == ["image", "text", "other"]

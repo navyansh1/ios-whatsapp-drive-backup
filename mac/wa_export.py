@@ -120,7 +120,7 @@ def thumbnails(archive: Archive, progress) -> dict:
         db.commit()
         buffer, rows = bytearray(), {}
 
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(3) as pool:
         for count, (row, made) in enumerate(zip(todo, pool.map(
                 lambda r: make_thumb(archive.stored(r), r["kind"]), todo)), 1):
             if row["sha"] in rows:

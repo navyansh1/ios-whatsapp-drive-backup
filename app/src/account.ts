@@ -1,5 +1,5 @@
 // Signing in, once. Afterwards the phone talks to Google Drive directly and Firebase isn't loaded.
-import { driveSource } from './source';
+import { BASE, driveSource } from './source';
 import { useSource } from './store';
 
 interface Key { client_id: string; client_secret: string; refresh_token: string; index_id: string }
@@ -47,9 +47,9 @@ async function firebase() {
     import('firebase/app'), import('firebase/auth'),
     fetch('/__/firebase/init.json').then(r => r.json()),       // provided by Firebase Hosting
   ]);
-  // Google's sign-in page returns to this address, so the app has to be opened from it.
-  if (location.host !== config.authDomain) { location.replace(`https://${config.authDomain}/`); throw new Error('Opening the right address…'); }
-  const app = getApps()[0] ?? initializeApp(config);
+  // Firebase Hosting serves the sign-in helper on every address. Using our own one matters: Safari
+  // blocks sign-in helpers that live on a different site.
+  const app = getApps()[0] ?? initializeApp({ ...config, authDomain: location.host });
   return { auth, instance: auth.getAuth(app), project: config.projectId as string };
 }
 
@@ -89,7 +89,7 @@ export async function signOut() {
   for (const name of await caches.keys()) if (!name.startsWith('shell-')) await caches.delete(name);
   const root = await navigator.storage.getDirectory();
   for await (const name of (root as any).keys()) await root.removeEntry(name, { recursive: true }).catch(() => {});
-  location.replace('/');
+  location.replace(BASE);
 }
 
 // The service worker asks for a pass whenever it streams a photo or video from Drive.

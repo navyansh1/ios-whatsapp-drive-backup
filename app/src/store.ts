@@ -1,7 +1,7 @@
 // App state, first download, updates and thumbnails.
 import { signal } from '@preact/signals';
 import { installArchive, listChats, openArchive, type Chat } from './db';
-import { sampleSource, type PackageIndex, type Source } from './source';
+import { BASE, sampleSource, type PackageIndex, type Source } from './source';
 
 export const chats = signal<Chat[]>([]);
 export const phase = signal<'starting' | 'empty' | 'downloading' | 'ready' | 'failed'>('starting');
@@ -13,6 +13,7 @@ export let source: Source = sampleSource;
 export const useSource = (next: Source) => { source = next; };
 
 let index: PackageIndex | null = null;
+const stamp = (i: PackageIndex) => `${i.database.id ?? ''}:${i.database.size}`;
 const INDEX_KEY = 'package-index';
 
 export async function start() {
@@ -33,7 +34,10 @@ export async function start() {
 }
 
 function fail(error: unknown) {
-  problem.value = String((error as Error)?.message ?? error);
+  const text = String((error as Error)?.message ?? error);
+  // Private windows have nowhere to keep the chats, and Safari reports that very vaguely.
+  problem.value = /transient reason|SecurityError|not allowed|opfs/i.test(text)
+    ? 'My Attic cannot keep your chats in a private window. Please open it in a normal one.' : text;
   if (phase.value !== 'ready') phase.value = 'failed';
 }
 
@@ -60,7 +64,8 @@ export async function update(): Promise<boolean> {
   problem.value = '';
   try {
     const latest = await source.index();
-    const changed = latest.rev !== rev.value;
+    // The revision alone is not enough: an archive rebuilt from scratch starts counting again.
+    const changed = latest.rev !== rev.value || stamp(latest) !== (index && stamp(index));
     if (changed) {
       if (phase.value !== 'ready') phase.value = 'downloading';
       const response = await source.open(latest.database);
@@ -78,6 +83,8 @@ export async function update(): Promise<boolean> {
     index = latest;
     localStorage.setItem(INDEX_KEY, JSON.stringify(latest));
     if (changed) {
+      packs.clear();
+      urls.clear();
       chats.value = await listChats();
       phase.value = 'ready';
     }
@@ -101,11 +108,11 @@ function pack(number: number): Promise<Blob> {
   if (!blob) {
     blob = (async () => {
       const cache = await caches.open('thumbs');
-      const key = `/thumbs/${number}`;
-      const cached = await cache.match(key);
-      if (cached) return cached.blob();
       const entry = index?.packs.find(p => p.pack === number);
       if (!entry) throw new Error('Thumbnail pack is not listed');
+      const key = `${BASE}thumbs/${entry.id ?? entry.file}-${entry.size}`;
+      const cached = await cache.match(key);
+      if (cached) return cached.blob();
       const data = await (await source.open(entry)).blob();
       await cache.put(key, new Response(data)).catch(() => {});
       return data;

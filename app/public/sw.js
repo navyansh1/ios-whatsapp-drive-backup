@@ -1,11 +1,14 @@
 // Keeps the app working offline, and streams photos, videos and files from Google Drive.
-const SHELL = 'shell-v1';
+const BASE = new URL(self.registration.scope).pathname;      // such as /app/
+const SHELL = 'shell-v6';
+const LOOKS = ['grain.png', 'skies.webp', 'my-attic-display.woff2', 'icon-192.png', ...['pool', 'home', 'glass'].map(name => `icon-${name}.png`),
+  ...['sky', 'water', 'cloud'].flatMap(name => [`look-${name}-light.webp`, `look-${name}-dark.webp`])].map(name => BASE + name);
 const MEDIA = 'media';
 const KEEP_WHOLE = 12e6;        // files up to this size are saved after the first open
 const MEDIA_LIMIT = 400e6;      // oldest saved files are dropped above this
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(SHELL).then(cache => cache.addAll(['/', '/manifest.webmanifest', '/icon-180.png'])));
+  event.waitUntil(caches.open(SHELL).then(cache => cache.addAll([BASE, `${BASE}manifest.webmanifest`, ...LOOKS])));
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
@@ -18,18 +21,17 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/m/')) event.respondWith(media(event.request, url));
-  else if (url.pathname.startsWith('/__/')) return;                       // Firebase sign-in pages
+  if (url.pathname.startsWith(`${BASE}m/`)) event.respondWith(media(event.request, url));
   else if (event.request.mode === 'navigate') event.respondWith(page(event.request));
-  else if (url.pathname.startsWith('/assets/')) event.respondWith(asset(event.request));
+  else if (url.pathname.startsWith(`${BASE}assets/`) || LOOKS.includes(url.pathname)) event.respondWith(asset(event.request));
 });
 
 // Newest app when online, last known one when offline or on a very slow connection.
 async function page(request) {
   const cache = await caches.open(SHELL);
-  const saved = await cache.match('/');
+  const saved = await cache.match(BASE);
   const fresh = fetch(request).then(response => {
-    if (response.ok) cache.put('/', response.clone());
+    if (response.ok) cache.put(BASE, response.clone());
     return response;
   });
   if (!saved) return fresh;
@@ -112,9 +114,9 @@ async function trim(cache) {
   }
 }
 
-// Address: /m/<Drive file>/<size>/<type>
+// Address: /app/m/<Drive file>/<size>/<type>
 async function media(request, url) {
-  const [, , id, sizeText, typeText] = url.pathname.split('/');
+  const [id, sizeText, typeText] = url.pathname.slice(`${BASE}m/`.length).split('/');
   const size = Number(sizeText), type = decodeURIComponent(typeText), key = url.pathname;
   const range = parseRange(request.headers.get('Range'), size);
   try {

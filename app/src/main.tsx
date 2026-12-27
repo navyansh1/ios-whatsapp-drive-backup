@@ -1,12 +1,15 @@
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { search, starred, type Chat, type Item, type Tab } from './db';
 import { ChatScreen } from './chat';
 import { GalleryScreen, InfoScreen } from './gallery';
 import { Viewer } from './viewer';
 import { chats, phase, problem, progress, rev, start, update, updating } from './store';
-import { Avatar, bytes, describe, go, Icon, iconFor, listDate, mark, route } from './ui';
+import { Avatar, bytes, describe, Glide, go, Icon, iconFor, leaving, listDate, mark, route } from './ui';
+import { BASE } from './source';
 import { connect, connected, finishSignIn, signIn, signOut } from './account';
+import { change, ICONS, look, MODES, THEMES } from './look';
 import './style.css';
 
 type Filter = 'all' | 'people' | 'groups' | 'archived';
@@ -38,14 +41,16 @@ function ChatList() {
   const shown = chats.value.filter(c => (term ? c.name.toLocaleLowerCase().includes(lower)
     : filter === 'archived' ? c.archived : !c.archived && (filter === 'all' || (filter === 'groups') === !!c.is_group)));
   const archived = chats.value.some(c => c.archived);
+  const span = Math.round((Date.now() / 1000 - Math.min(...chats.value.map(c => c.first_ts).filter(ts => ts > 1.2e9))) / 31557600);
+  const hint = span > 1 ? `Search ${span} years of chats` : 'Search all messages and files';
   return (
     <section class="screen root list">
-      <header class="bar big"><h1>Chats</h1></header>
       <div class="scroll" onScroll={() => (document.activeElement as HTMLElement)?.blur?.()}>
-        <label class="searchbox"><Icon name="search" size={18} /><input type="search" value={query} placeholder="Search all messages and files" enterkeyhint="search" autocomplete="off"
+        <header class="bar big"><h1>My Attic</h1></header>
+        <label class="searchbox"><Icon name="search" size={18} /><input type="search" value={query} placeholder={hint} enterkeyhint="search" autocomplete="off"
           onInput={e => setQuery(e.currentTarget.value)} /></label>
-        {!term && <div class="pills">{(['all', 'people', 'groups', ...(archived ? ['archived'] : [])] as Filter[]).map(f => (
-          <button key={f} class={f === filter ? 'on' : ''} onClick={() => setFilter(f)}>{f[0].toUpperCase() + f.slice(1)}</button>))}</div>}
+        {!term && <Glide class="pills" label="Filter" value={filter} onPick={setFilter}
+          items={(['all', 'people', 'groups', ...(archived ? ['archived'] : [])] as Filter[]).map(key => ({ key, body: key[0].toUpperCase() + key.slice(1) }))} />}
         {term && !!shown.length && <h3 class="group">Chats</h3>}
         {shown.map(c => <Row key={c.id} chat={c} query={term} />)}
         {term && <h3 class="group">Messages</h3>}
@@ -83,7 +88,16 @@ function Settings() {
   useEffect(() => { void measure(); }, []);
   const total = chats.value.reduce((sum, c) => sum + c.total, 0);
   return (
-    <section class="screen root"><header class="bar big"><h1>Archive</h1></header><div class="scroll">
+    <section class="screen root"><header class="bar big"><h1>Settings</h1></header><div class="scroll">
+      <div class="card look"><h3>Theme</h3>
+        <div class="choices">{THEMES.map(([key, label]) => (
+          <button key={key} class={`choice ${look.value.theme === key ? 'on' : ''}`} aria-pressed={look.value.theme === key} onClick={() => change({ theme: key })}>
+            <span style={{ backgroundImage: `url(${BASE}look-${key}-${document.documentElement.dataset.mode}.webp)` }} />{label}</button>))}</div>
+        <Glide class="pills" label="Light or dark" value={look.value.mode} items={MODES.map(([key, body]) => ({ key, body }))} onPick={mode => change({ mode })} /></div>
+      <div class="card look"><h3>App icon</h3>
+        <div class="choices">{ICONS.map(([key, label]) => (
+          <button key={key} class={`choice ${look.value.icon === key ? 'on' : ''}`} aria-pressed={look.value.icon === key} onClick={() => change({ icon: key })}><img src={`${BASE}icon-${key}.png`} alt="" />{label}</button>))}</div>
+        <p>iPhones only read the icon when a web app is added. To switch it, open My Attic in Safari, choose the icon here, then add it to your Home Screen again.</p></div>
       <div class="card"><div class="option"><Icon name="chat" /><span>{total.toLocaleString()} messages in {chats.value.length} chats</span></div>
         <div class="option"><Icon name="document" /><span>Backup number</span><small>{rev}</small></div>
         <div class="option"><Icon name="image" /><span>Stored on this phone</span><small>{used == null ? '…' : bytes(used)}</small></div></div>
@@ -106,7 +120,7 @@ function Welcome() {
     setBusy(true);
     signIn().catch(error => { problem.value = String(error.message ?? error); setBusy(false); });
   };
-  return <section class="screen welcome"><div class="logo"><Icon name="chat" size={44} /></div><h1>Chat Archive</h1>
+  return <section class="screen welcome"><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="" /><h1>My Attic</h1>
     {p === 'starting' && <p>Opening…</p>}
     {p === 'empty' && <><p>Your chats are downloaded once and then open instantly, even without internet.</p>{problem.value && <p class="error">{problem}</p>}
       <button class="primary" disabled={busy} onClick={begin}>{LOCAL || connected() ? 'Get my chats' : busy ? 'Opening Google…' : 'Sign in with Google'}</button></>}
@@ -115,7 +129,7 @@ function Welcome() {
   </section>;
 }
 
-const NAV = [['/', 'Chats', 'chat'], ['/media/media', 'Media', 'image'], ['/starred', 'Starred', 'star'], ['/settings', 'Archive', 'settings']] as const;
+const NAV = [['/', 'Chats', 'chat'], ['/media/media', 'Media', 'image'], ['/starred', 'Starred', 'star'], ['/settings', 'Settings', 'settings']] as const;
 
 /** Lower screens stay in place underneath, so going back is instant and keeps its scroll position. */
 function App() {
@@ -131,18 +145,35 @@ function App() {
   const depth = viewAt >= 0 ? 9 : chat ? 1 + inner.length : 0;
   return (
     <div class={`app ${depth ? 'deep' : ''}`}>
-      <div class="layer base">
-        {section === 'media' ? <GalleryScreen chat={null} tab={tab ?? 'media'} /> : section === 'starred' ? <Starred /> : section === 'settings' ? <Settings /> : <ChatList />}
-        <nav class="tabbar">{NAV.map(([to, label, icon]) => { const on = to === '/' ? !section : section === to.split('/')[1];
-          return <button key={to} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(to, true)}><Icon name={icon} size={24} />{label}</button>; })}</nav>
+      <div class={`layer base ${depth ? 'behind' : ''}`}>
+        <div class="page" key={section}>{section === 'media' ? <GalleryScreen chat={null} tab={tab ?? 'media'} /> : section === 'starred' ? <Starred /> : section === 'settings' ? <Settings /> : <ChatList />}</div>
+        <Glide class="tabbar" role="navigation" label="Main" onPick={to => go(to, true)}
+          value={NAV.find(([to]) => (to === '/' ? !section : section === to.split('/')[1]))?.[0] ?? '/'}
+          items={NAV.map(([key, label, icon]) => ({ key, body: <><Icon name={icon} size={24} />{label}</> }))} />
       </div>
-      {chat && <div class={`layer ${inner.length ? 'under' : ''}`}><ChatLayer chat={chat} params={params} active={!inner.length && viewAt < 0} /></div>}
-      {chat && inner[0] === 'info' && <div class={`layer ${tab ? 'under' : ''}`}><InfoScreen chat={chat} /></div>}
-      {chat && tab && <div class="layer"><GalleryScreen chat={chat} tab={tab} /></div>}
-      {viewAt >= 0 && <div class="layer top"><Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} /></div>}
-      {!chat && !viewAt && <div class="layer blank" />}
+      <Layer open={!!chat} covered={inner.length > 0}>{chat && <ChatLayer chat={chat} params={params} active={!inner.length && viewAt < 0} />}</Layer>
+      <Layer open={!!chat && inner[0] === 'info'} covered={!!tab}>{chat && <InfoScreen chat={chat} />}</Layer>
+      <Layer open={!!chat && !!tab}>{chat && tab && <GalleryScreen chat={chat} tab={tab} />}</Layer>
+      <Layer open={viewAt >= 0} kind="top">{viewAt >= 0 && <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} />}</Layer>
     </div>
   );
+}
+
+/** One screen in the stack. Slides in, and stays just long enough to slide out again. */
+function Layer({ open, covered = false, kind = '', children }: { open: boolean; covered?: boolean; kind?: string; children: ComponentChildren }) {
+  const [state, setState] = useState<'closed' | 'open' | 'closing'>(open ? 'open' : 'closed');
+  const held = useRef(children);
+  if (open) held.current = children;
+  useLayoutEffect(() => {
+    if (open) return setState('open');
+    if (state !== 'open') return;
+    if (!leaving.byButton) return setState('closed');
+    setState('closing');
+    const timer = setTimeout(() => { leaving.byButton = false; setState('closed'); }, 300);
+    return () => clearTimeout(timer);
+  }, [open]);
+  if (!open && state === 'closed') return null;
+  return <div class={`layer ${kind} ${covered ? 'behind' : ''} ${!open && state === 'closing' ? 'closing' : ''}`} inert={!open || covered}>{held.current}</div>;
 }
 
 function ChatLayer({ chat, params, active }: { chat: Chat; params: URLSearchParams; active: boolean }) {
@@ -155,7 +186,7 @@ function ChatLayer({ chat, params, active }: { chat: Chat; params: URLSearchPara
   return <ChatScreen key={chat.id} chat={chat} at={active && at ? Number(at) : held.at} jumpId={active && id ? Number(id) : 0} initialQuery={q} find={active && find} />;
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('/sw.js');
+if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register(`${BASE}sw.js`);
 void (async () => {
   if (!LOCAL) connect();
   try {

@@ -8,7 +8,7 @@ import json
 import subprocess
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import requests
@@ -24,8 +24,9 @@ API = "https://www.googleapis.com/drive/v3/files"
 UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
 FOLDER = "application/vnd.google-apps.folder"
 FIELDS = "id,size,md5Checksum"
-CHUNK = 16 * 1024 * 1024
-WORKERS = 6
+CHUNK = 8 * 1024 * 1024
+WORKERS = 12
+SMALL = 4 * 1024 * 1024             # sent in one request instead of two
 
 
 class Drive:
@@ -78,9 +79,19 @@ class Drive:
     def send(self, path: Path | Stored, file_id: str, name: str, mime: str, parent: str) -> dict:
         """Upload a new file under an ID chosen beforehand. Returns what Drive now holds."""
         size = path.length if isinstance(path, Stored) else path.stat().st_size
+        facts = {"id": file_id, "name": name, "parents": [parent]}
+        if 0 < size <= SMALL:
+            content = b"".join(path.chunks()) if isinstance(path, Stored) else path.read_bytes()
+            edge = f"part-{file_id}"
+            body = (f"--{edge}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{json.dumps(facts)}\r\n"
+                    f"--{edge}\r\nContent-Type: {mime}\r\n\r\n").encode() + content + f"\r\n--{edge}--".encode()
+            answer = self.call("POST", UPLOAD, accept=(200, 409), data=body,
+                               params={"uploadType": "multipart", "fields": FIELDS},
+                               headers={"Content-Type": f"multipart/related; boundary={edge}"})
+            return self.details(file_id) if answer.status_code == 409 else answer.json()
         start = self.call("POST", UPLOAD, accept=(200, 409), params={"uploadType": "resumable", "fields": FIELDS},
                           headers={"X-Upload-Content-Type": mime, "X-Upload-Content-Length": str(size)},
-                          json={"id": file_id, "name": name, "parents": [parent]})
+                          json=facts)
         if start.status_code == 409:                 # an earlier run already finished this one
             return self.details(file_id)
         return self._send_content(start.headers["Location"], path, size, mime)
@@ -117,48 +128,93 @@ def folders(drive: Drive) -> dict:
     return known
 
 
-def upload_media(archive: Archive, drive: Drive, parent: str, progress=lambda done, total, size: None) -> int:
-    db = archive.db
-    archive.save()
-    missing = db.execute("SELECT count(*) FROM media WHERE drive_id IS NULL").fetchone()[0]
-    if missing:
-        ids = iter(drive.new_ids(missing))
-        for (sha,) in db.execute("SELECT sha FROM media WHERE drive_id IS NULL").fetchall():
-            db.execute("UPDATE media SET drive_id = ? WHERE sha = ?", (next(ids), sha))
-        db.commit()                                  # remembered before anything is sent
-    todo = db.execute("""
-        SELECT media.*, max(messages.ts) AS ts, chats.name AS chat FROM media
-        LEFT JOIN messages ON messages.media = media.sha LEFT JOIN chats ON chats.jid = messages.chat
-        WHERE verified IS NULL GROUP BY media.sha ORDER BY ts DESC""").fetchall()
-    total, done, sent, wrong = len(todo), 0, 0, []
+class Uploader:
+    """Sends media in the background while the archive is still being filled.
 
-    def one(row):
+    Only the worker threads talk to Drive, and only the calling thread writes to the archive.
+    """
+    ROUNDS = 5
+
+    def __init__(self, archive: Archive, drive: Drive, parent: str):
+        self.archive, self.drive, self.parent = archive, drive, parent
+        self.pool = ThreadPoolExecutor(WORKERS)
+        self.jobs: dict = {}
+        self.ids: list[str] = []
+        self.tries: dict[str, int] = {}
+        self.failed: dict[str, str] = {}
+        self.last_row = self.total = self.done = self.sent = 0
+
+    def queue_new(self) -> None:
+        """Send everything added to the archive since the last call that Drive has not confirmed."""
+        db = self.archive.db
+        self.archive.save()
+        fresh = db.execute("SELECT rowid, sha FROM media WHERE drive_id IS NULL AND rowid > ?", (self.last_row,)).fetchall()
+        if fresh:
+            if len(self.ids) < len(fresh):
+                self.ids += self.drive.new_ids(max(1000, len(fresh)))
+            db.executemany("UPDATE media SET drive_id = ? WHERE sha = ?", [(self.ids.pop(), r["sha"]) for r in fresh])
+            db.commit()                              # remembered before anything is sent
+        rows = db.execute("""
+            SELECT media.rowid AS at, media.*, max(messages.ts) AS ts, chats.name AS chat FROM media
+            LEFT JOIN messages ON messages.media = media.sha LEFT JOIN chats ON chats.jid = messages.chat
+            WHERE media.verified IS NULL AND media.rowid > ? GROUP BY media.rowid ORDER BY media.rowid""",
+                          (self.last_row,)).fetchall()
+        for row in rows:
+            self.jobs[self.pool.submit(self._send, row)] = row
+            self.last_row = row["at"]
+            self.total += 1
+        self.collect()
+
+    def _send(self, row) -> bool:
         day = time.strftime("%Y-%m-%d", time.localtime(row["ts"])) if row["ts"] else "Profile photo"
         chat = "".join(c for c in (row["chat"] or "") if c.isalnum() or c in " -_").strip()[:40]
         name = " ".join(p for p in (day, chat, row["sha"][:8]) if p) + (f".{row['ext']}" if row["ext"] else "")
-        held = drive.send(archive.stored(row), row["drive_id"], name,
-                          (row["mime"] or "").split(";")[0] or "application/octet-stream", parent)
+        held = self.drive.send(self.archive.stored(row), row["drive_id"], name,
+                               (row["mime"] or "").split(";")[0] or "application/octet-stream", self.parent)
         return held.get("md5Checksum") == row["md5"] and int(held.get("size", -1)) == row["size"]
 
-    with ThreadPoolExecutor(WORKERS) as pool:
-        jobs = {pool.submit(one, row): row for row in todo}
-        for job in as_completed(jobs):
-            row = jobs[job]
-            if job.result():
-                db.execute("UPDATE media SET verified = ? WHERE sha = ?", (time.time(), row["sha"]))
-                db.commit()
-            else:
-                wrong.append(row["sha"])
-            done, sent = done + 1, sent + row["size"]
-            progress(done, total, sent)
-    if wrong:
-        raise RuntimeError(f"{len(wrong)} files did not match after upload and are not marked safe.")
-    return total
+    def collect(self) -> None:
+        """Record what has arrived. A file that failed goes to the back of the queue."""
+        for job in [j for j in self.jobs if j.done()]:
+            row = self.jobs.pop(job)
+            try:
+                if job.result():
+                    self.archive.db.execute("UPDATE media SET verified = ? WHERE sha = ?", (time.time(), row["sha"]))
+                    self.done, self.sent = self.done + 1, self.sent + row["size"]
+                    continue
+                self.failed[row["sha"]] = "the copy in Drive does not match"
+            except Exception as error:
+                self.tries[row["sha"]] = self.tries.get(row["sha"], 0) + 1
+                if self.tries[row["sha"]] < self.ROUNDS:
+                    self.jobs[self.pool.submit(self._send, row)] = row
+                else:
+                    self.failed[row["sha"]] = str(error)
+        self.archive.db.commit()
+
+    def finish(self, progress=lambda done, total, size: None) -> int:
+        while self.jobs:
+            wait(list(self.jobs), timeout=5, return_when=FIRST_COMPLETED)
+            self.collect()
+            progress(self.done, self.total, self.sent)
+        self.pool.shutdown()
+        if self.failed:
+            raise RuntimeError(f"{len(self.failed)} files did not reach Drive correctly and are not marked safe "
+                               f"({next(iter(self.failed.values()))})")
+        return self.done
+
+    def stop(self) -> None:
+        self.pool.shutdown(wait=False, cancel_futures=True)
 
 
-def upload_package(archive: Archive, drive: Drive, parent: str, out: Path) -> dict:
+def upload_media(archive: Archive, drive: Drive, parent: str, progress=lambda done, total, size: None) -> int:
+    uploader = Uploader(archive, drive, parent)
+    uploader.queue_new()
+    return uploader.finish(progress)
+
+
+def upload_package(archive: Archive, drive: Drive, parent: str, out: Path, progress=lambda done, total: None) -> dict:
     """Send chats and thumbnails first and the index last, so phones never see a half-finished backup."""
-    index = export(archive, out)
+    index = export(archive, out, progress)
     held = settings.load().get("drive_package", {})
     for entry in [index["database"], *index["packs"]]:
         if entry["file"] not in held:

@@ -7,6 +7,7 @@ import { source } from './store';
 import { Avatar, back, Button, bytes, clock, dayKey, dayTitle, describe, go, Icon, iconFor, PlayIcon, rich, time, useThumb } from './ui';
 
 const PAGE = 50;
+const FIRST = 22;                 // enough to fill the screen while it slides in; the rest follows
 
 // --- voice messages: one shared player, so starting one stops the other ---------------------------
 const player = new Audio();
@@ -116,14 +117,14 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
 
   async function show(pos: number | null) {
     const token = ++range.current.token;
-    const from = Math.max(0, pos == null ? chat.total - PAGE : pos - PAGE);
+    const from = Math.max(0, pos == null ? chat.total - FIRST : pos - PAGE);
     const to = pos == null ? chat.total : Math.min(chat.total, pos + PAGE);
     const loaded = await messagesBetween(chat.id, from, to);
     if (token !== range.current.token) return;
     range.current = { from, to, busy: false, token };
     target.current = pos;
     setItems(loaded);
-    if (pos == null) scroller.current?.scrollTo(0, 0);
+    if (pos == null) { scroller.current?.scrollTo(0, 0); setTimeout(() => { if (token === range.current.token) void more(true); }, 380); }
     else { setFlash(pos); setTimeout(() => setFlash(null), 1800); }
   }
   useEffect(() => { void show(at); }, [chat.id, at]);

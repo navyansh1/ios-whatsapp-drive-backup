@@ -58,6 +58,16 @@ class Handler(BaseHTTPRequestHandler):
                     session["data"] = session["data"][:-1] + b"?"
                 drive.files[file_id] = session["data"]
                 return self.reply(200, self.facts(file_id))
+            if "uploadType=multipart" in self.path:
+                edge = re.search(r"boundary=(\S+)", self.headers["Content-Type"])[1].encode()
+                _, facts, content, end = body.split(b"--" + edge)
+                wanted = json.loads(facts.split(b"\r\n\r\n", 1)[1])["id"]
+                if wanted in drive.files:
+                    return self.reply(409)
+                drive.creations += 1
+                content = content.split(b"\r\n\r\n", 1)[1][:-2]
+                drive.files[wanted] = content[:-1] + b"?" if drive.damage else content
+                return self.reply(200, self.facts(wanted))
             if self.path.startswith("/upload"):
                 wanted = json.loads(body or b"{}").get("id") or self.path.split("?")[0].rsplit("/", 1)[1]
                 if self.command == "POST" and wanted in drive.files:
@@ -82,6 +92,7 @@ def server(monkeypatch):
     monkeypatch.setattr(wa_upload, "API", f"{base}/files")
     monkeypatch.setattr(wa_upload, "UPLOAD", f"{base}/upload")
     monkeypatch.setattr(wa_upload, "CHUNK", 1000)
+    monkeypatch.setattr(wa_upload, "SMALL", 1000)        # so both ways of sending are used
     yield fake
     fake.shutdown()
 
@@ -137,3 +148,25 @@ def test_damaged_upload_is_never_marked_safe(archive, drive, server):
     with pytest.raises(RuntimeError, match="not marked safe"):
         wa_upload.upload_media(archive, drive, "folder")
     assert verified(archive) == 0
+
+
+def test_uploads_while_the_archive_is_still_filling(archive, drive, server, tmp_path):
+    uploader = wa_upload.Uploader(archive, drive, "folder")
+    uploader.queue_new()
+    for number in range(40):
+        (tmp_path / "more").write_bytes(b"%d" % number * 700)
+        archive.store_file(tmp_path / "more", "bin", "", Report())
+        if number % 9 == 0:
+            uploader.queue_new()
+    uploader.queue_new()
+    assert uploader.finish() == 43
+    assert verified(archive) == 43 and len(server.files) == 43 and server.creations == 43
+
+
+def test_file_that_keeps_failing_is_reported_but_the_rest_arrive(archive, drive, server, monkeypatch):
+    send = drive.send
+    monkeypatch.setattr(drive, "send", lambda source, *rest: (_ for _ in ()).throw(OSError("offline"))
+                        if source.length == 3500 else send(source, *rest))
+    with pytest.raises(RuntimeError, match="1 files .*offline"):
+        wa_upload.upload_media(archive, drive, "folder")
+    assert verified(archive) == 2

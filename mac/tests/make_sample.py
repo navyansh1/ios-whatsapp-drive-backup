@@ -1,6 +1,6 @@
 """Make a large made-up archive so the phone app can be built and speed-tested without real chats.
 
-Usage: make_sample.py <archive folder> <package folder> [messages]
+Usage: make_sample.py <archive folder> <package folder> [messages] [folder with your own .jpg pictures]
 """
 import hashlib
 import math
@@ -19,14 +19,28 @@ from wa_archive import Archive, Report  # noqa: E402
 from wa_export import export  # noqa: E402
 
 random.seed(7)
-PEOPLE = ["Meera", "Arjun", "Riya", "Kabir", "Mom", "Dad", "Ishaan", "Tara", "Dev", "Nisha"]
-GROUPS = ["College Friends", "Family", "Office", "Weekend Trip", "Badminton Club"]
+PEOPLE = ["Diva", "Navy", "Sofia", "Noah", "Mom", "Dad", "Lucas", "Chloe", "Oliver", "Mia"]
+GROUPS = ["College Friends", "Family", "Office", "Weekend Trip", "Tennis Club"]
 LINES = ["Reached safely", "Let us finalise the date", "Can you send the itinerary again?", "Haha yes 😂",
          "Call me when you are free", "मैं घर पहुँच गया", "कल मिलते हैं, ठीक है?", "Sure, sending it now",
-         "Look at this https://maps.google.com/?q=Jaipur", "Happy birthday! 🎉", "Meeting moved to 4 pm",
-         "Did you book the train tickets?", "Khana kha liya?", "The invoice is attached", "Good morning",
+         "Look at this https://maps.google.com/?q=Lisbon", "Happy birthday! 🎉", "Meeting moved to 4 pm",
+         "Did you book the train tickets?", "Have you had lunch?", "The invoice is attached", "Good morning",
          "This one is a longer message, because real chats have a few of those as well. It should wrap "
          "over several lines and still look right in the bubble."]
+
+
+# How the newest messages in some chats read: (minutes ago, who, text or "photo"/"voice"). "me" is you.
+ENDINGS = {
+    "Diva": [(64, "Diva", "Found this while cleaning up my phone!"), (63, "Diva", "photo"), (58, "me", "No way. Our first trip 😄"),
+             (57, "me", "I thought this one was gone"), (52, "Diva", "Me too. Save it somewhere safe"), (50, "me", "Already in my attic"), (6, "Diva", "Perfect ❤️")],
+    "Weekend Trip": [(140, "Noah", "Train is at 6:10, platform 4"), (131, "Chloe", "Window seat is mine"), (38, "Noah", "photo")],
+    "Mom": [(190, "Mom", "Did you get home?"), (186, "me", "Just walked in"), (185, "Mom", "Eat something ❤️")],
+    "Navy": [(420, "me", "Send me the song from last night"), (415, "Navy", "voice")],
+    "College Friends": [(1500, "Sofia", "Same place, same time?"), (1494, "me", "Always"), (1490, "Mia", "I'm in!")],
+    "Dad": [(1700, "Dad", "Call me when you are free")],
+    "Sofia": [(2900, "me", "Happy birthday! 🎉"), (2890, "Sofia", "Thank you!! See you at 8")],
+    "Tennis Club": [(3100, "Oliver", "Court booked for Sunday 7 am")],
+}
 
 
 def picture(path: Path, n: int):
@@ -43,7 +57,7 @@ def picture(path: Path, n: int):
     image.save(path, "JPEG", quality=82)
 
 
-def main(folder: Path, out: Path, total: int):
+def main(folder: Path, out: Path, total: int, own: list[Path]):
     for target in (folder, out):
         if target.exists():
             shutil.rmtree(target)
@@ -52,14 +66,17 @@ def main(folder: Path, out: Path, total: int):
     files = {"image": [], "video": [], "audio": [], "document": []}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        for n in range(150):
-            picture(tmp / "p.jpg", n)
-            files["image"].append(archive.store_file(tmp / "p.jpg", "jpg", "image/jpeg", report))
+        for n in range(len(own) or 150):
+            if not own:
+                picture(tmp / "p.jpg", n)
+            files["image"].append(archive.store_file(own[n] if own else tmp / "p.jpg", "jpg", "image/jpeg", report))
         jobs = []
         for n in range(4):
-            jobs.append(("video", "mp4", "video/mp4", [
-                "-f", "lavfi", "-i", f"testsrc2=size=640x360:rate=24:duration={4 + n}", "-f", "lavfi", "-i",
-                f"sine=frequency={300 + n * 90}:duration={4 + n}", "-pix_fmt", "yuv420p", "-c:v", "libx264",
+            moving = ["-loop", "1", "-t", str(4 + n), "-i", str(own[n]), "-vf", "scale=960:-2,crop=640:360:x='t*40':y=60"] if own else [
+                "-f", "lavfi", "-i", f"testsrc2=size=640x360:rate=24:duration={4 + n}"]
+            tail = moving[6:]
+            jobs.append(("video", "mp4", "video/mp4", [*moving[:6], "-f", "lavfi", "-i",
+                f"sine=frequency={300 + n * 90}:duration={4 + n}", *(tail if own else []), "-pix_fmt", "yuv420p", "-c:v", "libx264",
                 "-c:a", "aac", "-movflags", "+faststart"]))
             jobs.append(("audio", "opus", "audio/ogg; codecs=opus", [
                 "-f", "lavfi", "-i", f"sine=frequency={220 + n * 70}:duration={5 + n * 3}", "-c:a", "libopus",
@@ -81,27 +98,35 @@ def main(folder: Path, out: Path, total: int):
         db.execute("INSERT INTO chats VALUES(?,?,?,0,?)", (jid, name, group, files["image"][i] if i % 3 else None))
     for jid, name, group in chats[:len(PEOPLE)]:
         db.execute("INSERT INTO people VALUES(?,?)", (jid, name))
-    end, share = 1_798_300_000, [math.exp(-i / 4) for i in range(len(chats))]
+    now = time.time()
+    end, share = now - 4 * 86400, [math.exp(-i / 4) for i in range(len(chats))]
     made = 0
     for (jid, name, group), weight in zip(chats, share):
         count = max(30, int(total * weight / sum(share)))
         ts, previous = end - count * 2600 - random.randint(0, 200000), ""
         for n in range(count):
-            ts += random.choice([20, 45, 90, 400, 3000, 12000])
+            ts = min(ts + random.choice([20, 45, 90, 400, 3000, 12000]), end - (count - n) * 9)
             kind = random.choices(["text", "image", "video", "audio", "document"], [86, 9, 1, 3, 1])[0]
             sha = random.choice(files[kind]) if kind != "text" else None
-            missing = kind != "text" and random.random() < 0.03
+            missing = kind != "text" and random.random() < 0.03 and n < count - 400
             mid = hashlib.md5(f"{jid}{n}".encode()).hexdigest()[:20].upper()
             me = random.random() < 0.45
             row = db.execute("SELECT size FROM media WHERE sha = ?", (sha,)).fetchone() if sha else None
             db.execute(f"INSERT INTO messages VALUES({','.join('?' * 20)})", (
                 jid, mid, int(me), ts, n, "" if me else (random.choice(chats[:10])[0] if group else jid), kind,
-                random.choice(LINES) if kind == "text" else ("Beautiful view" if kind == "image" and n % 7 == 0 else ""),
+                random.choice([line for line in LINES if line.isascii()] if n > count - 40 else LINES) if kind == "text" else ("Beautiful view" if kind == "image" and n % 7 == 0 else ""),
                 previous if random.random() < 0.06 else "", int(random.random() < 0.004), 0,
                 0, None if missing else sha, "Weekend itinerary.pdf" if kind == "document" else "",
                 row["size"] if row else 0, random.randint(4, 14) if kind in ("audio", "video") else 0,
                 None, None, "", 1))
             previous, made = mid, made + 1
+        for minutes, who, line in ENDINGS.get(name, []):
+            kind = {"photo": "image", "voice": "audio"}.get(line, "text")
+            sha = files["image"][len(name) % len(files["image"])] if kind == "image" else files["audio"][2] if kind == "audio" else None
+            db.execute(f"INSERT INTO messages VALUES({','.join('?' * 20)})", (
+                jid, f"END{name}{minutes}", int(who == "me"), now - minutes * 60, 10**9 - minutes, "" if who == "me" else next(j for j, n, _ in chats if n == who),
+                kind, line if kind == "text" else "", "", 0, 0, 0, sha, "", 1 if sha else 0, 42 if kind == "audio" else 0, None, None, "", 1))
+            made += 1
     db.commit()
     started = time.time()
     index = export(archive, out)
@@ -116,4 +141,5 @@ def main(folder: Path, out: Path, total: int):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 60000)
+    main(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 60000,
+         sorted(Path(sys.argv[4]).glob("*.jpg")) if len(sys.argv) > 4 else [])

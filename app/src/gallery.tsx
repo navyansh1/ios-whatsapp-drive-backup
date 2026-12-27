@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { groupPeople, tabCounts, tabItems, tabMonths, type Chat, type Item, type Tab } from './db';
 import { Voice } from './chat';
-import { Avatar, back, Button, bytes, clock, date, dateTime, go, Icon, month, PlayIcon, tileDate, useThumb } from './ui';
+import { Avatar, back, Button, bytes, clock, date, dateTime, Glide, go, Icon, month, PlayIcon, tileDate, useThumb } from './ui';
 
 const TABS: [Tab, string][] = [['media', 'Media'], ['docs', 'Docs'], ['links', 'Links'], ['audio', 'Audio']];
 const PAGE = 60, HEADER = 44, GAP = 2;
@@ -143,10 +143,9 @@ export function GalleryScreen({ chat, tab }: { chat: Chat | null; tab: Tab }) {
         {chat && <Button icon="back" label="Back" onClick={back} />}
         <div class="title"><span><b>{chat ? chat.name : 'All media'}</b>{chat && <small>Media, docs, links and audio</small>}</span></div>
       </header>
-      <nav class="tabs" role="tablist">{TABS.map(([key, label]) => (
-        <button key={key} role="tab" aria-selected={key === tab} class={key === tab ? 'on' : ''}
-          onClick={() => go(chat ? `/chat/${chat.id}/info/${key}` : `/media/${key}`, true)}>{label}</button>))}</nav>
-      <Gallery chat={chat} tab={tab} base={base} />
+      <Glide class="tabs" role="tablist" value={tab} items={TABS.map(([key, body]) => ({ key, body }))}
+        onPick={key => go(chat ? `/chat/${chat.id}/info/${key}` : `/media/${key}`, true)} />
+      <Gallery key={tab} chat={chat} tab={tab} base={base} />
     </section>
   );
 }

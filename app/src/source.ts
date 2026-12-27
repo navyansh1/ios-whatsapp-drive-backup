@@ -1,6 +1,9 @@
 // Where the archive comes from: made-up sample files during development, Google Drive for real use.
 import type { Item } from './db';
 
+/** The folder this app is served from, such as /app/. */
+export const BASE = import.meta.env.BASE_URL;
+
 export interface PackageIndex {
   format: number; rev: number; messages: number; created?: number;
   database: { file: string; id?: string; size: number; unpacked: number };
@@ -18,9 +21,9 @@ async function ok(response: Response): Promise<Response> {
 }
 
 export const sampleSource: Source = {
-  index: async () => (await ok(await fetch('/sample/index.json', { cache: 'no-store' }))).json(),
-  open: async ({ file }) => ok(await fetch(`/sample/${file}`)),
-  mediaUrl: item => (item.sha ? `/sample/media/${item.sha}.${item.ext}` : null),
+  index: async () => (await ok(await fetch(`${BASE}sample/index.json`, { cache: 'no-store' }))).json(),
+  open: async ({ file }) => ok(await fetch(`${BASE}sample/${file}`)),
+  mediaUrl: item => (item.sha ? `${BASE}sample/media/${item.sha}.${item.ext}` : null),
 };
 
 export function driveSource(token: () => Promise<string>, indexId: string): Source {
@@ -32,7 +35,7 @@ export function driveSource(token: () => Promise<string>, indexId: string): Sour
     open: ({ id }) => get(id!),
     // The service worker answers this address by streaming the file from Drive.
     mediaUrl: item => (item.drive_id
-      ? `/m/${item.drive_id}/${item.size ?? 0}/${encodeURIComponent(item.mime || guessMime(item.ext))}`
+      ? `${BASE}m/${item.drive_id}/${item.size ?? 0}/${encodeURIComponent(item.mime || guessMime(item.ext))}`
       : null),
   };
 }

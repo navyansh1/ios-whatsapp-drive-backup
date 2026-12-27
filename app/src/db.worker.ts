@@ -3,7 +3,7 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
 type Request =
   | { id: number; op: 'open' }
-  | { id: number; op: 'install'; rev: number; stream: ReadableStream<Uint8Array> }
+  | { id: number; op: 'install'; rev: number; feed: MessagePort }
   | { id: number; op: 'query'; sql: string; bind?: unknown[] };
 
 let pool: any;
@@ -30,16 +30,16 @@ async function open(): Promise<number> {
   return newest;
 }
 
-async function install(rev: number, stream: ReadableStream<Uint8Array>): Promise<number> {
+async function install(rev: number, feed: MessagePort): Promise<number> {
   const p = await getPool();
   const target = nameOf(rev);
-  const reader = stream.getReader();
+  const next = () => new Promise<Uint8Array | undefined>((resolve, reject) => {
+    feed.onmessage = ({ data }) => (data.error ? reject(new Error(data.error)) : resolve(data.chunk));
+    feed.postMessage('next');
+  });
   try {
     // Written piece by piece, so a large archive never has to fit in memory.
-    await p.importDb(target, async () => {
-      const { done, value } = await reader.read();
-      return done ? undefined : value;
-    });
+    await p.importDb(target, next);
     const check = new p.OpfsSAHPoolDb(target);
     const good = check.selectValue('SELECT count(*) FROM chats') > 0
       && Number(check.selectValue("SELECT value FROM meta WHERE key = 'rev'")) === rev;
@@ -56,7 +56,7 @@ async function install(rev: number, stream: ReadableStream<Uint8Array>): Promise
 
 async function handle(message: Request) {
   if (message.op === 'open') return open();
-  if (message.op === 'install') return install(message.rev, message.stream);
+  if (message.op === 'install') return install(message.rev, message.feed);
   if (!db) throw new Error('No archive on this phone yet.');
   return db.exec({ sql: message.sql, bind: message.bind?.length ? message.bind : undefined,
     rowMode: 'object', returnValue: 'resultRows' });

@@ -1,4 +1,4 @@
-# iPhone WhatsApp archive on Google Drive
+# My Attic: iPhone WhatsApp backup to Google Drive
 
 Back up WhatsApp from an iPhone to your own Google Drive, then read and search it in a fast web app that works like a messenger and opens offline.
 

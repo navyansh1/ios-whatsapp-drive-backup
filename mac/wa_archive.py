@@ -51,7 +51,7 @@ class Archive:
         self.db = sqlite3.connect(self.folder / "archive.db")
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode = WAL")
-        self.db.execute("PRAGMA cache_size = -200000")
+        self.db.execute("PRAGMA cache_size = -64000")
         self.db.executescript(SCHEMA)
 
     def close(self):
@@ -95,7 +95,7 @@ class Archive:
         report.new_bytes += where.length
         return digest
 
-    def merge(self, backup: WhatsAppBackup, progress=lambda done, total: None) -> Report:
+    def merge(self, backup: WhatsAppBackup, progress=lambda done, total: None, on_save=lambda: None) -> Report:
         report = Report()
         rev = (self.db.execute("SELECT max(rev) FROM runs").fetchone()[0] or 0) + 1
         self.db.execute("INSERT INTO runs(rev, started) VALUES(?, ?)", (rev, time.time()))
@@ -113,6 +113,7 @@ class Archive:
             self._merge_message(message, rev, report)
             if report.seen % 2000 == 0:
                 self.save()
+                on_save()
                 progress(report.seen, total)
         for jid in senders - {""}:
             self.db.execute("INSERT INTO people VALUES(?,?) ON CONFLICT(jid) DO UPDATE SET name = excluded.name",
@@ -151,6 +152,8 @@ class Archive:
         elif m.kind != "deleted":
             if m.text and m.text != old["text"]:
                 updates["text"] = m.text
+            if old["kind"] == "other" and m.kind != "other":
+                updates["kind"] = m.kind         # a newer version of this tool knows the type
             if int(m.edited) != old["edited"] and m.edited:
                 updates["edited"] = 1
             if int(m.starred) != old["starred"]:

@@ -40,8 +40,35 @@ function call<T>(message: object, transfer: Transferable[] = []): Promise<T> {
 }
 
 export const openArchive = () => call<number>({ op: 'open' });
-export const installArchive = (rev: number, stream: ReadableStream<Uint8Array>) =>
-  call<number>({ op: 'install', rev, stream }, [stream as unknown as Transferable]);
+/** Safari cannot pass a stream to a worker, so the worker asks for one piece at a time instead. */
+export function installArchive(rev: number, stream: ReadableStream<Uint8Array>): Promise<number> {
+  const reader = stream.getReader();
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = async () => {
+    try {
+      const parts: Uint8Array[] = [];
+      let size = 0;
+      while (size < PIECE) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        size += value.length;
+      }
+      if (!size) return port1.postMessage({});
+      const chunk = new Uint8Array(size);
+      let at = 0;
+      for (const part of parts) { chunk.set(part, at); at += part.length; }
+      port1.postMessage({ chunk }, [chunk.buffer]);
+    } catch (error) {
+      port1.postMessage({ error: String((error as Error)?.message ?? error) });
+    }
+  };
+  return call<number>({ op: 'install', rev, feed: port2 }, [port2]).finally(() => {
+    port1.close();
+    reader.cancel().catch(() => {});
+  });
+}
+const PIECE = 1 << 20;
 const query = <T>(sql: string, bind: unknown[] = []) => call<T[]>({ op: 'query', sql, bind });
 
 const ITEM = `m.*, p.name AS sender_name, f.sha, f.ext, f.mime, f.size, f.drive_id, f.w, f.h, f.pack,
