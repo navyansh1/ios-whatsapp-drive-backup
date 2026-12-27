@@ -5,7 +5,7 @@
 <h1 align="center">My Attic</h1>
 
 <p align="center">
-  <b>WhatsApp backup from iPhone to your own Google Drive.</b><br>
+  <b>WhatsApp backup with Google Drive on iPhones.</b><br>
   One button on the Mac. A fast app on your phone to read and search everything, even offline.
 </p>
 

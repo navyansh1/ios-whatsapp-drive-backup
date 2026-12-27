@@ -20,9 +20,8 @@ header { display: flex; align-items: center; justify-content: space-between; max
 .glass, .solid { transition: transform .15s; }
 .glass:hover, .solid:hover { transform: translateY(-2px); }
 .hero { padding: clamp(28px, 6vh, 70px) 24px 0; text-align: center; }
-h1 .big { display: block; font-size: clamp(66px, 13vw, 148px); line-height: .98; }
-h1 .what { display: block; margin-top: 22px; font: 650 clamp(20px, 2.9vw, 30px)/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -.01em; }
-.hero p { max-width: 540px; margin: 12px auto 28px; font-size: clamp(18px, 2.1vw, 21px); }
+h1 { font-size: clamp(42px, 11.2vw, 116px); line-height: 1; }
+.hero p { max-width: 540px; margin: 22px auto 28px; font-size: clamp(18px, 2.1vw, 21px); }
 .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
 /* iPhones drawn in CSS. Every measure follows --w, the width of the phone. */
 .phones { display: flex; justify-content: center; align-items: flex-end; margin: clamp(40px, 7vh, 72px) auto 0; }
