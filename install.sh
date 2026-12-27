@@ -27,10 +27,11 @@ swiftc -O -parse-as-library -target "$(uname -m)-apple-macos14" -o "$BUNDLE/MacO
 for size in 16 32 128 256 512; do
   sips -z $size $size app/public/icon-512.png --out "$BUILD/icon.iconset/icon_${size}x${size}.png" >/dev/null
 done
-cp app/public/look-*.webp app/public/grain.png mac/app/MyAtticDisplay.ttf "$BUNDLE/Resources/"
+cp app/public/look-*.webp app/public/grain.png mac/app/MyAtticDisplay.ttf mac/app/words.tsv "$BUNDLE/Resources/"
 cp app/public/icon-512.png "$BUNDLE/Resources/icon-app.png"
 iconutil -c icns "$BUILD/icon.iconset" -o "$BUNDLE/Resources/icon.icns"
-sed "s/VERSION/$(<VERSION)/g" mac/app/Info.plist > "$BUNDLE/Info.plist"
+CLIENT=$(sed -n 's/^GOOGLE_CLIENT *= *//p' iphone/ios/Google.xcconfig 2>/dev/null || true)      # sign-in in the app's own window; without it the guided setup asks in Terminal
+sed "s/VERSION/$(<VERSION)/g; s/GOOGLE_CLIENT/${CLIENT:-missing}/g" mac/app/Info.plist > "$BUNDLE/Info.plist"
 codesign --force --sign - "$BUILD/My Attic.app" 2>/dev/null
 
 mkdir -p "$HOME/Applications"

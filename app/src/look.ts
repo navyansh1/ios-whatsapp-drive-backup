@@ -1,5 +1,6 @@
 // Theme, light or dark, and the Home Screen icon. Remembered on this phone.
 import { effect, signal } from '@preact/signals';
+import { ask, native } from './native';
 
 export const THEMES = [['sky', 'Blue sky'], ['water', 'Clear water'], ['cloud', 'Iridescent']] as const;
 export const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']] as const;
@@ -30,6 +31,7 @@ export const change = (next: Partial<Look>) => {
     void sky.decode().catch(() => {}).then(() => document.startViewTransition(apply));    // the new sky is ready first, so nothing flashes
   } else void apply();
   localStorage.setItem(STORED, JSON.stringify({ ...look.value, ...next }));
+  if (native && next.icon) void ask('icon', { name: next.icon }).catch(() => {});
 };
 
 effect(() => {
@@ -37,6 +39,7 @@ effect(() => {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.mode = mode === 'auto' ? (night.value ? 'dark' : 'light') : mode;
+  if (native) void ask('look', { mode }).catch(() => {});
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper').trim());
   document.querySelector('link[rel=apple-touch-icon]')?.setAttribute('href', `${import.meta.env.BASE_URL}icon-${icon}.png`);
 });

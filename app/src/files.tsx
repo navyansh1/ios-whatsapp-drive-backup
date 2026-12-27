@@ -4,10 +4,12 @@ import type { ComponentChildren } from 'preact';
 import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { itemById, type Item } from './db';
+import { ask, native } from './native';
 import { player, sound } from './player';
-import { ShareButton, shareable, type Shareable } from './share';
+import { forNative, ShareButton, shareable, type Shareable } from './share';
 import { BASE, guessMime } from './source';
 import { source } from './store';
+import { t } from './words';
 import { back, Button, bytes, date, fileName, Glide, go, Icon, Loading, typeOf } from './ui';
 
 interface File { name: string; ext: string; size: number; url: string | null; pdf: string | null; item?: Item }
@@ -44,7 +46,7 @@ function useLoaded<T>(url: string | null, work: (data: ArrayBuffer) => T | Promi
   }, [url]);
   return state;
 }
-const Waiting = ({ part }: { part?: number }) => <div class="filewait"><Loading label={part && part > 0.98 ? 'Opening' : 'Loading file'} part={part && part <= 0.98 ? part : undefined} /></div>;
+const Waiting = ({ part }: { part?: number }) => <div class="filewait"><Loading label={part && part > 0.98 ? t('Opening') : t('Loading file')} part={part && part <= 0.98 ? part : undefined} /></div>;
 
 // --- PDF: Mozilla's viewer, so text can be selected, links work and pinching stays sharp -----------
 function Pdf({ url, onPages }: { url: string; onPages: (text: string) => void }) {
@@ -77,7 +79,7 @@ function Pdf({ url, onPages }: { url: string; onPages: (text: string) => void })
         fit = pages.currentScale;
         setState('ready');
         setPage({ at: 1, of: file.numPages });
-        onPages(`${file.numPages} ${file.numPages === 1 ? 'page' : 'pages'}`);
+        onPages(file.numPages === 1 ? t('1 page') : t('{0} pages', file.numPages));
       });
       eventBus.on('pagechanging', ({ pageNumber }: { pageNumber: number }) => setPage({ at: pageNumber, of: file.numPages }));
       pages.setDocument(file);
@@ -109,8 +111,8 @@ function Pdf({ url, onPages }: { url: string; onPages: (text: string) => void })
     <div class="pdf">
       <div class="pdfscroll" ref={box}><div class="pdfViewer" /></div>
       {state === 'loading' && <Waiting part={part} />}
-      {state === 'failed' && <p class="empty over">This PDF could not be opened. It may need a password, or the phone is offline. You can still share it to another app.</p>}
-      {page.of > 1 && <span class={`pagecount ${moving ? 'on' : ''}`}>{page.at} of {page.of}</span>}
+      {state === 'failed' && <p class="empty over">{t('This PDF could not be opened. It may need a password, or the phone is offline. You can still share it to another app.')}</p>}
+      {page.of > 1 && <span class={`pagecount ${moving ? 'on' : ''}`}>{t('{0} of {1}', page.at, page.of)}</span>}
     </div>
   );
 }
@@ -125,16 +127,16 @@ function Sheet({ url, onPages }: { url: string; onPages: (text: string) => void 
   });
   const [open, setOpen] = useState('');
   const [shown, setShown] = useState(ROWS);
-  useEffect(() => { if (value) { setOpen(value[0]?.name ?? ''); onPages(`${value.length} ${value.length === 1 ? 'sheet' : 'sheets'}`); } }, [value]);
-  if (failed) return <p class="empty">This spreadsheet could not be read. You can still share it to another app.</p>;
+  useEffect(() => { if (value) { setOpen(value[0]?.name ?? ''); onPages(value.length === 1 ? t('1 sheet') : t('{0} sheets', value.length)); } }, [value]);
+  if (failed) return <p class="empty">{t('This spreadsheet could not be read. You can still share it to another app.')}</p>;
   if (!value) return <Waiting part={part} />;
   const sheet = value.find(s => s.name === open) ?? value[0];
-  if (!sheet) return <p class="empty">This spreadsheet is empty.</p>;
+  if (!sheet) return <p class="empty">{t('This spreadsheet is empty.')}</p>;
   const columns = Math.min(100, sheet.rows.reduce((most, row) => Math.max(most, row.length), 1));
   const letter = (n: number): string => (n >= 26 ? letter(Math.floor(n / 26) - 1) : '') + String.fromCharCode(65 + (n % 26));
   return (
     <>
-      {value.length > 1 && <Glide class="pills" label="Sheets" value={sheet.name} items={value.map(s => ({ key: s.name, body: s.name }))}
+      {value.length > 1 && <Glide class="pills" label={t('Sheets')} value={sheet.name} items={value.map(s => ({ key: s.name, body: s.name }))}
         onPick={name => { setOpen(name); setShown(ROWS); }} />}
       <div class="sheet" key={sheet.name} onScroll={event => { const el = event.currentTarget; if (shown < sheet.rows.length && el.scrollHeight - el.scrollTop - el.clientHeight < 900) setShown(shown + ROWS); }}>
         <table><thead><tr><th />{Array.from({ length: columns }, (_, i) => <th key={i}>{letter(i)}</th>)}</tr></thead>
@@ -156,19 +158,19 @@ function Text({ url, ext }: { url: string; ext: string }) {
     return text;
   });
   const [shown, setShown] = useState(PIECE);
-  if (failed) return <p class="empty">This file could not be loaded. Check your connection.</p>;
+  if (failed) return <p class="empty">{t('This file could not be loaded. Check your connection.')}</p>;
   if (value == null) return <Waiting part={part} />;
-  return <div class="scroll plain"><pre class={['txt', 'md', 'log', 'srt', 'vtt'].includes(ext) ? 'prose' : ''}>{value.slice(0, shown) || 'This file is empty.'}</pre>
-    {value.length > shown && <button class="textbutton" onClick={() => setShown(shown + PIECE * 3)}>Show more</button>}</div>;
+  return <div class="scroll plain"><pre class={['txt', 'md', 'log', 'srt', 'vtt'].includes(ext) ? 'prose' : ''}>{value.slice(0, shown) || t('This file is empty.')}</pre>
+    {value.length > shown && <button class="textbutton" onClick={() => setShown(shown + PIECE * 3)}>{t('Show more')}</button>}</div>;
 }
 const joined = (text: unknown) => (Array.isArray(text) ? text.join('') : String(text ?? ''));
 function Notebook({ url }: { url: string }) {
   const { value, failed, part } = useLoaded(url, data => (JSON.parse(decode(data)).cells ?? []) as any[]);
-  if (failed) return <p class="empty">This notebook could not be read.</p>;
+  if (failed) return <p class="empty">{t('This notebook could not be read.')}</p>;
   if (!value) return <Waiting part={part} />;
   return <div class="scroll plain">{value.map((cell, i) => <div key={i} class={`cell ${cell.cell_type}`}><pre class={cell.cell_type === 'code' ? '' : 'prose'}>{joined(cell.source)}</pre>
     {(cell.outputs ?? []).map((out: any, n: number) => { const png = out.data?.['image/png'], text = joined(out.text ?? out.data?.['text/plain']);
-      return png ? <img key={n} src={`data:image/png;base64,${joined(png).replace(/\s/g, '')}`} alt="Result" /> : text ? <pre key={n} class="result">{text.slice(0, 6000)}</pre> : null; })}</div>)}</div>;
+      return png ? <img key={n} src={`data:image/png;base64,${joined(png).replace(/\s/g, '')}`} alt={t('Result')} /> : text ? <pre key={n} class="result">{text.slice(0, 6000)}</pre> : null; })}</div>)}</div>;
 }
 
 // --- archives ------------------------------------------------------------------------------------
@@ -190,14 +192,14 @@ function Zip({ file, inside, path, children }: { file: File; inside: string | nu
     } catch { setOpen({ name: inside, ext: '', size: 0, url: null, pdf: null }); }
     return () => { if (url) setTimeout(() => URL.revokeObjectURL(url), 2000); };
   }, [value, inside]);
-  if (failed) return <Other file={file} note={file.size > ZIP_LIMIT ? 'This archive is too large to open on a phone.' : 'This archive could not be opened. It may have a password.'} />;
+  if (failed) return <Other file={file} note={file.size > ZIP_LIMIT ? t('This archive is too large to open on a phone.') : t('This archive could not be opened. It may have a password.')} />;
   if (!value || (inside && !open)) return <Waiting part={part} />;
   if (open) return <>{children(open)}</>;
   return <div class="scroll"><div class="card">{value.list.map(entry => (
     <button key={entry.name} class="option" onClick={() => go(`${path}?in=${encodeURIComponent(entry.name)}`)}>
       <span class={`fileicon small type-${typeOf(endingOf(entry.name))}`}>{endingOf(entry.name).slice(0, 4) || 'file'}</span>
       <span class="grow"><b>{entry.name.split('/').pop()}</b>{entry.name.includes('/') && <small>{entry.name.split('/').slice(0, -1).join(' / ')}</small>}</span><small>{bytes(entry.size)}</small></button>))}
-    {!value.list.length && <p class="empty">This archive is empty.</p>}</div></div>;
+    {!value.list.length && <p class="empty">{t('This archive is empty.')}</p>}</div></div>;
 }
 
 // --- the rest ------------------------------------------------------------------------------------
@@ -223,7 +225,7 @@ function Sound({ file }: { file: File }) {
 const toShare = (file: File): Shareable | null => (file.item ? shareable(file.item) : file.url ? { url: file.url, name: file.name, type: guessMime(file.ext), size: file.size } : null);
 function Other({ file, note }: { file: File; note?: string }) {
   return <div class="other"><span class={`fileicon big type-${typeOf(file.ext)}`}>{(file.ext || 'file').slice(0, 5)}</span><b>{file.name}</b><small>{bytes(file.size)}</small>
-    <p>{note ?? 'This kind of file needs its own app.'}</p><ShareButton what={toShare(file)}>Open in another app</ShareButton></div>;
+    <p>{note ?? t('This kind of file needs its own app.')}</p>{native && file.url && <button class="primary" onClick={async () => { await ask('preview', await forNative(toShare(file)!)).catch(() => {}); }}><Icon name="document" size={18} /> {t('Quick Look')}</button>}<ShareButton what={toShare(file)}>{t('Open in another app')}</ShareButton></div>;
 }
 
 function Body({ file, inside, path, onPages }: { file: File; inside: string | null; path: string; onPages: (text: string) => void }) {
@@ -237,7 +239,7 @@ function Body({ file, inside, path, onPages }: { file: File; inside: string | nu
   if (SOUND.includes(ext)) return <Sound file={file} />;
   if (TEXT.includes(ext)) return <Text url={url} ext={ext} />;
   if (ext === 'zip') return <Zip file={file} inside={inside} path={path}>{found => <Body file={found} inside={null} path={path} onPages={onPages} />}</Zip>;
-  return <Other file={file} note={typeOf(ext) === 'word' || typeOf(ext) === 'slides' ? 'There is no preview of this file yet. The next backup on your Mac makes one.' : undefined} />;
+  return <Other file={file} note={typeOf(ext) === 'word' || typeOf(ext) === 'slides' ? t('There is no preview of this file yet. The next backup on your Mac makes one.') : undefined} />;
 }
 
 export function FileScreen({ id, inside, path }: { id: number; inside: string | null; path: string }) {
@@ -251,10 +253,10 @@ export function FileScreen({ id, inside, path }: { id: number; inside: string | 
   return (
     <section class="screen filescreen">
       <header class="bar">
-        <Button icon="back" label="Back" onClick={back} />
+        <Button icon="back" label={t('Back')} onClick={back} />
         <div class="title"><span><b>{inside?.split('/').pop() ?? file.name}</b>
-          <small>{[pages, inside ? file.name : bytes(file.size), item.from_me ? 'You' : item.sender_name ?? item.chat_name, date(item.ts)].filter(Boolean).join(' · ')}</small></span></div>
-        <Button icon="chat" label="Show in chat" onClick={() => go(`/chat/${item.chat}?at=${item.pos}`)} />
+          <small>{[pages, inside ? file.name : bytes(file.size), item.from_me ? t('You') : item.sender_name ?? item.chat_name, date(item.ts)].filter(Boolean).join(' · ')}</small></span></div>
+        <Button icon="chat" label={t('Show in chat')} onClick={() => go(`/chat/${item.chat}?at=${item.pos}`)} />
         <ShareButton what={shareable(item)} />
       </header>
       <div class="filebody" key={inside ?? ''}><Body file={file} inside={inside} path={path} onPages={setPages} /></div>

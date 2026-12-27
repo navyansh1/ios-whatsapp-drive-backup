@@ -4,6 +4,7 @@ import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { itemById, matchPositions, messagesBetween, posAtDate, type Chat, type Item } from './db';
 import { source } from './store';
+import { t } from './words';
 import { Avatar, back, Button, bytes, clock, dayKey, dayTitle, describe, DocIcon, fileName, go, Icon, iconFor, open, PlayIcon, release, Skeleton, Spinner, rich, time, useThumb } from './ui';
 
 const PAGE = 50;
@@ -38,20 +39,20 @@ export function Voice({ item }: { item: Item }) {
     playing.value = { id: item.id, at: from, length: item.duration, paused: false };
     player.src = url!;
     if (from) player.addEventListener('loadedmetadata', () => { player.currentTime = from; }, { once: true });
-    if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Voice message', artist: item.from_me ? 'You' : item.sender_name ?? item.chat_name ?? 'My Attic' });
+    if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t('Voice message'), artist: item.from_me ? t('You') : item.sender_name ?? item.chat_name ?? 'My Attic' });
     player.playbackRate = player.defaultPlaybackRate = speed.value;
     player.play().catch(() => {});
   };
   if (!url) return <Missing item={item} />;
   return (
     <div class="voice">
-      <button class="play" onClick={toggle} aria-label={now && !now.paused ? 'Pause' : 'Play'}>{now?.waiting && !now.failed ? <Spinner size={20} label="Loading recording" /> : <PlayIcon paused={!now || now.paused} />}</button>
+      <button class="play" onClick={toggle} aria-label={now && !now.paused ? t('Pause') : t('Play')}>{now?.waiting && !now.failed ? <Spinner size={20} label={t('Loading recording')} /> : <PlayIcon paused={!now || now.paused} />}</button>
       <div class="track">
-        <input type="range" min={0} max={length || 1} step={0.1} value={now?.at ?? 0} aria-label="Position"
+        <input type="range" min={0} max={length || 1} step={0.1} value={now?.at ?? 0} aria-label={t('Position')}
           disabled={!now} onInput={e => { player.currentTime = Number(e.currentTarget.value); }} />
-        <small>{now?.failed ? 'Could not play this recording' : clock(now ? now.at : length)}</small>
+        <small>{now?.failed ? t('Could not play this recording') : clock(now ? now.at : length)}</small>
       </div>
-      {now && <button class="speed" aria-label="Playback speed" onClick={() => {
+      {now && <button class="speed" aria-label={t('Playback speed')} onClick={() => {
         speed.value = speed.value === 1 ? 1.5 : speed.value === 1.5 ? 2 : 1;
         player.playbackRate = player.defaultPlaybackRate = speed.value;
       }}>{speed.value}×</button>}
@@ -61,7 +62,7 @@ export function Voice({ item }: { item: Item }) {
 
 const Missing = ({ item }: { item: Item }) => (
   <div class="missing"><Icon name={iconFor(item.kind) ?? 'document'} size={20} />
-    <span>{describe(item.kind, item.media_name ?? '')}<small>Was not on the phone at backup time</small></span></div>
+    <span>{describe(item.kind, item.media_name ?? '')}<small>{t('Was not on the phone at backup time')}</small></span></div>
 );
 
 function Picture({ item, base }: { item: Item; base: string }) {
@@ -98,9 +99,9 @@ function Poll({ poll }: { poll: NonNullable<Extra['poll']> }) {
 }
 
 function Call({ call, mine }: { call: NonNullable<Extra['call']>; mine: boolean }) {
-  const what = `${call.video ? 'Video' : 'Voice'} call`;
+  const what = call.video ? 'Video call' : t('Voice call');
   return <div class="missing"><Icon name={call.video ? 'video' : 'phone'} size={20} />
-    <span>{call.answered ? what : mine ? `${what}, no answer` : `Missed ${what.toLowerCase()}`}{call.answered && <small>{clock(call.seconds)}</small>}</span></div>;
+    <span>{t(call.answered ? what : mine ? `${what}, no answer` : `Missed ${what.toLowerCase()}`)}{call.answered && <small>{clock(call.seconds)}</small>}</span></div>;
 }
 
 function Body({ item, base, query }: { item: Item; base: string; query: string }) {
@@ -112,7 +113,7 @@ function Body({ item, base, query }: { item: Item; base: string; query: string }
         <span><b>{fileName(item)}</b><small>{(item.ext || 'file').toUpperCase()} · {bytes(item.size ?? 0)}</small></span></button>) : <Missing item={item} />;
     case 'location': return (
       <a class="file" href={`https://maps.apple.com/?ll=${item.lat},${item.lon}&q=Location`} target="_blank" rel="noopener noreferrer">
-        <span class="fileicon"><Icon name="pin" /></span><span><b>Location</b><small>{item.lat?.toFixed(4)}, {item.lon?.toFixed(4)}</small></span></a>);
+        <span class="fileicon"><Icon name="pin" /></span><span><b>{t('Location')}</b><small>{item.lat?.toFixed(4)}, {item.lon?.toFixed(4)}</small></span></a>);
     case 'poll': { const { poll } = extraOf(item); return poll ? <Poll poll={poll} /> : null; }
     case 'call': { const { call } = extraOf(item); if (call) return <Call call={call} mine={!!item.from_me} />; break; }
     case 'text': case 'deleted': case 'system': return null;
@@ -123,8 +124,8 @@ function Body({ item, base, query }: { item: Item; base: string; query: string }
 /** WhatsApp stores most notices as a number only, so just the ones with words can say what happened. */
 function notice(item: Item, group: boolean) {
   const words = /^[{\d]|@(s\.whatsapp\.net|g\.us|lid)/.test(item.text) ? '' : item.text;
-  if (!words) return group ? 'Group update' : 'Chat notice';
-  return group && (extraOf(item) as { event?: number }).event === 1 ? `Group renamed to “${words}”` : words;
+  if (!words) return group ? t('Group update') : t('Chat notice');
+  return group && (extraOf(item) as { event?: number }).event === 1 ? t('Group renamed to “{0}”', words) : words;
 }
 
 const Bubble = memo(({ item, group, first, base, query, flash }: { item: Item; group: boolean; first: boolean; base: string; query: string; flash: boolean }) => {
@@ -138,12 +139,12 @@ const Bubble = memo(({ item, group, first, base, query, flash }: { item: Item; g
         {group && first && !item.from_me && <div class="sender" style={{ color: `var(--name-${(item.sender ?? 0) % 6})` }}>{item.sender_name}</div>}
         {item.reply != null && (
           <button class="quote" onClick={() => go(`/chat/${item.chat}?id=${item.reply}`)}>
-            <b>{item.reply_from_me ? 'You' : item.reply_sender || 'Reply'}</b><span>{describe(item.reply_kind ?? '', item.reply_text ?? '')}</span>
+            <b>{item.reply_from_me ? t('You') : item.reply_sender || t('Reply')}</b><span>{describe(item.reply_kind ?? '', item.reply_text ?? '')}</span>
           </button>)}
         {item.kind === 'poll' && said}
         <Body item={item} base={base} query={query} />
         {deleted ? <span class="text gone">{describe('deleted', '')}</span> : item.kind !== 'poll' && said}
-        <span class="stamp">{item.revoked && !deleted ? 'Deleted later · ' : ''}{item.edited ? 'Edited · ' : ''}{item.starred ? '★ ' : ''}{time(item.ts)}</span>
+        <span class="stamp">{item.revoked && !deleted ? `${t('Deleted later')} · ` : ''}{item.edited ? `${t('Edited')} · ` : ''}{item.starred ? '★ ' : ''}{time(item.ts)}</span>
         {reactions && <Reactions list={reactions} />}
       </div>
     </div>
@@ -253,32 +254,32 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
   return (
     <section class="screen chat">
       <header class="bar">
-        <Button icon="back" label="Back" onClick={back} />
+        <Button icon="back" label={t('Back')} onClick={back} />
         {searching ? (
-          <input class="field" type="search" autofocus value={query} placeholder="Search in this chat" enterkeyhint="search"
+          <input class="field" type="search" autofocus value={query} placeholder={t('Search in this chat')} enterkeyhint="search"
             onInput={e => setQuery(e.currentTarget.value)} />
         ) : (
-          <button class="title" onClick={() => go(`${base}/info`)} aria-label="Contact info">
+          <button class="title" onClick={() => go(`${base}/info`)} aria-label={t('Contact info')}>
             <Avatar name={chat.name} picture={chat} size={38} id={chat.id} />
-            <span><b>{chat.name}</b><small>Tap for info and media</small></span>
+            <span><b>{chat.name}</b><small>{t('Tap for info and media')}</small></span>
           </button>
         )}
-        <Button icon={searching ? 'close' : 'search'} label={searching ? 'Close search' : 'Search'} onClick={() => { setSearching(!searching); setQuery(''); }} />
+        <Button icon={searching ? 'close' : 'search'} label={searching ? t('Close search') : t('Search')} onClick={() => { setSearching(!searching); setQuery(''); }} />
       </header>
       <div class="messages" ref={scroller} onScroll={onScroll}>{loaded ? rows : <Skeleton kind="bubbles" />}
-        {loaded && range.current.from > 0 && <div class="older"><Spinner size={22} label="Loading older messages" /></div>}</div>
+        {loaded && range.current.from > 0 && <div class="older"><Spinner size={22} label={t('Loading older messages')} /></div>}</div>
       {searching ? (
         <footer class="findbar">
-          <label class="datejump" title="Jump to date"><Icon name="calendar" />
-            <input type="date" aria-label="Jump to date" onChange={async e => {
+          <label class="datejump" title={t('Jump to date')}><Icon name="calendar" />
+            <input type="date" aria-label={t('Jump to date')} onChange={async e => {
               const day = new Date(`${e.currentTarget.value}T00:00`).getTime() / 1000;
               if (Number.isFinite(day)) void show(await posAtDate(chat.id, day));
             }} /></label>
-          <span>{seeking ? <Spinner label="Searching" /> : matches.length ? `${current + 1} of ${matches.length}` : query.trim().length > 1 ? 'No matches' : 'Search, or pick a date'}</span>
-          <Button icon="up" label="Older match" onClick={() => step(1)} disabled={!matches.length} />
-          <Button icon="down" label="Newer match" onClick={() => step(-1)} disabled={!matches.length} />
+          <span>{seeking ? <Spinner label={t('Searching')} /> : matches.length ? t('{0} of {1}', current + 1, matches.length) : query.trim().length > 1 ? t('No matches') : t('Search, or pick a date')}</span>
+          <Button icon="up" label={t('Older match')} onClick={() => step(1)} disabled={!matches.length} />
+          <Button icon="down" label={t('Newer match')} onClick={() => step(-1)} disabled={!matches.length} />
         </footer>
-      ) : <footer class="readonly">Read-only archive</footer>}
+      ) : <footer class="readonly">{t('Read-only archive')}</footer>}
     </section>
   );
 }

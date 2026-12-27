@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { ask, GUIDE, native, news, ownBar, PRIVACY, sample, SUPPORT, type Facts } from './native';
 import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -10,6 +11,7 @@ import { Avatar, bytes, describe, Glide, go, Icon, iconFor, leaving, listDate, L
 import { ShareSheet } from './share';
 import { orderFor, SizeGrid, StorageScreen } from './storage';
 import { BASE } from './source';
+import { choose, chosen, LANGUAGES, language, locale, t, type Language } from './words';
 import { connect, connected, finishSignIn, signIn, signOut } from './account';
 import { Flow } from './flow';
 import { change, ICONS, look, MODES, THEMES } from './look';
@@ -27,7 +29,7 @@ function MessageHits({ items, query }: { items: Item[]; query: string }) {
   return <>{items.map(item => (
     <button key={item.id} class="chatrow hit" onClick={() => go(`/chat/${item.chat}?at=${item.pos}${query ? `&q=${encodeURIComponent(query)}` : ''}`)}>
       <span class="grow"><span class="top"><b>{item.chat_name}</b><time>{listDate(item.ts)}</time></span>
-        <span class="last two">{item.from_me ? 'You: ' : item.sender_name && item.sender_name !== item.chat_name ? `${item.sender_name}: ` : ''}{mark(describe(item.kind, item.text || item.media_name || ''), query)}</span></span>
+        <span class="last two">{item.from_me ? t('You: ') : item.sender_name && item.sender_name !== item.chat_name ? `${item.sender_name}: ` : ''}{mark(describe(item.kind, item.text || item.media_name || ''), query)}</span></span>
     </button>))}</>;
 }
 
@@ -53,38 +55,38 @@ function ChatList() {
     : filter === 'archived' ? c.archived : !c.archived && (filter === 'all' || (filter === 'groups') === !!c.is_group)));
   const archived = chats.value.some(c => c.archived);
   const span = Math.round((Date.now() / 1000 - Math.min(...chats.value.map(c => c.first_ts).filter(ts => ts > 1.2e9))) / 31557600);
-  const hint = span > 1 ? `Search ${span} years of chats` : 'Search all messages and files';
+  const hint = span > 1 ? t('Search {0} years of chats', span) : t('Search all messages and files');
   return (
     <section class="screen root list">
       <div class="scroll" onScroll={() => (document.activeElement as HTMLElement)?.blur?.()}>
         <header class="bar big"><h1>My Attic</h1><Updating /></header>
-        <label class="searchbox">{seeking ? <Spinner label="Searching" /> : <Icon name="search" size={18} />}<input type="search" value={query} placeholder={hint} enterkeyhint="search" autocomplete="off"
+        <label class="searchbox">{seeking ? <Spinner label={t('Searching')} /> : <Icon name="search" size={18} />}<input type="search" value={query} placeholder={hint} enterkeyhint="search" autocomplete="off"
           onInput={e => setQuery(e.currentTarget.value)} /></label>
-        {!term && <Glide class="pills" label="Filter" value={filter} onPick={setFilter}
-          items={(['all', 'people', 'groups', ...(archived ? ['archived'] : [])] as Filter[]).map(key => ({ key, body: key[0].toUpperCase() + key.slice(1) }))} />}
-        {term && !!shown.length && <h3 class="group">Chats</h3>}
+        {!term && <Glide class="pills" label={t('Filter')} value={filter} onPick={setFilter}
+          items={(['all', 'people', 'groups', ...(archived ? ['archived'] : [])] as Filter[]).map(key => ({ key, body: t(key[0].toUpperCase() + key.slice(1)) }))} />}
+        {term && !!shown.length && <h3 class="group">{t('Chats')}</h3>}
         {shown.map(c => <Row key={c.id} chat={c} query={term} />)}
-        {term && <h3 class="group">Messages</h3>}
+        {term && <h3 class="group">{t('Messages')}</h3>}
         {term && <MessageHits items={hits} query={term} />}
         {term && more && <button class="textbutton" onClick={async () => {
           const next = await search(term, null, 60, hits.length);
           setHits([...hits, ...next]); setMore(next.length === 60);
-        }}>Show more</button>}
+        }}>{t('Show more')}</button>}
         {seeking && !hits.length && <Skeleton kind="rows" count={5} />}
-        {term.length >= 2 && !seeking && !hits.length && <p class="empty">No messages match “{term}”.</p>}
+        {term.length >= 2 && !seeking && !hits.length && <p class="empty">{t('No messages match “{0}”.', term)}</p>}
       </div>
     </section>
   );
 }
 
 /** Shown beside the title while the phone looks for, or fetches, a newer backup. */
-const Updating = () => (updating.value ? <span class="updating" role="status"><Spinner size={15} label="" />{progress.value ? `New messages ${Math.round(progress.value * 100)}%` : 'Checking for new messages'}</span> : null);
+const Updating = () => (updating.value ? <span class="updating" role="status"><Spinner size={15} label="" />{progress.value ? t('New messages {0}%', Math.round(progress.value * 100)) : t('Checking for new messages')}</span> : null);
 
 const Row = ({ chat, query }: { chat: Chat; query: string }) => (
   <button class="chatrow" onClick={() => go(`/chat/${chat.id}`)}>
     <Avatar name={chat.name} picture={chat} id={chat.id} />
     <span class="grow"><span class="top"><b>{mark(chat.name, query)}</b><time>{listDate(chat.last_ts)}</time></span>
-      <span class="last">{chat.last_from_me ? 'You: ' : chat.is_group && chat.last_sender ? `${chat.last_sender}: ` : ''}
+      <span class="last">{chat.last_from_me ? t('You: ') : chat.is_group && chat.last_sender ? `${chat.last_sender}: ` : ''}
         {iconFor(chat.last_kind) && <Icon name={iconFor(chat.last_kind)} size={14} />} {describe(chat.last_kind, chat.last_text)}</span></span>
   </button>
 );
@@ -92,36 +94,48 @@ const Row = ({ chat, query }: { chat: Chat; query: string }) => (
 function Starred() {
   const [items, setItems] = useState<Item[] | null>(null);
   useEffect(() => { void starred().then(setItems); }, [rev.value]);
-  return <section class="screen root"><header class="bar big"><h1>Starred</h1></header><div class="scroll">
+  return <section class="screen root"><header class="bar big"><h1>{t('Starred')}</h1></header><div class="scroll">
     {!items && <Skeleton kind="rows" />}
-    {items && (items.length ? <MessageHits items={items} query="" /> : <p class="empty">No starred messages.</p>)}</div></section>;
+    {items && (items.length ? <MessageHits items={items} query="" /> : <p class="empty">{t('No starred messages.')}</p>)}</div></section>;
 }
 
 function Settings() {
   const [used, setUsed] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const measure = () => navigator.storage?.estimate?.().then(e => setUsed(e.usage ?? 0));
+  const [facts, setFacts] = useState<Facts | null>(null);
+  const measure = () => (native ? ask<number>('usage').then(setUsed) : navigator.storage?.estimate?.().then(e => setUsed(e.usage ?? 0)));
+  useEffect(() => { if (native) void ask<Facts>('facts').then(setFacts); }, []);
   useEffect(() => { void measure(); }, []);
   const total = chats.value.reduce((sum, c) => sum + c.total, 0);
   return (
-    <section class="screen root"><header class="bar big"><h1>Settings</h1></header><div class="scroll">
-      <div class="card look"><h3>Theme</h3>
+    <section class="screen root"><header class="bar big"><h1>{t('Settings')}</h1></header><div class="scroll">
+      <div class="card look"><h3>{t('Theme')}</h3>
         <div class="choices">{THEMES.map(([key, label]) => (
           <button key={key} class={`choice ${look.value.theme === key ? 'on' : ''}`} aria-pressed={look.value.theme === key} onClick={() => change({ theme: key })}>
-            <span style={{ backgroundImage: `url(${BASE}look-${key}-${document.documentElement.dataset.mode}.webp)` }} />{label}</button>))}</div>
-        <Glide class="pills" label="Light or dark" value={look.value.mode} items={MODES.map(([key, body]) => ({ key, body }))} onPick={mode => change({ mode })} /></div>
-      <div class="card look"><h3>App icon</h3>
+            <span style={{ backgroundImage: `url(${BASE}look-${key}-${document.documentElement.dataset.mode}.webp)` }} />{t(label)}</button>))}</div>
+        <Glide class="pills" label={t('Light or dark')} value={look.value.mode} items={MODES.map(([key, body]) => ({ key, body: t(body) }))} onPick={mode => change({ mode })} /></div>
+      <div class="card look"><h3>{t('App icon')}</h3>
         <div class="choices">{ICONS.map(([key, label]) => (
-          <button key={key} class={`choice ${look.value.icon === key ? 'on' : ''}`} aria-pressed={look.value.icon === key} onClick={() => change({ icon: key })}><img src={`${BASE}icon-${key}.png`} alt="" />{label}</button>))}</div>
-        <p>iPhones only read the icon when a web app is added. To switch it, open My Attic in Safari, choose the icon here, then add it to your Home Screen again.</p></div>
-      <div class="card"><div class="option"><Icon name="chat" /><span>{total.toLocaleString()} messages in {chats.value.length} chats</span></div>
-        <button class="option" onClick={() => go('/storage')}><Icon name="disk" /><span>Storage by chat</span><Icon name="right" size={16} /></button>
-        <div class="option"><Icon name="document" /><span>Backup number</span><small>{rev}</small></div>
-        <div class="option"><Icon name="image" /><span>Stored on this phone</span><small>{used == null ? <Spinner /> : bytes(used)}</small></div></div>
+          <button key={key} class={`choice ${look.value.icon === key ? 'on' : ''}`} aria-pressed={look.value.icon === key} onClick={() => change({ icon: key })}><img src={`${BASE}icon-${key}.png`} alt="" />{t(label)}</button>))}</div>
+        {!native && <p>{t('iPhones only read the icon when a web app is added. To switch it, open My Attic in Safari, choose the icon here, then add it to your Home Screen again.')}</p>}</div>
+      <div class="card"><label class="option"><Icon name="globe" /><span>{t('Language')}</span>
+        <select value={chosen ?? ''} onChange={e => choose((e.currentTarget.value || null) as Language | null)}><option value="">{t('Automatic')}</option>{LANGUAGES.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label></div>
+      <div class="card"><div class="option"><Icon name="chat" /><span>{t('{0} messages in {1} chats', total.toLocaleString(locale), chats.value.length)}</span></div>
+        <button class="option" onClick={() => go('/storage')}><Icon name="disk" /><span>{t('Storage by chat')}</span><Icon name="right" size={16} /></button>
+        <div class="option"><Icon name="document" /><span>{t('Backup number')}</span><small>{rev}</small></div>
+        <div class="option"><Icon name="image" /><span>{t('Stored on this phone')}</span><small>{used == null ? <Spinner /> : bytes(used)}</small></div></div>
       <div class="card">
-        <button class="option" disabled={updating.value} onClick={async () => setNote(await update() ? 'Updated to the newest backup.' : problem.value || 'You already have the newest backup.')}>{updating.value ? <Spinner size={22} /> : <Icon name="down" />}<span>{updating.value ? (progress.value ? `Getting new messages, ${Math.round(progress.value * 100)}%` : 'Checking…') : 'Check for a newer backup'}</span></button>
-        <button class="option" onClick={async () => { await caches.delete('media'); await measure(); setNote('Opened photos and videos were cleared from this phone. They are still in your archive.'); }}><Icon name="close" /><span>Free up space on this phone</span></button></div>
-      {!LOCAL && <div class="card"><button class="option" onClick={() => { if (confirm('Remove all chats and media from this phone? Your archive in Google Drive stays as it is.')) void signOut(); }}><Icon name="person" /><span>Sign out and clear this phone</span></button></div>}
+        <button class="option" disabled={updating.value} onClick={async () => setNote(await update() ? t('Updated to the newest backup.') : problem.value || t('You already have the newest backup.'))}>{updating.value ? <Spinner size={22} /> : <Icon name="down" />}<span>{updating.value ? (progress.value ? t('Getting new messages, {0}%', Math.round(progress.value * 100)) : t('Checking…')) : t('Check for a newer backup')}</span></button>
+        <button class="option" onClick={async () => { await (native ? ask('clearmedia') : caches.delete('media')); await measure(); setNote(t('Opened photos and videos were cleared from this phone. They are still in your archive.')); }}><Icon name="close" /><span>{t('Free up space on this phone')}</span></button></div>
+      {facts && <div class="card"><button class="option" role="switch" aria-checked={facts.lock} onClick={async () => { const lock = await ask<boolean>('lock', { on: !facts.lock }); setFacts({ ...facts, lock }); }}>
+        <Icon name="lock" /><span>{t('Lock with Face ID')}</span><i class={`switch ${facts.lock ? 'on' : ''}`} /></button></div>}
+      {native && sample.on && <div class="card"><button class="option" onClick={() => void signOut()}><Icon name="close" /><span>{t('Leave the sample chats')}</span></button></div>}
+      {!LOCAL && !(native && sample.on) && <div class="card"><button class="option" onClick={() => { if (confirm(native ? t('Sign out, end this app’s access to Google Drive, and delete all chats and media from this iPhone? Your archive in Google Drive stays as it is.') : t('Remove all chats and media from this phone? Your archive in Google Drive stays as it is.'))) void signOut(); }}><Icon name="person" /><span>{native ? t('Sign out and delete everything here') : t('Sign out and clear this phone')}</span></button></div>}
+      {native && <div class="card">
+        <a class="option" href={GUIDE} target="_blank" rel="noopener noreferrer"><Icon name="document" /><span>{t('How to make an archive')}</span><Icon name="right" size={16} /></a>
+        <a class="option" href={SUPPORT} target="_blank" rel="noopener noreferrer"><Icon name="chat" /><span>{t('Help and support')}</span><Icon name="right" size={16} /></a>
+        <a class="option" href={PRIVACY} target="_blank" rel="noopener noreferrer"><Icon name="lock" /><span>{t('Privacy policy')}</span><Icon name="right" size={16} /></a>
+        <div class="option"><Icon name="star" /><span>{t('Version')}</span><small>{facts?.version}</small></div></div>}
       {note && <p class="empty">{note}</p>}
     </div></section>
   );
@@ -132,21 +146,32 @@ const LOCAL = import.meta.env.DEV;                 // development uses the made-
 function Welcome() {
   const p = phase.value;
   const [busy, setBusy] = useState(false);
+  const [greeting, setGreeting] = useState(!chosen);           // the very first screen asks for the language
   const begin = () => {
     if (LOCAL || connected()) return void update();
     setBusy(true);
-    signIn().catch(error => { problem.value = String(error.message ?? error); setBusy(false); });
+    problem.value = '';
+    signIn().then(() => { if (native) { setBusy(false); void update(); } }).catch(error => { const text = String(error.message ?? error); problem.value = text === 'cancelled' ? '' : t(text); setBusy(false); });
   };
+  // Lets anyone look around before they have an archive of their own.
+  const look_around = async () => { sample.set(true); problem.value = ''; await connect(); await update(); };
+  if (p === 'empty' && greeting) return <section class="screen welcome"><Flow /><img class="logo small" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
+    <h1>{t('Choose your language')}</h1>
+    <div class="languages">{[...LANGUAGES].sort((a, b) => Number(b[0] === language) - Number(a[0] === language)).map(([key, name]) =>
+      <button key={key} lang={key} class={key === language ? 'on' : ''} onClick={() => { void choose(key, key !== language); if (key === language) setGreeting(false); }}>{name}{key === language && <Icon name="check" size={18} />}</button>)}</div>
+    <small>{t('You can change it later in Settings.')}</small></section>;
   return <section class="screen welcome"><Flow /><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
-    {p === 'starting' && <Loading label="Opening your attic" />}
-    {p === 'empty' && <><p>Your chats are downloaded once and then open instantly, even without internet.</p>{problem.value && <p class="error">{problem}</p>}
-      <button class="primary" disabled={busy} onClick={begin}>{LOCAL || connected() ? 'Get my chats' : busy ? <><Spinner /> Opening Google</> : 'Sign in with Google'}</button></>}
-    {p === 'downloading' && <><Loading label={progress.value > 0.98 ? 'Putting your chats in place' : 'Getting your chats'} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
-    {p === 'failed' && <><p class="error">{problem}</p><button class="primary" onClick={() => location.reload()}>Try again</button></>}
+    {p === 'starting' && <Loading label={t('Opening your attic')} />}
+    {p === 'empty' && <><button class="iconbutton tongue" aria-label={t('Language')} onClick={() => setGreeting(true)}><Icon name="globe" /></button><p>{native ? t('Read and search the chat archive you keep in your own Google Drive, even without internet.') : t('Your chats are downloaded once and then open instantly, even without internet.')}</p>{problem.value && <p class="error">{problem}</p>}
+      <button class="primary" disabled={busy} onClick={begin}>{LOCAL || connected() ? t('Get my chats') : busy ? <><Spinner /> {t('Opening Google')}</> : t('Sign in with Google')}</button>
+      {native && <><button class="quiet" onClick={() => void look_around()}>{t('Look around with sample chats')}</button>
+        <small class="legal"><a href={GUIDE} target="_blank" rel="noopener noreferrer">{t('How to make an archive')}</a> · <a href={PRIVACY} target="_blank" rel="noopener noreferrer">{t('Privacy')}</a></small></>}</>}
+    {p === 'downloading' && <><Loading label={progress.value > 0.98 ? t('Putting your chats in place') : t('Getting your chats')} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
+    {p === 'failed' && <><p class="error">{problem}</p><button class="primary" onClick={() => location.reload()}>{t('Try again')}</button></>}
   </section>;
 }
 
-const NAV = [['/', 'Chats', 'chat'], ['/media/media', 'Media', 'image'], ['/starred', 'Starred', 'star'], ['/settings', 'Settings', 'settings']] as const;
+const NAV = [['/', t('Chats'), 'chat'], ['/media/media', t('Media'), 'image'], ['/starred', t('Starred'), 'star'], ['/settings', t('Settings'), 'settings']] as const;
 
 /** Lower screens stay in place underneath, so going back is instant and keeps its scroll position. */
 function App() {
@@ -168,14 +193,14 @@ function App() {
   const base = storage ? under.current : { section, tab };
   const scope = storage && parts[1] && viewAt !== 1 ? parts[1] : tab === 'sizes' ? String(chat?.id) : null;
   const weighed = scope ? chats.value.find(c => c.id === Number(scope)) ?? null : null;
+  const here = Math.max(0, NAV.findIndex(([to]) => base.section === to.split('/')[1]));
   const deep = !!chat || file || storage;               // photos open over the screen they came from, which stays in view
   return (
     <div class={`app ${deep ? 'deep' : ''}`}>
       <div class={`layer base ${deep ? 'behind' : ''}`} inert={deep || photo}><Flow on={!deep && !photo} />
         <div class="page" key={base.section}>{base.section === 'media' ? <GalleryScreen chat={null} tab={(base.tab as Tab) ?? 'media'} /> : base.section === 'starred' ? <Starred /> : base.section === 'settings' ? <Settings /> : <ChatList />}</div>
-        <Glide class="tabbar" role="navigation" label="Main" onPick={to => go(to, true)}
-          value={NAV.find(([to]) => (to === '/' ? !base.section : base.section === to.split('/')[1]))?.[0] ?? '/'}
-          items={NAV.map(([key, label, icon]) => ({ key, body: <><Icon name={icon} size={24} />{label}</> }))} />
+        {!ownBar && <Glide class="tabbar" role="navigation" label={t('Main')} onPick={to => go(to, true)} value={NAV[here][0]}
+          items={NAV.map(([key, label, icon]) => ({ key, body: <><Icon name={icon} size={24} />{label}</> }))} />}
       </div>
       <Layer open={!!chat} covered={inner.length > 0 || file}>{chat && <ChatLayer chat={chat} params={params} active={!inner.length && viewAt < 0} />}</Layer>
       <Layer open={!!chat && inner[0] === 'info'} covered={!!tab || file}>{chat && <InfoScreen chat={chat} />}</Layer>
@@ -183,10 +208,23 @@ function App() {
       <Layer open={storage} covered={!!scope || file}><StorageScreen /></Layer>
       <Layer open={storage && !!scope} covered={file}>{storage && scope && <SizeGrid key={scope} scope={scope} chat={weighed} base={`/storage/${scope}`} />}</Layer>
       <Layer open={file}>{file && (!FileScreen ? <section class="screen"><Loading /></section> : <FileScreen id={Number(parts[viewAt + 1])} inside={params.get('in')} path={path} />)}</Layer>
-      <Layer open={photo} kind="top">{photo && (!Viewer ? <section class="screen viewer early"><Loading label="Opening" /></section> : <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} order={scope ? orderFor(scope) : null} />)}</Layer>
+      <Layer open={photo} kind="top">{photo && (!Viewer ? <section class="screen viewer early"><Loading label={t('Opening')} /></section> : <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} order={scope ? orderFor(scope) : null} />)}</Layer>
       <ShareSheet />
+      {ownBar && <OwnBar at={here} shown={!deep && !photo} />}
     </div>
   );
+}
+
+/** Keeps the iPhone's own Liquid Glass bar in step with the screens. */
+function OwnBar({ at, shown }: { at: number; shown: boolean }) {
+  const { theme, mode } = look.value, dark = document.documentElement.dataset.mode;
+  const tell = (visible: boolean) => ask('bar', { names: NAV.map(([, label]) => label), at, shown: visible, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }).catch(() => {});
+  useEffect(() => void tell(shown), [at, shown, theme, mode, dark]);
+  useEffect(() => {
+    news.tab = to => go(NAV[to][0], true);
+    return () => { news.tab = undefined; void tell(false); };
+  }, []);
+  return null;
 }
 
 /** One screen in the stack. Slides in, and stays just long enough to slide out again. */
@@ -216,9 +254,9 @@ function ChatLayer({ chat, params, active }: { chat: Chat; params: URLSearchPara
   return <ChatScreen key={chat.id} chat={chat} at={active && at ? Number(at) : held.at} jumpId={active && id ? Number(id) : 0} initialQuery={q} find={active && find} />;
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register(`${BASE}sw.js`);
+if ('serviceWorker' in navigator && import.meta.env.PROD && !native) void navigator.serviceWorker.register(`${BASE}sw.js`);
 void (async () => {
-  if (!LOCAL) connect();
+  if (!LOCAL) await connect();
   try {
     if (!LOCAL && await finishSignIn()) { await start(); if (phase.value === 'empty') void update(); return; }
   } catch (error) {

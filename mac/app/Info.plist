@@ -9,6 +9,9 @@
   <key>CFBundleShortVersionString</key><string>VERSION</string>
   <key>CFBundleVersion</key><string>VERSION</string>
   <key>ATSApplicationFontsPath</key><string>.</string>
+  <key>GoogleClient</key><string>GOOGLE_CLIENT.apps.googleusercontent.com</string>
+  <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLSchemes</key><array><string>com.googleusercontent.apps.GOOGLE_CLIENT</string></array></dict></array>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>es</string><string>pt-BR</string><string>de</string><string>it</string><string>fr</string><string>tr</string><string>hi</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHumanReadableCopyright</key><string>Made by Navyansh Kothari (NavyGeeks). GPL-3.0.</string>

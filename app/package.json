@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node copy-pdf.mjs",
+    "predev": "node copy-pdf.mjs && node make-words.mjs",
     "dev": "vite --port 5317 --strictPort",
-    "prebuild": "node copy-pdf.mjs",
+    "prebuild": "node copy-pdf.mjs && node make-words.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5198"
   },

@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { driveSize, itemsByIds, weights, type Chat, type Item, type Weight } from './db';
 import { chats } from './store';
+import { locale, t } from './words';
 import { Avatar, back, Button, clock, fileName, gigabytes, Glide, go, Icon, looksLike, open, PlayIcon, Skeleton, typeOf, useThumb } from './ui';
 
 export const LARGE = 5e6;
@@ -51,18 +52,18 @@ export function StorageScreen() {
   const large = (list ?? []).filter(w => w.size >= LARGE);
   return (
     <section class="screen storage">
-      <header class="bar"><Button icon="back" label="Back" onClick={back} /><div class="title"><span><b>Storage</b><small>In your Google Drive</small></span></div></header>
+      <header class="bar"><Button icon="back" label={t('Back')} onClick={back} /><div class="title"><span><b>{t('Storage')}</b><small>{t('In your Google Drive')}</small></span></div></header>
       <div class="scroll">
         {!list ? <Skeleton kind="rows" count={10} /> : <>
-          <div class="card total"><b>{gigabytes(sum(list))}</b><p>{list.length.toLocaleString()} files in {sizes.size.toLocaleString()} chats</p>
-            {kept != null && kept < sum(list) * 0.99 && <small>They take up {gigabytes(kept)} in your Google Drive, because a file sent to several chats is kept once.</small>}</div>
+          <div class="card total"><b>{gigabytes(sum(list))}</b><p>{t('{0} files in {1} chats', list.length.toLocaleString(locale), sizes.size.toLocaleString(locale))}</p>
+            {kept != null && kept < sum(list) * 0.99 && <small>{t('They take up {0} in your Google Drive, because a file sent to several chats is kept once.', gigabytes(kept))}</small>}</div>
           {!!large.length && <button class="card big" onClick={() => go('/storage/large')}>
-            <span class="option"><span>Larger than 5 MB</span><small>{gigabytes(sum(large))}</small><Icon name="right" size={16} /></span>
+            <span class="option"><span>{t('Larger than 5 MB')}</span><small>{gigabytes(sum(large))}</small><Icon name="right" size={16} /></span>
             <span class="four">{biggest.map(item => <Small key={item.id} item={item} />)}</span></button>}
-          <Glide class="pills" label="Which chats" value={who} onPick={setWho} items={[{ key: 'all', body: 'All' }, { key: 'people', body: 'People' }, { key: 'groups', body: 'Groups' }]} />
+          <Glide class="pills" label={t('Which chats')} value={who} onPick={setWho} items={[{ key: 'all', body: t('All') }, { key: 'people', body: t('People') }, { key: 'groups', body: t('Groups') }]} />
           <div class="card chats">{rows.map(c => (
             <button key={c.id} class="option" onClick={() => go(`/storage/${c.id}`)}><Avatar name={c.name} picture={c} size={42} id={c.id} /><span>{c.name}</span><small>{gigabytes(sizes.get(c.id)!)}</small><Icon name="right" size={16} /></button>))}
-            {!rows.length && <p class="empty">No files here.</p>}</div></>}
+            {!rows.length && <p class="empty">{t('No files here.')}</p>}</div></>}
       </div>
     </section>
   );
@@ -114,17 +115,17 @@ export function SizeGrid({ scope, chat, base }: { scope: string; chat: Chat | nu
   }
   return (
     <section class="screen sizes">
-      <header class="bar"><Button icon="back" label="Back" onClick={back} />
-        <div class="title"><span><b>{chat ? chat.name : 'Larger than 5 MB'}</b><small>{list ? `${rows.length.toLocaleString()} ${rows.length === 1 ? 'file' : 'files'}, ${SORTS.find(([k]) => k === sort.value)![1].toLowerCase()}` : 'Adding up the sizes'}</small></span></div></header>
+      <header class="bar"><Button icon="back" label={t('Back')} onClick={back} />
+        <div class="title"><span><b>{chat ? chat.name : t('Larger than 5 MB')}</b><small>{list ? `${rows.length === 1 ? t('1 file') : t('{0} files', rows.length.toLocaleString(locale))} · ${t(SORTS.find(([k]) => k === sort.value)![1])}` : t('Adding up the sizes')}</small></span></div></header>
       <div class="gallerywrap">
         <div class="gallery" ref={box} onScroll={event => { const top = event.currentTarget.scrollTop; setView(v => ({ ...v, top })); }}>
           {!list ? <Skeleton kind="tiles" count={18} /> : <div class="canvas" style={{ height: Math.ceil(rows.length / columns) * step + 96 }}>{tiles}</div>}
-          {list && !rows.length && <p class="empty">No files here.</p>}
+          {list && !rows.length && <p class="empty">{t('No files here.')}</p>}
         </div>
-        {!!rows.length && <><button class="float round" aria-label="Sort" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Icon name="sort" /></button>
+        {!!rows.length && <><button class="float round" aria-label={t('Sort')} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Icon name="sort" /></button>
           <span class="float sum">{gigabytes(sum(rows))}</span></>}
-        {choosing && <><button class="shade" aria-label="Close" onClick={() => setChoosing(false)} /><div class="sortmenu" role="menu">{SORTS.map(([k, label]) => (
-          <button key={k} class="option" role="menuitemradio" aria-checked={sort.value === k} onClick={() => { sort.value = k; setChoosing(false); }}><span>{label}</span>{sort.value === k && <Icon name="check" size={18} />}</button>))}</div></>}
+        {choosing && <><button class="shade" aria-label={t('Close')} onClick={() => setChoosing(false)} /><div class="sortmenu" role="menu">{SORTS.map(([k, label]) => (
+          <button key={k} class="option" role="menuitemradio" aria-checked={sort.value === k} onClick={() => { sort.value = k; setChoosing(false); }}><span>{t(label)}</span>{sort.value === k && <Icon name="check" size={18} />}</button>))}</div></>}
       </div>
     </section>
   );

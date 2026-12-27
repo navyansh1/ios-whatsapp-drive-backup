@@ -6,11 +6,12 @@ import { itemById, itemsByIds, tabIndexOf, tabItems, tabTotal, type Item } from 
 import { player, type Player } from './player';
 import { ShareButton, shareable } from './share';
 import { source, thumb, thumbNow } from './store';
+import { t } from './words';
 import { Button, dateTime, describe, go, leave, Loading, looksLike, rich } from './ui';
 
 const PAGE = 40;
 type Slide = SlideData & { item?: Item; pending?: boolean };
-const who = (item: Item) => (item.from_me ? 'You' : item.sender_name ?? item.chat_name ?? '');
+const who = (item: Item) => (item.from_me ? t('You') : item.sender_name ?? item.chat_name ?? '');
 
 export function Viewer({ id, chatId, order }: { id: number; chatId: number | null; order?: number[] | null }) {
   const holder = useRef<HTMLDivElement>(null);
@@ -59,7 +60,7 @@ export function Viewer({ id, chatId, order }: { id: number; chatId: number | nul
         if (!url) return { type: 'missing', item: it, msrc };
         if (looksLike(it) === 'video') return { type: 'video', item: it, msrc };
         const [width, height] = it.w && it.h ? [it.w, it.h] : sizes.get(it.id) ?? [1200, 1600];
-        return { type: 'image', src: url, msrc, width, height, alt: it.text || 'Photo', item: it, thumbCropped: true };
+        return { type: 'image', src: url, msrc, width, height, alt: it.text || t('Photo'), item: it, thumbCropped: true };
       };
       const mouse = matchMedia('(pointer: fine)').matches;
       const tap = (_: unknown, event: Event) => { if (!(event.target as HTMLElement).closest?.('.mid')) setBare(now => !now); };
@@ -83,7 +84,7 @@ export function Viewer({ id, chatId, order }: { id: number; chatId: number | nul
       });
       pswp.addFilter('contentErrorElement', element => {
         element.className = 'notice';
-        element.textContent = 'This photo could not be loaded. Check your connection.';
+        element.textContent = t('This photo could not be loaded. Check your connection.');
         return element;
       });
       pswp.on('contentLoad', event => {
@@ -91,7 +92,7 @@ export function Viewer({ id, chatId, order }: { id: number; chatId: number | nul
         if (content.type === 'image' || !['pending', 'missing', 'video'].includes(content.type)) return;
         event.preventDefault();
         if (content.type === 'video') {
-          const made = player({ url: source.mediaUrl(data.item!)!, poster: data.msrc, gif: data.item!.kind === 'gif', title: `Video from ${who(data.item!)}` });
+          const made = player({ url: source.mediaUrl(data.item!)!, poster: data.msrc, gif: data.item!.kind === 'gif', title: t('Video from {0}', who(data.item!)) });
           made.video.addEventListener('playing', () => { clearTimeout(quiet); quiet = window.setTimeout(() => setBare(true), 2200); });
           for (const name of ['pause', 'ended']) made.video.addEventListener(name, () => { clearTimeout(quiet); if (made.video.hasAttribute('src')) setBare(false); });
           players.set(content, made);
@@ -99,7 +100,7 @@ export function Viewer({ id, chatId, order }: { id: number; chatId: number | nul
         } else {
           content.element = document.createElement('div');
           content.element.innerHTML = content.type === 'pending' ? '<span class="waiting"></span>' : '<p class="notice"></p>';
-          if (content.type === 'missing') content.element.firstElementChild!.textContent = `This ${describe(data.item!.kind, '').toLowerCase()} was not on your iPhone when it was backed up.`;
+          if (content.type === 'missing') content.element.firstElementChild!.textContent = t('This was not on your iPhone when it was backed up.');
         }
         content.onLoaded();
       });
@@ -137,11 +138,11 @@ export function Viewer({ id, chatId, order }: { id: number; chatId: number | nul
   return (
     <section class={`screen viewer ${bare ? 'bare' : ''} ${closing ? 'leaving' : ''}`}>
       <div class="swipe" ref={holder} />
-      {busy && !closing && <div class="photowait"><Loading label={item ? 'Loading photo' : 'Opening'} /></div>}
+      {busy && !closing && <div class="photowait"><Loading label={item ? t('Loading photo') : t('Opening')} /></div>}
       {item && <header class="bar">
-        <Button icon="back" label="Close" onClick={() => (swipe.current ? swipe.current.close() : leave())} />
+        <Button icon="back" label={t('Close')} onClick={() => (swipe.current ? swipe.current.close() : leave())} />
         <div class="title"><span><b>{who(item)}</b><small>{dateTime(item.ts)}</small></span></div>
-        <Button icon="chat" label="Show in chat" onClick={() => go(`/chat/${item.chat}?at=${item.pos}`)} />
+        <Button icon="chat" label={t('Show in chat')} onClick={() => go(`/chat/${item.chat}?at=${item.pos}`)} />
         <ShareButton what={shareable(item)} />
       </header>}
       {item && words && <footer class={`caption ${looksLike(item) === 'video' && item.kind !== 'gif' ? 'above' : ''}`}><div>{rich(item.text)}</div></footer>}

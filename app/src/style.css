@@ -8,10 +8,10 @@
 [data-mode=dark] { color-scheme: dark; }
 [data-mode=light] { color-scheme: light; }
 :root, [data-mode=light] {
-  --line: color-mix(in srgb, var(--ink) 9%, transparent); --glass: #ffffffa8; --edge: #ffffffd9; --card: #ffffffb8; --theirs: #fff; --mine-ink: #fff; --on-accent: #fff; --mark: #ffe58a; --name-0: #07607f; --name-1: #a8461c; --name-2: #6d44ab; --name-3: #1b62b5; --name-4: #a02c70; --name-5: #4f6b0c;
+  --line: color-mix(in srgb, var(--ink) 9%, transparent); --glass: #ffffffa8; --edge: #ffffffd9; --card: #ffffffb8; --theirs: #fff; --mine-ink: #fff; --on-accent: #fff; --mark: #ffe58a; --shine: #fff; --rim: #ffffff73; --lens: color-mix(in srgb, var(--accent) 13%, #ffffff80); --name-0: #07607f; --name-1: #a8461c; --name-2: #6d44ab; --name-3: #1b62b5; --name-4: #a02c70; --name-5: #4f6b0c;
 }
 [data-mode=dark] {
-  --line: #ffffff17; --glass: #ffffff1f; --edge: #ffffff3d; --card: #ffffff12; --mine-ink: #fff; --mark: #8a6d00; --name-0: #7fd6e8; --name-1: #ffb08a; --name-2: #c9b1ff; --name-3: #8cc6ff; --name-4: #ff9fd0; --name-5: #cfe37a;
+  --line: #ffffff17; --glass: #ffffff1f; --edge: #ffffff3d; --card: #ffffff12; --mine-ink: #fff; --mark: #8a6d00; --shine: #ffffff8c; --rim: #ffffff14; --lens: #ffffff2e; --name-0: #7fd6e8; --name-1: #ffb08a; --name-2: #c9b1ff; --name-3: #8cc6ff; --name-4: #ff9fd0; --name-5: #cfe37a;
 }
 :root, [data-theme=sky] {
   --ink: #10295c; --muted: #4c628d; --paper: #f6faff; --sunk: #e0ebfb; --accent: #1f57cf; --soft: #d9e6fd; --link: #1a56c4; --mine: linear-gradient(160deg, #3373e6, #1f57cf); --water: url(/look-sky-light.webp);
@@ -51,7 +51,7 @@ b { font-weight: 600; }
 html.tall, .tall body, .tall #app { height: var(--H); } .tall #app { bottom: auto; }
 /* The sky or water behind the upper half of each screen. flow.tsx draws it moving; until then, and without a graphics chip, it is a still picture. */
 .layer, #app > .welcome { isolation: isolate; overflow: hidden; background: var(--paper); }
-.flow { position: absolute; z-index: -1; left: 50%; top: 0; width: max(100%, 390px); aspect-ratio: 780 / 900; margin-left: max(-50%, -195px); pointer-events: none; background: var(--water) center / 100% 100% no-repeat; }
+.flow { position: absolute; z-index: -1; left: min(0px, calc((100% - 390px) / 2)); top: 0; width: max(100%, 390px); aspect-ratio: 780 / 900; pointer-events: none; background: var(--water) center / 100% 100% no-repeat; }
 .flow canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; }
 .flow canvas.on { opacity: 1; }
 .layer::after, #app > .welcome::after { content: ""; position: absolute; z-index: -1; inset: 0; background: url(/grain.png) 0 0 / 64px; pointer-events: none; }
@@ -73,10 +73,13 @@ html.tall, .tall body, .tall #app { height: var(--H); } .tall #app { bottom: aut
 .field { flex: 1; min-width: 0; height: 42px; border: 0; border-radius: 21px; padding: 0 16px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); font-size: 16px; }
 
 .tabbar { position: absolute; inset: auto 14px max(14px, calc(var(--bottom) - 6px)); height: 62px; padding: 5px; display: flex; border-radius: 31px;
-  background: color-mix(in srgb, var(--paper) 95%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
-  box-shadow: inset 0 0 0 1px var(--edge), 0 12px 30px -12px #06304a66; }
+  /* Glass: the list shows through softly, light catches the upper left and lower right rim, and the edge is a little brighter. */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 62%, transparent), color-mix(in srgb, var(--paper) 46%, transparent));
+  -webkit-backdrop-filter: blur(9px) saturate(1.9) brightness(1.04); backdrop-filter: blur(9px) saturate(1.9) brightness(1.04);
+  box-shadow: inset 1.5px 1.5px 1px -1px var(--shine), inset -1.5px -1.5px 1px -1px var(--shine), inset 0 0 10px 1px var(--rim), inset 0 0 0 .5px var(--edge), 0 14px 34px -14px #06304a80, 0 2px 8px -3px #06304a2e; }
 .tabbar button { flex: 1; border-radius: 26px; display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 11px; color: var(--muted); }
-.tabbar .on { color: var(--on-accent); }
+.tabbar button { color: var(--ink); font-weight: 500; }
+.tabbar .on { color: var(--accent); font-weight: 600; }
 
 /* chat list */
 .searchbox { display: flex; align-items: center; gap: 8px; margin: 2px 16px 12px; padding: 0 16px; height: 46px; border-radius: 23px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); color: var(--muted); }
@@ -196,6 +199,11 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .scrubber { position: absolute; top: 8px; right: 0; bottom: 8px; width: 34px; touch-action: none; }
 .scrubber .thumb { position: absolute; right: 4px; width: 6px; height: 46px; margin-top: -23px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 45%, transparent); }
 .scrubber b { position: absolute; right: 22px; top: 6px; padding: 7px 14px; border-radius: 18px; white-space: nowrap; font-weight: 600; color: var(--on-accent); background: var(--accent); }
+
+.switch { flex: none; width: 50px; height: 30px; border-radius: 15px; background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background .25s; } .switch::after { content: ""; display: block; width: 26px; height: 26px; margin: 2px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0005; transition: transform .28s var(--slide); }
+.switch.on { background: #34c759; } .switch.on::after { transform: translateX(20px); }
+a.option { color: inherit; text-decoration: none; }
+.legal a { color: var(--link); text-decoration: none; } .welcome .quiet { color: var(--accent); }
 
 /* storage */
 .total { display: grid; gap: 4px; justify-items: center; padding: 20px 22px; text-align: center; } .total b { font: 700 44px/1.1 var(--display); } .total p { color: var(--muted); font-size: 14.5px; } .total small { max-width: 290px; margin-top: 4px; }
@@ -322,7 +330,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 :where(.glide) { position: relative; }       /* :where, so the bottom bar can keep its own place */
 .glide > button { position: relative; z-index: 1; transition: color .22s; }
 .mark { position: absolute; z-index: 0; left: 0; top: 4px; bottom: 4px; border-radius: 26px; background: var(--accent); }
-.tabbar .mark { top: 5px; bottom: 5px; }
+.tabbar .mark { top: 4px; bottom: 4px; background: var(--lens); box-shadow: inset 1px 1px 1px -.5px var(--shine), inset -1px -1px 1px -.5px var(--shine), 0 2px 10px -4px #06304a40; }
 .mark.moving { transition: transform .42s var(--glide), width .3s var(--slide); }
 .layer:not(.base, .top) { animation: come .34s var(--slide); box-shadow: -14px 0 34px -20px #0006; }
 .layer { transition: transform .34s var(--slide), visibility 0s; }
@@ -408,3 +416,9 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .look .pills { width: 100%; max-width: none; margin: 16px 0 0; }
 .look .pills button { flex: 1; text-align: center; }
 .look p { margin-top: 14px; font-size: 13.5px; color: var(--muted); }
+.option select { appearance: none; -webkit-appearance: none; border: 0; border-radius: 15px; padding: 6px 13px; font: inherit; font-size: 14.5px; color: var(--accent); background: var(--soft); text-align: center; }
+.logo.small { width: 104px; height: 104px; border-radius: 24px; } .logo.small + h1 { font-size: 31px; margin: 6px 0 4px; }
+.languages { width: 100%; max-width: 360px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.languages button { min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 27px; font-weight: 600; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); transition: transform .18s var(--slide); }
+.languages .on { color: var(--on-accent); background: var(--accent); box-shadow: none; } .languages button:active { transform: scale(.96); }
+.tongue { position: absolute; top: calc(var(--top) + 8px); right: 12px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); }

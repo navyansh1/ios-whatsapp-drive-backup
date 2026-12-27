@@ -13,6 +13,7 @@ import 'media-chrome/dist/media-pip-button.js';
 import 'media-chrome/dist/media-fullscreen-button.js';
 
 import { release } from './ui';
+import { t } from './words';
 
 export interface Player { element: HTMLElement; video: HTMLVideoElement; start(play: boolean): void; stop(): void }
 
@@ -34,7 +35,7 @@ export function player({ url, poster, gif = false, title }: { url: string; poste
           <media-mute-button notooltip></media-mute-button><media-pip-button notooltip></media-pip-button>
           <media-fullscreen-button notooltip></media-fullscreen-button></div></div>
     </media-controller>
-    <p class="notice" hidden>This video cannot be played here. Use the share button to open it in another app.</p>`;
+    <p class="notice" hidden>${t('This video cannot be played here. Use the share button to open it in another app.')}</p>`;
   const video = element.querySelector('video')!, notice = element.querySelector<HTMLElement>('.notice');
   if (poster) video.poster = poster;
   video.addEventListener('error', () => { if (video.hasAttribute('src') && notice) { notice.hidden = false; element.classList.add('broken'); } });

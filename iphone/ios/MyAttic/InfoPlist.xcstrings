@@ -1,0 +1,112 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquea tus chats si lo activas en Ajustes."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueia suas conversas, se você ativar em Ajustes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrt deine Chats, wenn du es in den Einstellungen einschaltest."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocca le tue chat, se lo attivi nelle Impostazioni."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouille vos discussions si vous l’activez dans les réglages."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar’da açarsanız sohbetlerinizi kilitler."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सेटिंग में चालू करने पर आपकी चैट लॉक करता है।"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locks your chats, if you switch it on in Settings."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda una foto o un vídeo de tu archivo cuando eliges Guardar en el menú de compartir."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva uma foto ou um vídeo do seu arquivo quando você escolhe Salvar no menu de compartilhamento."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichert ein Foto oder Video aus deinem Archiv, wenn du beim Teilen „Sichern“ wählst."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva una foto o un video dal tuo archivio quando scegli Salva nel menu di condivisione."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistre une photo ou une vidéo de vos archives quand vous choisissez Enregistrer dans le menu de partage."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaşım menüsünde Kaydet’i seçtiğinizde arşivinizden fotoğraf veya video kaydeder."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शेयर मेन्यू में सेव चुनने पर आपके आर्काइव से फ़ोटो या वीडियो सेव करता है।"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves a photo or video from your archive when you choose Save in the share sheet."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

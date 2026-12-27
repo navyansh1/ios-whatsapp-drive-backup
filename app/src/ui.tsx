@@ -4,6 +4,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Item } from './db';
 import { thumb, thumbNow, type Thumbed } from './store';
+import { language, locale, t } from './words';
 
 const PATHS: Record<string, string> = {
   chat: 'M20 11.5a8 8 0 0 1-8.5 8H4l1.8-4A8 8 0 1 1 20 11.5Z',
@@ -14,7 +15,7 @@ const PATHS: Record<string, string> = {
   link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l5 5',
   back: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
-  close: 'M6 6l12 12M18 6 6 18', sort: 'M8 19V5M4.500 8.500 8 5l3.500 3.500M16 5v14M12.500 15.500 16 19l3.500-3.500', disk: 'M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM5 12h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM7 8.500h.01M7 15.500h.01', check: 'M5 12.500l4.500 4.500L19 7.500', star: 'm12 4 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8Z',
+  close: 'M6 6l12 12M18 6 6 18', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2ZM12 15v2', sort: 'M8 19V5M4.500 8.500 8 5l3.500 3.500M16 5v14M12.500 15.500 16 19l3.500-3.500', globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18', disk: 'M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM5 12h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM7 8.500h.01M7 15.500h.01', check: 'M5 12.500l4.500 4.500L19 7.500', star: 'm12 4 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8Z',
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   calendar: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4',
   share: 'M12 15V4M8 7l4-4 4 4M6 11H5v9h14v-9h-1', pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11ZM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
@@ -90,8 +91,8 @@ export function Glide<T extends string>({ items, value, onPick, class: name, rol
 }
 
 // --- dates ---------------------------------------------------------------------------------------
-const f = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', options);
-const timeFormat = f({ hour: 'numeric', minute: '2-digit', hour12: true });
+const f = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options);
+const timeFormat = f({ hour: 'numeric', minute: '2-digit', ...(['en', 'hi'].includes(language) ? { hour12: true } : {}) });
 const dayFormat = f({ day: 'numeric', month: 'short', year: 'numeric' });
 const longDay = f({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDay = f({ day: 'numeric', month: 'short' });
@@ -107,17 +108,21 @@ export const dayKey = (ts: number) => at(ts).toDateString();
 const daysAgo = (ts: number) => Math.round((new Date().setHours(0, 0, 0, 0) - at(ts).setHours(0, 0, 0, 0)) / 864e5);
 export function dayTitle(ts: number) {
   const ago = daysAgo(ts);
-  return ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : longDay.format(at(ts));
+  return ago === 0 ? t('Today') : ago === 1 ? t('Yesterday') : longDay.format(at(ts));
 }
 export function listDate(ts: number) {
   const ago = daysAgo(ts);
-  return ago === 0 ? time(ts) : ago === 1 ? 'Yesterday' : ago > 1 && ago < 7 ? weekday.format(at(ts)) : date(ts);
+  return ago === 0 ? time(ts) : ago === 1 ? t('Yesterday') : ago > 1 && ago < 7 ? weekday.format(at(ts)) : date(ts);
 }
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-export const bytes = (n: number) => n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(1)} GB`;
+export const bytes = (n: number) => {
+  const [value, unit, digits] = n < 1e6 ? [Math.max(1, Math.round(n / 1e3)), 'KB', 0] as const : n < 1e9 ? [n / 1e6, 'MB', 1] as const : [n / 1e9, 'GB', 1] as const;
+  return `${amount(value, digits)} ${language === 'fr' ? unit.replace('B', 'o') : unit}`;
+};
+const amount = (n: number, digits: number) => n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Two decimals from a gigabyte up, the way WhatsApp's own storage page shows it. */
-export const gigabytes = (n: number) => (n < 1e9 ? bytes(n) : `${(n / 1e9).toFixed(2)} GB`);
+export const gigabytes = (n: number) => (n < 1e9 ? bytes(n) : `${amount(n / 1e9, 2)} ${language === 'fr' ? 'Go' : 'GB'}`);
 
 // --- text ----------------------------------------------------------------------------------------
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -138,9 +143,9 @@ export function rich(text: string, query = ''): ComponentChildren {
       return part[0] === '*' ? <b key={i}>{inner}</b> : part[0] === '_' ? <i key={i}>{inner}</i> : <s key={i}>{inner}</s>;
     });
 }
-const LABELS: Record<string, string> = { image: 'Photo', video: 'Video', gif: 'GIF', audio: 'Voice message',
-  document: 'Document', sticker: 'Sticker', contact: 'Contact', location: 'Location', poll: 'Poll', call: 'Call',
-  deleted: 'This message was deleted', system: 'Group update', other: 'Unsupported message' };
+const LABELS: Record<string, string> = { image: t('Photo'), video: t('Video'), gif: 'GIF', audio: t('Voice message'),
+  document: t('Document'), sticker: t('Sticker'), contact: t('Contact'), location: t('Location'), poll: t('Poll'), call: t('Call'),
+  deleted: t('This message was deleted'), system: t('Group update'), other: t('Unsupported message') };
 export const describe = (kind: string, text: string) => text || LABELS[kind] || '';
 export const iconFor = (kind: string) => ({ image: 'image', gif: 'video', video: 'video', audio: 'audio',
   document: 'document', location: 'pin', contact: 'person', call: 'phone' } as Record<string, string>)[kind];
@@ -176,7 +181,7 @@ export function DocIcon({ item }: { item: Item }) {
   return <span class={`fileicon type-${type} ${item.pack != null ? 'shimmer' : ''}`} data-item={item.id}>{(item.ext || 'file').slice(0, 5)}</span>;
 }
 /** Older backups have no name for some files, but the text beside them often is one. */
-export const fileName = (item: Item) => item.media_name || (item.kind === 'audio' ? 'Voice message' : '') || (item.text && item.text.length < 120 && !item.text.includes('\n') ? item.text : 'Document');
+export const fileName = (item: Item) => item.media_name || (item.kind === 'audio' ? t('Voice message') : '') || (item.text && item.text.length < 120 && !item.text.includes('\n') ? item.text : t('Document'));
 
 /** Let go of a video or recording completely. Only pausing it would leave it on the iPhone's lock screen. */
 export function release(media: HTMLMediaElement) {
@@ -188,8 +193,8 @@ export function release(media: HTMLMediaElement) {
 /** The roof of the attic, drawn again and again while something is on its way. */
 export const Loading = ({ label, part }: { label?: string; part?: number }) => (
   <div class="loading" role="status"><svg viewBox="0 0 60 38" aria-hidden="true"><path d="M7 32 30 9l23 23" /><path class="draw" pathLength={100} d="M7 32 30 9l23 23" /></svg>
-    <span>{label ?? 'Loading'}{part ? ` ${Math.round(part * 100)}%` : ''}</span></div>);
-export const Spinner = ({ size = 18, label = 'Loading' }: { size?: number; label?: string }) => <span class="spinner" role="status" aria-label={label} style={{ width: size, height: size }} />;
+    <span>{label ?? t('Loading')}{part ? ` ${Math.round(part * 100)}%` : ''}</span></div>);
+export const Spinner = ({ size = 18, label = t('Loading') }: { size?: number; label?: string }) => <span class="spinner" role="status" aria-label={label} style={{ width: size, height: size }} />;
 /** Grey shapes where rows are about to be. */
 export const Skeleton = ({ kind, count = 9 }: { kind: 'rows' | 'lines' | 'tiles' | 'bubbles'; count?: number }) => (
-  <div class={`skeleton ${kind}`} role="status" aria-label="Loading">{Array.from({ length: count }, (_, i) => <i key={i} style={{ '--n': i } as any}><u /><s /><s /></i>)}</div>);
+  <div class={`skeleton ${kind}`} role="status" aria-label={t('Loading')}>{Array.from({ length: count }, (_, i) => <i key={i} style={{ '--n': i } as any}><u /><s /><s /></i>)}</div>);

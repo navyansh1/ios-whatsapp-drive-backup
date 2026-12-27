@@ -1,6 +1,8 @@
 // App state, first download, updates and thumbnails.
 import { signal } from '@preact/signals';
-import { installArchive, listChats, openArchive, type Chat } from './db';
+import { installArchive, installNative, listChats, openArchive, type Chat } from './db';
+import { native, news } from './native';
+import { t } from './words';
 import { BASE, sampleSource, type PackageIndex, type Source } from './source';
 
 export const chats = signal<Chat[]>([]);
@@ -37,7 +39,7 @@ function fail(error: unknown) {
   const text = String((error as Error)?.message ?? error);
   // Private windows have nowhere to keep the chats, and Safari reports that very vaguely.
   problem.value = /transient reason|SecurityError|not allowed|opfs/i.test(text)
-    ? 'My Attic cannot keep your chats in a private window. Please open it in a normal one.' : text;
+    ? t('My Attic cannot keep your chats in a private window. Please open it in a normal one.') : t(text);
   if (phase.value !== 'ready') phase.value = 'failed';
 }
 
@@ -77,6 +79,10 @@ export async function update(): Promise<boolean> {
     if (changed) {
       if (phase.value !== 'ready') phase.value = 'downloading';
       progress.value = 0.001;
+      if (native) {
+        news.progress = part => { progress.value = Math.min(0.99, part); };
+        rev.value = await installNative(latest.database);
+      } else {
       const response = await source.open(latest.database);
       let received = 0;
       const counted = response.body!.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
@@ -88,6 +94,7 @@ export async function update(): Promise<boolean> {
       }));
       rev.value = await installArchive(latest.rev, await unpacked(counted));
       void navigator.storage?.persist?.();
+      }
     }
     index = latest;
     localStorage.setItem(INDEX_KEY, JSON.stringify(latest));
@@ -117,6 +124,11 @@ function pack(number: number): Promise<Blob> {
   let blob = packs.get(number);
   if (!blob) {
     blob = (async () => {
+      if (native) {                       // the app keeps these files itself
+        const wanted = index?.packs.find(p => p.pack === number);
+        if (!wanted) throw new Error('Thumbnail pack is not listed');
+        return (await source.open(wanted)).blob();
+      }
       const cache = await caches.open('thumbs');
       const entry = index?.packs.find(p => p.pack === number);
       if (!entry) throw new Error('Thumbnail pack is not listed');

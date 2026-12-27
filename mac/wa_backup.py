@@ -179,7 +179,7 @@ def run(events: Events, use_phone: bool) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Back up WhatsApp from an iPhone to Google Drive.")
-    parser.add_argument("action", choices=["run", "password", "disk"])
+    parser.add_argument("action", choices=["run", "password", "disk", "google"])
     parser.add_argument("folder", nargs="?")
     parser.add_argument("--create", action="store_true")
     parser.add_argument("--no-phone", action="store_true")
@@ -190,6 +190,15 @@ def main() -> int:
         if options.action == "password":
             asyncio.run(phone_backup.set_password(sys.stdin.readline().rstrip("\n")))
             events.send("password", "The backup password is set.")
+        elif options.action == "google":
+            import drive_login
+            try:
+                trouble = drive_login.finish_in_app(json.loads(sys.stdin.readline()))
+            except (OSError, KeyError, ValueError):
+                trouble = "Google Drive could not be connected. Please try again."
+            if trouble:
+                raise Problem(trouble, "google")
+            events.send("settings", "Google Drive is connected.")
         elif options.action == "disk":
             lock = only_one()  # noqa: F841
             events.send("disk", "Opening the archive")

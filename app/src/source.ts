@@ -1,5 +1,6 @@
 // Where the archive comes from: made-up sample files during development, Google Drive for real use.
 import type { Item } from './db';
+import { ask } from './native';
 
 /** The folder this app is served from, such as /app/. */
 export const BASE = import.meta.env.BASE_URL;
@@ -43,6 +44,14 @@ export function driveSource(token: () => Promise<string>, indexId: string): Sour
     copyUrl: item => (item.copy_drive ? `${BASE}m/${item.copy_drive}/${item.copy_size ?? 0}/application%2Fpdf` : null),
   };
 }
+
+/** In the iPhone app: the same addresses, answered by the app, which keeps the Google key to itself. */
+export const nativeSource: Source = {
+  index: async () => JSON.parse(await ask<string>('index')),
+  open: async ({ id }) => ok(await fetch(`${BASE}pack/${id}/0`)),
+  mediaUrl: item => (item.drive_id ? `${BASE}m/${item.drive_id}/${item.size ?? 0}/${encodeURIComponent(item.mime || guessMime(item.ext))}` : null),
+  copyUrl: item => (item.copy_drive ? `${BASE}m/${item.copy_drive}/${item.copy_size ?? 0}/application%2Fpdf` : null),
+};
 
 const MIMES: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',

@@ -1,4 +1,6 @@
 // Typed queries over the on-phone database.
+import { ask, native, sample } from './native';
+
 export interface Chat {
   id: number; jid: string; name: string; is_group: number; archived: number; last_ts: number;
   last_text: string; last_kind: string; last_from_me: number; last_sender: string; total: number;
@@ -17,26 +19,28 @@ export interface Item {
 }
 export type Tab = 'media' | 'docs' | 'links' | 'audio';
 
-const worker = new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
+// In the browser the database runs in a worker. The iPhone app brings its own.
+const worker = native ? null : new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
 const waiting = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
 let nextId = 0;
 
-worker.onmessage = ({ data }) => {
+if (worker) worker.onmessage = ({ data }) => {
   const call = waiting.get(data.id);
   waiting.delete(data.id);
   if (data.error) call?.reject(new Error(data.error));
   else call?.resolve(data.result);
 };
-worker.onerror = event => {
+if (worker) worker.onerror = event => {
   for (const call of waiting.values()) call.reject(new Error(event.message || 'The database could not start.'));
   waiting.clear();
 };
 
-function call<T>(message: object, transfer: Transferable[] = []): Promise<T> {
+function call<T>(message: { op: string; sql?: string; bind?: unknown[]; [key: string]: unknown }, transfer: Transferable[] = []): Promise<T> {
+  if (native) return message.op === 'query' ? ask<string>('query', { sql: message.sql, bind: message.bind }).then(text => JSON.parse(text)) : ask<T>(message.op);
   return new Promise((resolve, reject) => {
     const id = ++nextId;
     waiting.set(id, { resolve, reject });
-    worker.postMessage({ id, ...message }, transfer);
+    worker!.postMessage({ id, ...message }, transfer);
   });
 }
 
@@ -49,6 +53,9 @@ async function ready(rev: number) {
 }
 export const openArchive = () => call<number>({ op: 'open' }).then(ready);
 /** Safari cannot pass a stream to a worker, so the worker asks for one piece at a time instead. */
+/** The iPhone app fetches, unpacks and checks the chats by itself. */
+export const installNative = (file: { id?: string; file: string }) => ask<number>('install', { id: file.id, file: file.file, sample: sample.on }).then(ready);
+
 export function installArchive(rev: number, stream: ReadableStream<Uint8Array>): Promise<number> {
   const reader = stream.getReader();
   const { port1, port2 } = new MessageChannel();

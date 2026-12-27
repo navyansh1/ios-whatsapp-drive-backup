@@ -33,12 +33,13 @@ cp firestore.rules firebase.json firebase.hosting.json "$E/share/"
 echo "Mac app"
 swiftc -O -parse-as-library -target "$CHIP-apple-macos14" -o "$C/MacOS/MyAttic" mac/app/*.swift
 /usr/bin/strip -x "$C/MacOS/MyAttic" "$E/papers"
-cp app/public/look-*.webp app/public/grain.png mac/app/MyAtticDisplay.ttf "$C/Resources/"
+cp app/public/look-*.webp app/public/grain.png mac/app/MyAtticDisplay.ttf mac/app/words.tsv "$C/Resources/"
 cp app/public/icon-512.png "$C/Resources/icon-app.png"
 mkdir -p "$B/icon.iconset"
 for size in 16 32 128 256 512; do sips -z $size $size app/public/icon-512.png --out "$B/icon.iconset/icon_${size}x${size}.png" >/dev/null; done
 iconutil -c icns "$B/icon.iconset" -o "$C/Resources/icon.icns"
-sed "s/VERSION/$VERSION/g" mac/app/Info.plist > "$C/Info.plist"
+CLIENT=$(sed -n 's/^GOOGLE_CLIENT *= *//p' iphone/ios/Google.xcconfig 2>/dev/null || true)      # sign-in in the app's own window; without it the guided setup asks in Terminal
+sed "s/VERSION/$VERSION/g; s/GOOGLE_CLIENT/${CLIENT:-missing}/g" mac/app/Info.plist > "$C/Info.plist"
 
 WORDS="$HOME/Library/Application Support/WA Backup/private-words.txt"
 if [[ -s "$WORDS" ]] && grep -rliaFf "$WORDS" "$B/dmg"; then echo "Stopped: the files above mention something private"; exit 1; fi

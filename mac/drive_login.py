@@ -29,6 +29,9 @@ def post(url: str, form: dict) -> dict:
 
 def app_client() -> tuple[str, str]:
     """The sign-in client that Firebase made for this project, read with the owner's gcloud login."""
+    own = settings.load().get("drive_app", "")
+    if own:                              # signed in from the app's window; such a client has no secret
+        return own, ""
     saved = settings.load().get("drive_client_id", "")
     secret = keychain.read(keychain.DRIVE_CLIENT_SECRET)
     if saved and secret:
@@ -49,7 +52,7 @@ def access_token() -> str:
     """A fresh one-hour pass for Drive."""
     client_id, secret = app_client()
     return post("https://oauth2.googleapis.com/token", {
-        "client_id": client_id, "client_secret": secret, "grant_type": "refresh_token",
+        "client_id": client_id, **({"client_secret": secret} if secret else {}), "grant_type": "refresh_token",
         "refresh_token": keychain.read(keychain.DRIVE_REFRESH_TOKEN)})["access_token"]
 
 
@@ -72,6 +75,26 @@ def finish(code: str, verifier: str) -> str:
         return ("Google would end this access after a week, because the project is still in testing. Open "
                 "console.cloud.google.com/auth/audience, press Publish app, then run the setup again.")
     keychain.save(keychain.DRIVE_REFRESH_TOKEN, answer["refresh_token"])
+    return ""
+
+
+def finish_in_app(answer: dict) -> str:
+    """Complete a sign-in that the Mac app started in its own window. Returns a problem to show, or an empty string."""
+    got = post("https://oauth2.googleapis.com/token", {
+        "client_id": answer["client"], "code": answer["code"], "code_verifier": answer["verifier"],
+        "grant_type": "authorization_code", "redirect_uri": answer["redirect"]})
+    if "drive.file" not in got.get("scope", ""):
+        return "Please tick the Google Drive box, so My Attic can save your files there."
+    if "refresh_token" not in got or "refresh_token_expires_in" in got:
+        return "Google Drive could not be connected. Please try again."
+    body = got["id_token"].split(".")[1]
+    who = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    known = settings.load()
+    keychain.save(keychain.DRIVE_REFRESH_TOKEN, got["refresh_token"])
+    if known["drive_account"].lower() != who["email"].lower() or known.get("drive_app") != answer["client"]:
+        # Folders made with another account or project cannot be seen from here, so new ones are made.
+        settings.save(drive_folders=None, drive_package={})
+    settings.save(drive_account=who["email"], drive_app=answer["client"])
     return ""
 
 

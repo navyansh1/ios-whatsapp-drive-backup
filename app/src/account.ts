@@ -1,6 +1,8 @@
 // Signing in, once. Afterwards the phone talks to Google Drive directly and Firebase isn't loaded.
-import { BASE, driveSource } from './source';
+import { ask, native, sample } from './native';
+import { BASE, driveSource, nativeSource, sampleSource } from './source';
 import { useSource } from './store';
+import { t } from './words';
 
 interface Key { client_id: string; client_secret: string; refresh_token: string; index_id: string }
 const STORED = 'drive-key';
@@ -14,7 +16,7 @@ let asking: Promise<string> | null = null;
 export function driveToken(fresh = false): Promise<string> {
   if (!fresh && pass.token && Date.now() < pass.until) return Promise.resolve(pass.token);
   asking ??= (async () => {
-    if (!key) throw new Error('Please sign in.');
+    if (!key) throw new Error(t('Please sign in.'));
     const answer = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       body: new URLSearchParams({ client_id: key.client_id, client_secret: key.client_secret,
@@ -22,8 +24,8 @@ export function driveToken(fresh = false): Promise<string> {
     });
     const body = await answer.json();
     if (!answer.ok) {
-      if (body.error === 'invalid_grant') { forget(); throw new Error('Access to Google Drive has ended. Please sign in again.'); }
-      throw new Error('Google Drive could not be reached.');
+      if (body.error === 'invalid_grant') { forget(); throw new Error(t('Access to Google Drive has ended. Please sign in again.')); }
+      throw new Error(t('Google Drive could not be reached.'));
     }
     pass = { token: body.access_token, until: Date.now() + (body.expires_in - 300) * 1000 };
     return pass.token;
@@ -37,8 +39,13 @@ function forget() {
   localStorage.removeItem(STORED);
 }
 
-export const connected = () => key !== null;
-export function connect() {
+let signedIn = false;                      // in the iPhone app, which keeps the key in the Keychain
+export const connected = () => (native ? signedIn || sample.on : key !== null);
+export async function connect() {
+  if (native) {
+    signedIn = await ask<boolean>('connected');
+    return useSource(sample.on ? sampleSource : nativeSource);
+  }
   if (key) useSource(driveSource(() => driveToken(), key.index_id));
 }
 
@@ -54,6 +61,12 @@ async function firebase() {
 }
 
 export async function signIn() {
+  if (native) {
+    await ask('signin');
+    signedIn = true;
+    sample.set(false);
+    return useSource(nativeSource);
+  }
   const { auth, instance } = await firebase();
   const provider = new auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
@@ -63,6 +76,7 @@ export async function signIn() {
 
 /** Runs when Google sends the browser back. Returns true once the archive can be opened. */
 export async function finishSignIn(): Promise<boolean> {
+  if (native) return false;
   if (!sessionStorage.getItem(RETURNING)) return false;
   sessionStorage.removeItem(RETURNING);
   const { auth, instance, project } = await firebase();
@@ -72,8 +86,8 @@ export async function finishSignIn(): Promise<boolean> {
     `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/private/drive`,
     { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
   await auth.signOut(instance);                                 // only needed for that one read
-  if (answer.status === 403) throw new Error('This Google account does not own this archive.');
-  if (!answer.ok) throw new Error('The archive is not ready yet. Run a backup on your Mac first.');
+  if (answer.status === 403) throw new Error(t('This Google account does not own this archive.'));
+  if (!answer.ok) throw new Error(t('The archive is not ready yet. Run a backup on your Mac first.'));
   const { fields } = await answer.json();
   key = Object.fromEntries(['client_id', 'client_secret', 'refresh_token', 'index_id']
     .map(name => [name, fields[name].stringValue])) as unknown as Key;
@@ -84,6 +98,11 @@ export async function finishSignIn(): Promise<boolean> {
 
 /** Remove the chats, media and Drive key from this phone. The archive in Drive is not touched. */
 export async function signOut() {
+  if (native) {
+    await ask('signout');                  // also ends the access at Google
+    localStorage.clear();
+    return location.reload();
+  }
   forget();
   localStorage.clear();
   for (const name of await caches.keys()) if (!name.startsWith('shell-')) await caches.delete(name);

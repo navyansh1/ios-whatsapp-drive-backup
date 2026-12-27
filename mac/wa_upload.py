@@ -245,6 +245,8 @@ def publish_key() -> None:
     """Store the Drive key where only the signed-in owner of the archive can read it."""
     saved = settings.load()
     project = saved["firebase_project"]
+    if not project:                      # read in the iPhone app, which signs in to Google Drive by itself
+        return
     client_id, secret = drive_login.app_client()
     record = {"owner": saved["drive_account"], "client_id": client_id, "client_secret": secret,
               "refresh_token": keychain.read(keychain.DRIVE_REFRESH_TOKEN),

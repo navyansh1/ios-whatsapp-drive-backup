@@ -24,3 +24,8 @@ site/dist/
 mac/papers
 app/public/pdf/
 out/
+iphone/ios/web/
+iphone/ios/Pods/
+iphone/build/
+iphone/ios/Google.xcconfig
+app/src/words/*.json

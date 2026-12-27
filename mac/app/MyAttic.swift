@@ -38,6 +38,10 @@ final class Backup: ObservableObject {
     private var python: URL { engine.appending(path: Self.inside == nil ? ".venv/bin/python" : "python/bin/python3") }
     @Published var looked = false                 // false until the iPhone and the disk were looked for once
     @Published var needsSetup = false
+    @Published var account = ""                   // the connected Google account
+    @Published var signingIn = false
+    @Published var note = ""                      // what went wrong while connecting Google
+    private let google = Google()
     @Published var automatic = false
     @Published var phoneHere = false
     @Published var diskHere = false
@@ -87,7 +91,7 @@ final class Backup: ObservableObject {
         #endif
         phoneHere = true; diskHere = true; looked = true; diskPath = "/Volumes/Backup Disk/Archive"; lastBackup = .now.addingTimeInterval(-26 * 3600)
         if state == "setup" { needsSetup = true; phoneHere = false; diskHere = false; diskPath = ""; lastBackup = nil }
-        if state == "running" { phase = .running; step = "phone"; text = "Copying from the iPhone"; percent = 64 }
+        if state == "running" { phase = .running; step = "phone"; text = t("Copying from the iPhone"); percent = 64 }
         if state == "done" {
             phase = .done; lastBackup = .now
             report = try? JSONDecoder().decode(Event.Report.self, from: Data(#"{"messages":184203,"chats":412,"files":21650,"size":18400000000,"never_on_phone":0}"#.utf8))
@@ -95,9 +99,9 @@ final class Backup: ObservableObject {
     }
     var summary: String {
         switch phase {
-        case .running: needsPasscode ? "Enter the passcode on your iPhone" : text + (percent.map { " · \(Int($0))%" } ?? "")
+        case .running: needsPasscode ? t("Enter the passcode on your iPhone") : text + (percent.map { " · \(Int($0))%" } ?? "")
         case .problem: text
-        default: lastBackup.map { "Last backup " + $0.formatted(.relative(presentation: .named)) } ?? "No backup finished yet"
+        default: lastBackup.map { t("Last backup {0}", $0.formatted(.relative(presentation: .named).locale(Words.locale))) } ?? t("No backup finished yet")
         }
     }
 
@@ -113,22 +117,34 @@ final class Backup: ObservableObject {
         let saved = (try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]
         diskPath = saved?["disk_image"] as? String ?? ""
         appAddress = (saved?["app_url"] as? String).flatMap(URL.init(string:))
-        needsSetup = ["firebase_project", "disk_image", "drive_account"].contains { (saved?[$0] as? String ?? "").isEmpty }
+        account = saved?["drive_account"] as? String ?? ""
+        needsSetup = (Google.client == nil ? ["firebase_project", "disk_image", "drive_account"] : ["disk_image", "drive_account"]).contains { (saved?[$0] as? String ?? "").isEmpty }
     }
     /// For example "Backup Disk" for an external disk, or the folder's name on this Mac.
     var diskName: String {
         let parts = diskPath.split(separator: "/").map(String.init)
-        return parts.first == "Volumes" && parts.count > 1 ? parts[1] : parts.dropLast().last ?? "Not chosen"
+        return parts.first == "Volumes" && parts.count > 1 ? parts[1] : parts.dropLast().last ?? t("Not chosen")
     }
     func chooseDisk() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = true; panel.treatsFilePackagesAsDirectories = false
-        panel.message = "Choose the disk or folder for your archive"; panel.prompt = "Use this"
+        panel.message = t("Choose the disk or folder for your archive"); panel.prompt = t("Use this")
         panel.directoryURL = URL(filePath: "/Volumes")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         chosen = url; start(["disk", url.path])
     }
-    /// The first setup asks a few questions in a Terminal window.
+    /// The next open step of the setup: Google first, then the disk.
+    func setUp() {
+        guard Google.client != nil else { return openSetup() }
+        if !account.isEmpty { return chooseDisk() }
+        guard !signingIn else { return }
+        signingIn = true; note = ""
+        Task {
+            do { if let answer = try await google.signIn() { start(["google"], input: answer) } } catch { note = t("Google Drive could not be connected. Please try again.") }
+            signingIn = false
+        }
+    }
+    /// For people who build the app themselves with their own Google project: a few questions in a Terminal window.
     func openSetup() {
         let note = support.appending(path: "Set up My Attic.command")
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
@@ -158,7 +174,7 @@ final class Backup: ObservableObject {
         guard process == nil else { return }
         guard installed else { return fail("The backup tool is not installed yet. Run install.sh from the project folder.", "") }
         phase = .running; step = ""; percent = nil; code = ""; report = nil; needsPasscode = false
-        text = input == nil ? "Starting" : "Unlock the iPhone and enter its passcode when it asks"
+        text = arguments == ["password"] ? t("Unlock the iPhone and enter its passcode when it asks") : t("Starting")
         let task = Process(), output = Pipe(), feed = Pipe()
         task.executableURL = python
         task.arguments = ["-u", engine.appending(path: "wa_backup.py").path] + arguments + ["--json"]
@@ -172,7 +188,7 @@ final class Backup: ObservableObject {
         task.standardError = FileHandle.nullDevice
         task.standardInput = feed
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Backing up")
-        do { try task.run() } catch { return fail("The backup tool could not start: \(error.localizedDescription)", "") }
+        do { try task.run() } catch { return fail(t("The backup tool could not start."), "") }
         process = task
         if let input { feed.fileHandleForWriting.write(Data((input + "\n").utf8)) }
         try? feed.fileHandleForWriting.close()
@@ -185,7 +201,7 @@ final class Backup: ObservableObject {
             task.waitUntilExit()
             process = nil
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
-            if phase == .running { fail("The backup stopped before it was finished. Press the button to continue.", "") }
+            if phase == .running { fail(t("The backup stopped before it was finished. Press the button to continue."), "") }
         }
     }
 
@@ -196,12 +212,12 @@ final class Backup: ObservableObject {
     private func receive(_ event: Event) {
         switch event.step {
         case "problem":
-            if event.code == "create", let chosen { phase = .ready; newPlace = chosen } else { fail(event.text, event.code ?? "") }
+            if event.code == "create", let chosen { phase = .ready; newPlace = chosen } else if event.code == "google" { phase = .ready; note = Words.engine(event.text) } else { fail(Words.engine(event.text), event.code ?? "") }
         case "password": phase = .ready; start()
         case "settings": phase = .ready; readDisk()
-        case "done": phase = .done; text = event.text; report = event.report
+        case "done": phase = .done; text = Words.engine(event.text); report = event.report
         default:
-            step = event.step; text = event.text; percent = event.percent
+            step = event.step; text = Words.engine(event.text); percent = event.percent
             needsPasscode = event.passcode ?? false
         }
     }
@@ -234,7 +250,7 @@ func picture(_ name: String, _ type: String) -> Image {
     Image(nsImage: Bundle.main.url(forResource: name, withExtension: type).flatMap(NSImage.init(contentsOf:)) ?? NSImage())
 }
 extension Font {
-    static func display(_ size: CGFloat) -> Font { .custom("MyAtticDisplay", fixedSize: size) }
+    static func display(_ size: CGFloat) -> Font { Words.current == "hi" ? .system(size: size * 0.84, weight: .heavy) : .custom("MyAtticDisplay", fixedSize: size) }
 }
 
 struct Glass: ViewModifier {
@@ -269,6 +285,7 @@ struct Small: ButtonStyle {
 struct ContentView: View {
     @EnvironmentObject private var backup: Backup
     @AppStorage("theme") private var theme = "sky"
+    @AppStorage("language") private var language = ""
     @Environment(\.colorScheme) private var scheme
     @State private var password = ""
     @State private var again = ""
@@ -277,7 +294,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.top, backup.phase == .ready ? 50 : 22)
+            header.padding(.top, backup.phase == .ready ? (backup.needsSetup ? 26 : 50) : 22)
             Group {
                 if backup.phase == .running { steps } else if let report = backup.report, backup.phase == .done { summary(report) }
             }
@@ -285,7 +302,7 @@ struct ContentView: View {
             Spacer(minLength: 16)
             buttons
             Spacer(minLength: 16)
-            strip
+            if backup.phase == .ready && backup.needsSetup { setupSteps } else { strip }
             if backup.phase == .ready { footer.padding(.top, 30) }     // the other screens need the room
         }
         .padding(.horizontal, 30).padding(.bottom, 30)
@@ -298,15 +315,18 @@ struct ContentView: View {
             Button { backup.readDisk(); backup.showSettings = true } label: {
                 Image(systemName: "gearshape.fill").font(.system(size: 15)).frame(width: 36, height: 36).background(look.glass, in: Circle()).overlay(Circle().strokeBorder(look.edge))
             }
-            .buttonStyle(.plain).foregroundStyle(look.ink).help("Settings").accessibilityLabel("Settings").disabled(backup.phase == .running)
+            .buttonStyle(.plain).foregroundStyle(look.ink).help(t("Settings")).accessibilityLabel(t("Settings")).disabled(backup.phase == .running)
             .padding(.trailing, 16).offset(y: -18)
         }
+        .id(language)                                 // a new language redraws every text
+        .overlay { if language.isEmpty { LanguagePicker(look: look) { language = $0 }.frame(maxWidth: .infinity, maxHeight: .infinity).background(alignment: .bottom) { backdrop.frame(width: 460, height: 620).clipped() }.transition(.opacity) } }
+        .animation(.easeInOut(duration: 0.4), value: language)
         .sheet(isPresented: $backup.askPassword) { passwordSheet }
         .sheet(isPresented: $backup.showSettings) { settingsSheet }
-        .alert("Create a new archive here?", isPresented: Binding(get: { backup.newPlace != nil }, set: { if !$0 { backup.newPlace = nil } }), presenting: backup.newPlace) { url in
-            Button("Create") { backup.createArchive(at: url) }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in Text("There is no archive in this place yet. The next backup will copy and upload everything again. Your current archive stays where it is.") }
+        .alert(t("Create a new archive here?"), isPresented: Binding(get: { backup.newPlace != nil }, set: { if !$0 { backup.newPlace = nil } }), presenting: backup.newPlace) { url in
+            Button(t("Create")) { backup.createArchive(at: url) }
+            Button(t("Cancel"), role: .cancel) {}
+        } message: { _ in Text(t("There is no archive in this place yet. The next backup will copy and upload everything again. Your current archive stays where it is.")) }
         .onAppear {
             if !CommandLine.arguments.contains("--demo") { backup.readAutomatic(); backup.readDisk() }
         }
@@ -356,14 +376,14 @@ struct ContentView: View {
     private var title: String {
         switch backup.phase {
         case .ready: ""
-        case .running: backup.needsPasscode ? "Look at your iPhone" : "Backing up"
-        case .done: "All kept"
-        case .problem: "One thing first"
+        case .running: backup.needsPasscode ? t("Look at your iPhone") : t("Backing up")
+        case .done: t("All kept")
+        case .problem: t("One thing first")
         }
     }
     private var detail: String {
-        backup.phase == .ready ? (backup.needsSetup ? "Set it up once, in a few steps.\nThen a backup is one click." : "Connect your iPhone and your disk.\nOnly what’s new is copied.")
-            : backup.phase == .done ? "You can unplug the iPhone and eject the disk." : backup.text
+        backup.phase == .ready ? (backup.needsSetup ? t("Two steps,\nthen a backup is one click.") : t("Connect your iPhone and your disk.\nOnly what’s new is copied."))
+            : backup.phase == .done ? t("You can unplug the iPhone and eject the disk.") : backup.text
     }
 
     private var steps: some View {
@@ -375,7 +395,7 @@ struct ContentView: View {
                         .contentTransition(.symbolEffect(.replace)).font(.system(size: 17)).frame(width: 26)
                         .foregroundStyle(index <= current ? look.accent : look.muted.opacity(0.6))
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(item.1).font(.system(size: 15, weight: index == current ? .semibold : .regular)).foregroundStyle(index <= current ? look.ink : look.muted)
+                        Text(t(item.1)).font(.system(size: 15, weight: index == current ? .semibold : .regular)).foregroundStyle(index <= current ? look.ink : look.muted)
                         if index == current { if let percent = backup.percent { bar(percent) } else { ProgressView().progressViewStyle(.linear).tint(look.accent) } }
                     }
                 }
@@ -390,21 +410,21 @@ struct ContentView: View {
                 .overlay(alignment: .leading) { Capsule().fill(look.accent).frame(width: max(7, space.size.width * min(1, max(0, percent / 100)))) }
         }
         .frame(height: 7).animation(.easeOut(duration: 0.6), value: percent)
-        .accessibilityElement().accessibilityLabel("Progress").accessibilityValue("\(Int(percent)) percent")
+        .accessibilityElement().accessibilityLabel(t("Progress")).accessibilityValue("\(Int(percent))%")
     }
 
     private func summary(_ report: Event.Report) -> some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
-                number(report.messages.formatted(), "messages"); Spacer()
-                number(report.files.formatted(), "files"); Spacer()
-                number(ByteCountFormatter.string(fromByteCount: report.size, countStyle: .file), "in Drive")
+                number(report.messages.formatted(.number.locale(Words.locale)), t("messages")); Spacer()
+                number(report.files.formatted(.number.locale(Words.locale)), t("files")); Spacer()
+                number(report.size.formatted(.byteCount(style: .file).locale(Words.locale)), t("in Drive"))
             }
             Rectangle().fill(look.ink.opacity(0.1)).frame(height: 1)
-            Text("Every file was checked after upload. You can now clear this media in WhatsApp, under Settings → Storage and data → Manage storage.")
+            Text(backup.appAddress == nil ? t("To read your chats, open My Attic on your iPhone and sign in with the same Google account.") : t("Every file was checked after upload. You can now clear this media in WhatsApp, under Settings → Storage and data → Manage storage."))
                 .font(.system(size: 13)).foregroundStyle(look.muted).fixedSize(horizontal: false, vertical: true)
             if report.never_on_phone > 0 {
-                Text("\(report.never_on_phone.formatted()) older items were no longer on the phone, so they could not be saved.")
+                Text(t("{0} older items were no longer on the phone, so they could not be saved.", report.never_on_phone.formatted(.number.locale(Words.locale))))
                     .font(.system(size: 13)).foregroundStyle(look.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -416,20 +436,39 @@ struct ContentView: View {
 
     @ViewBuilder private var buttons: some View {
         if backup.phase == .running {
-            Button("Stop") { backup.stop() }.buttonStyle(Pill(look: look, quiet: true))
+            Button(t("Stop")) { backup.stop() }.buttonStyle(Pill(look: look, quiet: true))
         } else if backup.code == "password" {
-            Button("Enter backup password") { backup.askPassword = true }.buttonStyle(Pill(look: look))
+            Button(t("Enter backup password")) { backup.askPassword = true }.buttonStyle(Pill(look: look))
         } else {
-            Button(backup.needsSetup ? "Set up My Attic" : backup.phase == .problem ? "Try again" : backup.phase == .done ? "Back up again" : "Back up now") { backup.needsSetup ? backup.openSetup() : backup.start() }
+            Button(backup.needsSetup ? (backup.signingIn ? t("Opening Google") : backup.account.isEmpty ? t("Sign in with Google") : t("Choose a disk")) : backup.phase == .problem ? t("Try again") : backup.phase == .done ? t("Back up again") : t("Back up now")) { backup.needsSetup ? backup.setUp() : backup.start() }
                 .buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction)
         }
+    }
+    /// The two things a first backup needs. Each turns into a tick once it is done.
+    private var setupSteps: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            todo("person.crop.circle", backup.account.isEmpty ? "Google Drive" : backup.account, t("Your files go into your own Google Drive."), !backup.account.isEmpty)
+            todo("externaldrive.fill", backup.diskPath.isEmpty ? t("Archive disk") : backup.diskName, t("An external disk with room for your whole iPhone."), !backup.diskPath.isEmpty)
+            if !backup.note.isEmpty { Text(backup.note).font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading).modifier(Glass(look: look)).animation(.spring(duration: 0.4), value: backup.account)
+    }
+    private func todo(_ symbol: String, _ name: String, _ detail: String, _ done: Bool) -> some View {
+        HStack(spacing: 13) {
+            Image(systemName: done ? "checkmark.circle.fill" : symbol).font(.system(size: 20)).frame(width: 28).foregroundStyle(look.accent).contentTransition(.symbolEffect(.replace))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.system(size: 14, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                Text(detail).font(.system(size: 12)).foregroundStyle(look.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
     /// A quiet line of facts: what is plugged in, and when the last backup finished.
     private var strip: some View {
         HStack(spacing: 0) {
-            fact("iphone", "iPhone", backup.phoneHere ? "Connected" : "Not connected", backup.phoneHere)
-            fact("externaldrive.fill", backup.diskName, backup.diskHere ? "Connected" : "Not connected", backup.diskHere)
-            fact("clock.fill", "Last backup", backup.lastBackup.map { $0.formatted(.relative(presentation: .named)) } ?? "Not yet", nil)
+            fact("iphone", "iPhone", backup.phoneHere ? t("Connected") : t("Not connected"), backup.phoneHere)
+            fact("externaldrive.fill", backup.diskName, backup.diskHere ? t("Connected") : t("Not connected"), backup.diskHere)
+            fact("clock.fill", t("Last backup"), backup.lastBackup.map { $0.formatted(.relative(presentation: .named).locale(Words.locale)) } ?? t("Not yet"), nil)
         }
         .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 14).modifier(Glass(look: look))
         .animation(.spring(duration: 0.4), value: [backup.phoneHere, backup.diskHere])
@@ -449,22 +488,26 @@ struct ContentView: View {
 
     private var settingsSheet: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Settings").font(.display(30))
+            Text(t("Settings")).font(.display(30))
             VStack(spacing: 0) {
-                setting("externaldrive.fill", "Archive disk", backup.diskPath.isEmpty ? "Not chosen" : (backup.diskPath as NSString).deletingLastPathComponent) {
-                    Button("Change…") { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { backup.chooseDisk() } }.buttonStyle(Small(look: look))
+                setting("externaldrive.fill", t("Archive disk"), backup.diskPath.isEmpty ? t("Not chosen") : (backup.diskPath as NSString).deletingLastPathComponent) {
+                    Button(t("Change…")) { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { backup.chooseDisk() } }.buttonStyle(Small(look: look))
                 }
                 line
-                setting("lock.fill", "iPhone backup password", "Kept in this Mac’s Keychain") {
-                    Button("Enter…") { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { backup.askPassword = true } }.buttonStyle(Small(look: look))
+                setting("lock.fill", t("iPhone backup password"), t("Kept in this Mac’s Keychain")) {
+                    Button(t("Enter…")) { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { backup.askPassword = true } }.buttonStyle(Small(look: look))
                 }
                 line
-                setting("bolt.fill", "Start by itself", "When iPhone and disk are connected") {
-                    Toggle("Start by itself", isOn: Binding(get: { backup.automatic }, set: { backup.setAutomatic($0) })).labelsHidden().toggleStyle(.switch).tint(look.accent)
+                setting("globe", t("Language"), Words.languages.first { $0.0 == Words.current }?.1 ?? "") {
+                    Picker(t("Language"), selection: $language) { ForEach(Words.languages, id: \.0) { Text($0.1).tag($0.0) } }.labelsHidden().fixedSize()
+                }
+                line
+                setting("bolt.fill", t("Start by itself"), t("When iPhone and disk are connected")) {
+                    Toggle(t("Start by itself"), isOn: Binding(get: { backup.automatic }, set: { backup.setAutomatic($0) })).labelsHidden().toggleStyle(.switch).tint(look.accent)
                 }
             }
             .modifier(Glass(look: look))
-            HStack { Spacer(); Button("Done") { backup.showSettings = false }.buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction) }
+            HStack { Spacer(); Button(t("Done")) { backup.showSettings = false }.buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction) }
         }
         .padding(26).frame(width: 440).foregroundStyle(look.ink).background(look.paper)
     }
@@ -490,7 +533,7 @@ struct ContentView: View {
                     picture("look-\(key)-\(scheme == .dark ? "dark" : "light")", "webp").resizable().aspectRatio(contentMode: .fill).frame(width: 22, height: 22).clipShape(Circle())
                         .overlay(Circle().strokeBorder(look.edge)).padding(3).overlay(Circle().strokeBorder(theme == key ? look.accent : .clear, lineWidth: 2))
                 }
-                .buttonStyle(.plain).help(label).accessibilityLabel(label).accessibilityAddTraits(theme == key ? .isSelected : [])
+                .buttonStyle(.plain).help(t(label)).accessibilityLabel(t(label)).accessibilityAddTraits(theme == key ? .isSelected : [])
             }
             Spacer()
         }
@@ -498,15 +541,15 @@ struct ContentView: View {
 
     private var passwordSheet: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Backup password").font(.display(26))
-            Text("If this iPhone already has one, enter that. Otherwise choose one and write it down: backups cannot be opened without it.")
+            Text(t("Backup password")).font(.display(26))
+            Text(t("If this iPhone already has one, enter that. Otherwise choose one and write it down: backups cannot be opened without it."))
                 .foregroundStyle(look.muted).fixedSize(horizontal: false, vertical: true)
-            SecureField("Password", text: $password).textFieldStyle(.roundedBorder).controlSize(.large)
-            SecureField("Type it again", text: $again).textFieldStyle(.roundedBorder).controlSize(.large)
+            SecureField(t("Password"), text: $password).textFieldStyle(.roundedBorder).controlSize(.large)
+            SecureField(t("Type it again"), text: $again).textFieldStyle(.roundedBorder).controlSize(.large)
             HStack(spacing: 10) {
                 Spacer()
-                Button("Cancel", role: .cancel) { close() }.buttonStyle(Pill(look: look, quiet: true))
-                Button("Save") { let value = password; close(); backup.start(["password"], input: value) }
+                Button(t("Cancel"), role: .cancel) { close() }.buttonStyle(Pill(look: look, quiet: true))
+                Button(t("Save")) { let value = password; close(); backup.start(["password"], input: value) }
                     .buttonStyle(Pill(look: look)).disabled(password.count < 8 || password != again)
             }
         }
@@ -532,15 +575,16 @@ struct MyAtticApp: App {
 struct MenuItems: View {
     @EnvironmentObject private var backup: Backup
     @Environment(\.openWindow) private var openWindow
+    @AppStorage("language") private var language = ""       // redraws the menu in a new language
     var body: some View {
         Text(backup.summary)
-        Text("iPhone \(backup.phoneHere ? "connected" : "not connected") · Disk \(backup.diskHere ? "connected" : "not connected")")
+        Text("iPhone: \(backup.phoneHere ? t("Connected") : t("Not connected")) · \(t("Disk")): \(backup.diskHere ? t("Connected") : t("Not connected"))")
         Divider()
-        if backup.phase == .running { Button("Stop") { backup.stop() } } else { Button("Back up now") { show(); backup.start() } }
-        Button("Open window") { show() }
-        if let url = backup.appAddress { Button("Read my chats") { NSWorkspace.shared.open(url) } }
+        if backup.phase == .running { Button(t("Stop")) { backup.stop() } } else { Button(t("Back up now")) { show(); backup.start() } }
+        Button(t("Open window")) { show() }
+        if let url = backup.appAddress { Button(t("Read my chats")) { NSWorkspace.shared.open(url) } }
         Divider()
-        Button("Quit My Attic") { NSApp.terminate(nil) }
+        Button(t("Quit My Attic")) { NSApp.terminate(nil) }
     }
     private func show() { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true) }
 }
