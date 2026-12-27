@@ -18,6 +18,7 @@ import keychain
 import settings
 from wa_archive import Archive
 from wa_export import export
+from wa_reader import Stored
 
 API = "https://www.googleapis.com/drive/v3/files"
 UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
@@ -74,9 +75,9 @@ class Drive:
     def details(self, file_id: str) -> dict:
         return self.call("GET", f"{API}/{file_id}", params={"fields": FIELDS}).json()
 
-    def send(self, path: Path, file_id: str, name: str, mime: str, parent: str) -> dict:
+    def send(self, path: Path | Stored, file_id: str, name: str, mime: str, parent: str) -> dict:
         """Upload a new file under an ID chosen beforehand. Returns what Drive now holds."""
-        size = path.stat().st_size
+        size = path.length if isinstance(path, Stored) else path.stat().st_size
         start = self.call("POST", UPLOAD, accept=(200, 409), params={"uploadType": "resumable", "fields": FIELDS},
                           headers={"X-Upload-Content-Type": mime, "X-Upload-Content-Length": str(size)},
                           json={"id": file_id, "name": name, "parents": [parent]})
@@ -90,14 +91,15 @@ class Drive:
                           headers={"X-Upload-Content-Type": mime, "X-Upload-Content-Length": str(size)}, json={})
         return self._send_content(start.headers["Location"], path, size, mime)
 
-    def _send_content(self, address: str, path: Path, size: int, mime: str) -> dict:
+    def _send_content(self, address: str, path: Path | Stored, size: int, mime: str) -> dict:
         if size == 0:
             return self.call("PUT", address, headers={"Content-Type": mime}, data=b"").json()
         position = 0
-        with open(path, "rb") as stream:
+        base, file = (path.start, path.path) if isinstance(path, Stored) else (0, path)
+        with open(file, "rb") as stream:
             while True:
-                stream.seek(position)
-                chunk = stream.read(CHUNK)
+                stream.seek(base + position)
+                chunk = stream.read(min(CHUNK, size - position))
                 answer = self.call("PUT", address, accept=(200, 201, 308), data=chunk, headers={
                     "Content-Type": mime, "Content-Range": f"bytes {position}-{position + len(chunk) - 1}/{size}"})
                 if answer.status_code != 308:
@@ -117,6 +119,7 @@ def folders(drive: Drive) -> dict:
 
 def upload_media(archive: Archive, drive: Drive, parent: str, progress=lambda done, total, size: None) -> int:
     db = archive.db
+    archive.save()
     missing = db.execute("SELECT count(*) FROM media WHERE drive_id IS NULL").fetchone()[0]
     if missing:
         ids = iter(drive.new_ids(missing))
@@ -133,7 +136,7 @@ def upload_media(archive: Archive, drive: Drive, parent: str, progress=lambda do
         day = time.strftime("%Y-%m-%d", time.localtime(row["ts"])) if row["ts"] else "Profile photo"
         chat = "".join(c for c in (row["chat"] or "") if c.isalnum() or c in " -_").strip()[:40]
         name = " ".join(p for p in (day, chat, row["sha"][:8]) if p) + (f".{row['ext']}" if row["ext"] else "")
-        held = drive.send(archive.media_path(row["sha"], row["ext"]), row["drive_id"], name,
+        held = drive.send(archive.stored(row), row["drive_id"], name,
                           (row["mime"] or "").split(";")[0] or "application/octet-stream", parent)
         return held.get("md5Checksum") == row["md5"] and int(held.get("size", -1)) == row["size"]
 

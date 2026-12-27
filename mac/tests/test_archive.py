@@ -148,7 +148,7 @@ def test_media_deleted_on_phone_stays_in_archive(phone, archive):
     again = run(phone, archive)
     assert again.changed_messages == 0
     assert row(archive, "A3")["media"] == sha
-    assert archive.media_path(sha, "jpg").read_bytes() == b"same photo"
+    assert b"".join(archive.media(sha).chunks()) == b"same photo"
 
 
 def test_chat_deleted_on_phone_stays_in_archive(phone, archive):
@@ -224,8 +224,7 @@ def test_protected_backup_gives_the_same_archive(phone, archive):
         report = archive.merge(backup)
     assert (report.new_messages, report.new_files) == (6, 3)
     sha = row(archive, "A3")["media"]
-    assert archive.media_path(sha, "jpg").read_bytes() == b"x" * 3_000_000
-    assert not list(archive.media_folder.glob("*.partial"))
+    assert b"".join(archive.media(sha).chunks()) == b"x" * 3_000_000
 
 
 @pytest.mark.parametrize("password", ["", "wrong password"])

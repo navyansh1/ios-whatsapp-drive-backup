@@ -1,16 +1,16 @@
-"""The permanent archive: one SQLite file plus media stored by content fingerprint.
+"""The permanent archive: one SQLite file plus media, stored once per content fingerprint.
 
 Add-only. Merging a newer backup can add messages, fill in media and mark edits, but it never
 removes a message or a file, even when the phone no longer has it.
 """
 import hashlib
 import json
-import os
 import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from packs import Packs, Place
 from wa_reader import Stored, WhatsAppBackup
 
 SCHEMA = """
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS chats(
 CREATE TABLE IF NOT EXISTS people(jid TEXT PRIMARY KEY, name TEXT);
 CREATE TABLE IF NOT EXISTS media(
   sha TEXT PRIMARY KEY, ext TEXT, mime TEXT, size INTEGER, md5 TEXT, added REAL,
-  drive_id TEXT, verified REAL);
+  drive_id TEXT, verified REAL, pack INTEGER, start INTEGER);
 CREATE TABLE IF NOT EXISTS messages(
   chat TEXT, mid TEXT, from_me INTEGER, ts REAL, sort REAL, sender TEXT, kind TEXT, text TEXT,
   reply_to TEXT, starred INTEGER, edited INTEGER, revoked INTEGER DEFAULT 0,
@@ -30,6 +30,8 @@ CREATE INDEX IF NOT EXISTS messages_media ON messages(media);
 CREATE INDEX IF NOT EXISTS messages_rev ON messages(rev);
 CREATE TABLE IF NOT EXISTS runs(rev INTEGER PRIMARY KEY, started REAL, finished REAL, report TEXT);
 """
+
+HOLD_CHUNKS = 64                 # files up to 64 MB are held in memory until we know they are new
 
 
 @dataclass
@@ -45,41 +47,52 @@ class Report:
 class Archive:
     def __init__(self, folder: Path):
         self.folder = Path(folder)
-        self.media_folder = self.folder / "media"
-        self.media_folder.mkdir(parents=True, exist_ok=True)
+        self.packs = Packs(self.folder / "media")
         self.db = sqlite3.connect(self.folder / "archive.db")
         self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA journal_mode = WAL")
+        self.db.execute("PRAGMA cache_size = -200000")
         self.db.executescript(SCHEMA)
 
     def close(self):
+        self.save()
+        self.packs.close()
         self.db.close()
 
-    def media_path(self, sha: str, ext: str) -> Path:
-        return self.media_folder / sha[:2] / (f"{sha}.{ext}" if ext else sha)
+    def save(self):
+        self.packs.flush()               # content first, so the records never point at nothing
+        self.db.commit()
+
+    def media(self, sha: str) -> Stored:
+        row = self.db.execute("SELECT pack, start, size FROM media WHERE sha = ?", (sha,)).fetchone()
+        return self.stored(row)
+
+    def stored(self, row) -> Stored:
+        return Stored(self.packs.path(row["pack"]), start=row["start"], length=row["size"])
 
     def store_file(self, source: Stored | Path, ext: str, mime: str, report: Report) -> str:
         """Copy a file in under its fingerprint. The same content is only ever stored once."""
-        sha, md5 = hashlib.sha256(), hashlib.md5()
-
-        def watch(chunk):
+        sha, md5, held, place = hashlib.sha256(), hashlib.md5(), [], None
+        for chunk in (source if isinstance(source, Stored) else Stored(source)).chunks():
             sha.update(chunk)
             md5.update(chunk)
-
-        partial = self.media_folder / "incoming.partial"
-        size = (source if isinstance(source, Stored) else Stored(source)).copy_to(partial, watch)
+            held.append(chunk)
+            if len(held) == HOLD_CHUNKS or place:        # large: write it out as it comes
+                if not place:
+                    self.packs.begin()
+                    place = True
+                for piece in held:
+                    self.packs.write(piece)
+                held = []
         digest = sha.hexdigest()
         if self.db.execute("SELECT 1 FROM media WHERE sha = ?", (digest,)).fetchone():
-            partial.unlink()
             return digest
-        target = self.media_path(digest, ext)
-        target.parent.mkdir(exist_ok=True)
-        if partial.stat().st_size != size:
-            raise OSError("The disk did not keep the whole file. Is it full?")
-        os.replace(partial, target)      # a file under its final name is always complete
-        self.db.execute("INSERT INTO media(sha, ext, mime, size, md5, added) VALUES(?,?,?,?,?,?)",
-                        (digest, ext, mime, size, md5.hexdigest(), time.time()))
+        where: Place = self.packs.finish() if place else self.packs.add(b"".join(held))
+        self.db.execute("""INSERT INTO media(sha, ext, mime, size, md5, added, pack, start)
+                           VALUES(?,?,?,?,?,?,?,?)""",
+                        (digest, ext, mime, where.length, md5.hexdigest(), time.time(), where.pack, where.start))
         report.new_files += 1
-        report.new_bytes += size
+        report.new_bytes += where.length
         return digest
 
     def merge(self, backup: WhatsAppBackup, progress=lambda done, total: None) -> Report:
@@ -99,14 +112,14 @@ class Archive:
             senders.add(message.sender)
             self._merge_message(message, rev, report)
             if report.seen % 2000 == 0:
-                self.db.commit()
+                self.save()
                 progress(report.seen, total)
         for jid in senders - {""}:
             self.db.execute("INSERT INTO people VALUES(?,?) ON CONFLICT(jid) DO UPDATE SET name = excluded.name",
                             (jid, backup.name_of(jid)))
         self.db.execute("UPDATE runs SET finished = ?, report = ? WHERE rev = ?",
                         (time.time(), json.dumps(report.__dict__), rev))
-        self.db.commit()
+        self.save()
         progress(total, total)
         return report
 

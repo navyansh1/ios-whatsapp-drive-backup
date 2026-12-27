@@ -9,7 +9,7 @@ import json
 import plistlib
 import sqlite3
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Iterator, Optional
 
@@ -37,23 +37,33 @@ class Stored:
     """One file inside the backup. Decrypts itself on the way out when the backup is protected."""
     path: Path
     key: Optional[bytes] = None
-    size: int = 0
+    size: int = 0                      # of the plain content, only needed with a key
+    start: int = 0                     # where it begins, when it sits inside a larger file
+    length: Optional[int] = None
 
-    def copy_to(self, target: Path, watch=lambda chunk: None) -> int:
-        """Write the plain content to target, passing each piece to watch. Returns its size."""
+    def chunks(self) -> Iterator[bytes]:
+        """The plain content, piece by piece."""
         cipher = Cipher(algorithms.AES(self.key), modes.CBC(bytes(16))).decryptor() if self.key else None
-        left, written = self.size, 0
-        with open(self.path, "rb") as source, open(target, "wb") as out:
-            while chunk := source.read(1 << 20):
+        remaining = self.length if self.length is not None else self.path.stat().st_size
+        left = self.size
+        with open(self.path, "rb") as source:
+            source.seek(self.start)
+            while remaining:
+                chunk = source.read(min(1 << 20, remaining))
+                if not chunk:
+                    raise OSError("A file in the backup is shorter than it should be")
+                remaining -= len(chunk)
                 if cipher:
                     chunk = cipher.update(chunk)[:left]     # the last block is padded, size trims it
                     left -= len(chunk)
-                out.write(chunk)
-                watch(chunk)
-                written += len(chunk)
+                yield chunk
         if cipher and left:
-            raise OSError(f"{self.path.name} in the backup is shorter than it should be")
-        return written
+            raise OSError("A file in the backup is shorter than it should be")
+
+    def copy_to(self, target: Path) -> None:
+        with open(target, "wb") as out:
+            for chunk in self.chunks():
+                out.write(chunk)
 
 
 @dataclass
@@ -158,6 +168,14 @@ class WhatsAppBackup:
         self.folder = Path(device_folder)
         self._tmp = tempfile.TemporaryDirectory(prefix="wa-reader-")
         self._keys = self._unlock(password)
+        self._packs, self._packed = self.folder.parent / "packs", {}
+        index = self.folder.parent / "index.db"
+        if index.is_file():
+            with sqlite3.connect(f"file:{index}?mode=ro", uri=True) as places:
+                prefix = self.folder.name + "/"
+                self._packed = {path.rpartition("/")[2]: place for path, *place in places.execute(
+                    "SELECT path, pack, start, length FROM files WHERE path >= ? AND path < ?",
+                    (prefix, self.folder.name + "0")) if path.count("/") == 2}
         manifest = self._open_manifest()
         db = sqlite3.connect(manifest)
         self.files = {path: (file_id, details) for file_id, path, details in db.execute(
@@ -207,20 +225,24 @@ class WhatsAppBackup:
         file_id, details = self.files.get(relative, (None, None))
         if not file_id:
             return None
-        path = self.folder / file_id[:2] / file_id
-        if not path.is_file():
-            return None
+        if file_id in self._packed:
+            pack, start, length = self._packed[file_id]
+            stored = Stored(self._packs / f"pack-{pack:05d}.bin", start=start, length=length)
+        else:
+            stored = Stored(self.folder / file_id[:2] / file_id)
+            if not stored.path.is_file():
+                return None
         if not self._keys:
-            return Stored(path)
+            return stored
         # Each protected file has its own key, wrapped by one of the backup's class keys.
         archive = plistlib.loads(details)
         objects = archive["$objects"]
         record = objects[archive["$top"]["root"].data]
         if "EncryptionKey" not in record:
-            return Stored(path)
+            return stored
         wrapped = objects[record["EncryptionKey"].data]["NS.data"]
         key = aes_key_unwrap(self._keys.get_key(int.from_bytes(wrapped[:4], "little")), wrapped[4:])
-        return Stored(path, key, record["Size"])
+        return replace(stored, key=key, size=record["Size"])
 
     def _database(self, name: str) -> Optional[sqlite3.Connection]:
         if not self.path_of(name):

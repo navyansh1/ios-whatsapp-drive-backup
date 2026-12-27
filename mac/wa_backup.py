@@ -105,7 +105,7 @@ def run(events: Events, use_phone: bool) -> None:
     events.send("read", "Reading chats", 0)
     archive = Archive(volume / "archive")
     try:
-        with WhatsAppBackup(find_device_folder(volume / "iphone-backup"), keychain.read(keychain.IPHONE_PASSWORD)) as backup:
+        with WhatsAppBackup(find_device_folder(volume / phone_backup.FOLDER), keychain.read(keychain.IPHONE_PASSWORD)) as backup:
             added = archive.merge(backup, lambda done, total: events.send(
                 "read", "Adding new messages and media", 100 * done / max(1, total)))
         events.send("read", f"{added.new_messages:,} new messages, {added.new_files:,} new files ({human(added.new_bytes)})", 100)
@@ -121,6 +121,7 @@ def run(events: Events, use_phone: bool) -> None:
             wa_upload.upload_package(archive, drive, places["app"], Path(out))
         wa_upload.publish_key()
         final = report(archive)
+        (settings.FOLDER / "last-success").touch()
         events.send("done", f"Done. {final['messages']:,} messages and {final['files']:,} files ({human(final['size'])}) "
                             f"are in Google Drive and checked.", 100, report=final)
     finally:

@@ -28,6 +28,28 @@ final class Backup: ObservableObject {
     private var engine: URL {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/WA Backup/engine")
     }
+    private var support: URL { engine.deletingLastPathComponent() }
+    @Published var automatic = false
+
+    /// The background helper leaves a small file when the iPhone and the disk are both connected.
+    func startIfAsked() {
+        let request = support.appending(path: "start-now")
+        guard FileManager.default.fileExists(atPath: request.path) else { return }
+        try? FileManager.default.removeItem(at: request)
+        if phase != .running { NSApp.activate(ignoringOtherApps: true); start() }
+    }
+    func readAutomatic() { automatic = helper("status") == "on" }
+    func setAutomatic(_ on: Bool) { _ = helper(on ? "on" : "off"); readAutomatic() }
+    private func helper(_ action: String) -> String {
+        let task = Process(), output = Pipe()
+        task.executableURL = URL(filePath: "/bin/zsh")
+        task.arguments = [engine.appending(path: "auto_start.sh").path, action]
+        task.standardOutput = output
+        task.standardError = FileHandle.nullDevice
+        guard (try? task.run()) != nil else { return "" }
+        task.waitUntilExit()
+        return String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
     var installed: Bool { FileManager.default.isExecutableFile(atPath: engine.appending(path: ".venv/bin/python").path) }
 
     func start(_ arguments: [String] = ["run"], input: String? = nil) {
@@ -92,10 +114,17 @@ struct ContentView: View {
             if let report = backup.report, backup.phase == .done { summary(report) }
             Spacer(minLength: 0)
             buttons
+            if backup.phase != .running {
+                Toggle("Start by itself when the iPhone and disk are connected",
+                       isOn: Binding(get: { backup.automatic }, set: { backup.setAutomatic($0) }))
+                    .toggleStyle(.checkbox).font(.callout).foregroundStyle(.secondary)
+            }
         }
         .padding(28)
         .frame(width: 440, height: 480)
         .sheet(isPresented: $backup.askPassword) { passwordSheet }
+        .onAppear { backup.readAutomatic(); backup.startIfAsked() }
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in backup.startIfAsked() }
     }
 
     private var header: some View {

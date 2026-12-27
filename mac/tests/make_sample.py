@@ -108,7 +108,7 @@ def main(folder: Path, out: Path, total: int):
     media_out = out / "media"
     media_out.mkdir()
     for r in db.execute("SELECT sha, ext FROM media"):
-        shutil.copyfile(archive.media_path(r["sha"], r["ext"]), media_out / f"{r['sha']}.{r['ext']}")
+        archive.media(r["sha"]).copy_to(media_out / f"{r['sha']}.{r['ext']}")
     print(f"{made} messages, package {index['database']['size'] / 1e6:.1f} MB compressed "
           f"({index['database']['unpacked'] / 1e6:.1f} MB unpacked), "
           f"{len(index['packs'])} thumbnail packs, export took {time.time() - started:.1f} s")

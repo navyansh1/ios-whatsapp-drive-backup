@@ -20,7 +20,9 @@ from pymobiledevice3.services.mobilebackup2 import Mobilebackup2Service
 
 import keychain
 import settings
+from packed_backup import PackedBackupService
 
+FOLDER = "iphone"
 MIN_FREE_GB = 60
 DEVICE_LOCKED = "MBErrorDomain/208"
 PASSWORD_REQUIRED = "MBErrorDomain/207"
@@ -45,7 +47,7 @@ async def back_up(volume: Path, notify) -> None:
     free_gb = shutil.disk_usage(volume).free / 1e9
     if free_gb < MIN_FREE_GB:
         raise PhoneProblem(f"Only {free_gb:.0f} GB is free on the archive disk. {MIN_FREE_GB} GB is needed.", "disk")
-    folder = volume / "iphone-backup"
+    folder = volume / FOLDER
     folder.mkdir(exist_ok=True)
     for _ in range(MAX_ATTEMPTS):
         try:
@@ -75,7 +77,7 @@ async def back_up_once(folder: Path, notify) -> None:
     phone = await connect()
     notify("Enter your passcode on the iPhone when it asks", passcode=True)
     # full=False means: incremental when a finished backup exists, otherwise a full one.
-    await Mobilebackup2Service(phone).backup(
+    await PackedBackupService(phone).backup(
         full=False, backup_directory=folder,
         progress_callback=lambda percent: notify("Copying from the iPhone", percent))
     notify("The iPhone backup is complete. You can unplug it.", 100)

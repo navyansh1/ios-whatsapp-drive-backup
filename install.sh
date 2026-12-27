@@ -12,7 +12,7 @@ xcrun --find swiftc >/dev/null || { echo "Install Apple's command line tools fir
 
 echo "Installing the backup engine"
 mkdir -p "$ENGINE"
-cp mac/*.py mac/requirements.txt "$ENGINE/"
+cp mac/*.py mac/*.sh mac/requirements.txt "$ENGINE/"
 [[ -x "$ENGINE/.venv/bin/python" ]] || uv venv -q --python 3.12 "$ENGINE/.venv"
 uv pip install -q --python "$ENGINE/.venv/bin/python" -r "$ENGINE/requirements.txt"
 
