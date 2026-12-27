@@ -66,6 +66,31 @@ function Picture({ item, base }: { item: Item; base: string }) {
   );
 }
 
+interface Extra { reactions?: [string, string][]; poll?: { q: string; options: [string, number][] } | null; call?: { video: boolean; answered: boolean; seconds: number } | null }
+const extraOf = (item: Item): Extra => { try { return item.extra ? JSON.parse(item.extra) : {}; } catch { return {}; } };
+
+function Reactions({ list }: { list: [string, string][] }) {
+  const [open, setOpen] = useState(false);
+  const kinds = [...new Set(list.map(([emoji]) => emoji))];
+  return (
+    <button class={`reactions ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-label={`${list.length} reactions`}>
+      {open ? list.map(([emoji, who], i) => <span key={i}>{emoji} {who}</span>) : <>{kinds.slice(0, 4).join('')}{list.length > 1 && <small>{list.length}</small>}</>}
+    </button>
+  );
+}
+
+function Poll({ poll }: { poll: NonNullable<Extra['poll']> }) {
+  const most = Math.max(1, ...poll.options.map(([, votes]) => votes));
+  return <div class="votes">{poll.options.map(([name, votes], i) => (
+    <div key={i}><span>{name}<b>{votes}</b></span><i><u style={{ width: `${(votes / most) * 100}%` }} /></i></div>))}</div>;
+}
+
+function Call({ call, mine }: { call: NonNullable<Extra['call']>; mine: boolean }) {
+  const what = `${call.video ? 'Video' : 'Voice'} call`;
+  return <div class="missing"><Icon name={call.video ? 'video' : 'phone'} size={20} />
+    <span>{call.answered ? what : mine ? `${what}, no answer` : `Missed ${what.toLowerCase()}`}{call.answered && <small>{clock(call.seconds)}</small>}</span></div>;
+}
+
 function Body({ item, base, query }: { item: Item; base: string; query: string }) {
   switch (item.kind) {
     case 'image': case 'video': case 'gif': case 'sticker': return <Picture item={item} base={base} />;
@@ -78,25 +103,31 @@ function Body({ item, base, query }: { item: Item; base: string; query: string }
     case 'location': return (
       <a class="file" href={`https://maps.apple.com/?ll=${item.lat},${item.lon}&q=Location`} target="_blank" rel="noopener noreferrer">
         <span class="fileicon"><Icon name="pin" /></span><span><b>Location</b><small>{item.lat?.toFixed(4)}, {item.lon?.toFixed(4)}</small></span></a>);
+    case 'poll': { const { poll } = extraOf(item); return poll ? <Poll poll={poll} /> : null; }
+    case 'call': { const { call } = extraOf(item); if (call) return <Call call={call} mine={!!item.from_me} />; break; }
     case 'text': case 'deleted': case 'system': return null;
-    default: return <div class="missing"><Icon name={iconFor(item.kind) ?? 'document'} size={20} /><span>{describe(item.kind, '')}</span></div>;
   }
+  return <div class="missing"><Icon name={iconFor(item.kind) ?? 'document'} size={20} /><span>{describe(item.kind, '')}</span></div>;
 }
 
 const Bubble = memo(({ item, group, first, base, query, flash }: { item: Item; group: boolean; first: boolean; base: string; query: string; flash: boolean }) => {
   if (item.kind === 'system') return <div class="system" data-pos={item.pos}>{describe('system', item.text.startsWith('{') ? '' : item.text)}</div>;
   const deleted = item.kind === 'deleted';
+  const reactions = item.extra?.includes('"reactions"') ? extraOf(item).reactions : undefined;
+  const said = item.text && (item.text || deleted) && <span class="text">{rich(item.text, query)}</span>;
   return (
-    <div class={`row ${item.from_me ? 'me' : ''} ${first ? 'first' : ''} ${flash ? 'flash' : ''}`} data-pos={item.pos}>
+    <div class={`row ${reactions ? 'reacted' : ''} ${item.from_me ? 'me' : ''} ${first ? 'first' : ''} ${flash ? 'flash' : ''}`} data-pos={item.pos}>
       <div class={`bubble ${item.kind}`}>
         {group && first && !item.from_me && <div class="sender" style={{ color: `var(--name-${(item.sender ?? 0) % 6})` }}>{item.sender_name}</div>}
         {item.reply != null && (
           <button class="quote" onClick={() => go(`/chat/${item.chat}?id=${item.reply}`)}>
             <b>{item.reply_from_me ? 'You' : item.reply_sender || 'Reply'}</b><span>{describe(item.reply_kind ?? '', item.reply_text ?? '')}</span>
           </button>)}
+        {item.kind === 'poll' && said}
         <Body item={item} base={base} query={query} />
-        {(item.text || deleted) && <span class={deleted ? 'text gone' : 'text'}>{deleted ? describe('deleted', '') : rich(item.text, query)}</span>}
+        {deleted ? <span class="text gone">{describe('deleted', '')}</span> : item.kind !== 'poll' && said}
         <span class="stamp">{item.revoked && !deleted ? 'Deleted later · ' : ''}{item.edited ? 'Edited · ' : ''}{item.starred ? '★ ' : ''}{time(item.ts)}</span>
+        {reactions && <Reactions list={reactions} />}
       </div>
     </div>
   );

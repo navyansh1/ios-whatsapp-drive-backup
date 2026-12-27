@@ -76,6 +76,6 @@ footer .glass { min-height: 44px; background: #0000004d; box-shadow: inset 0 0 0
   .hero p { animation-delay: .08s; } .actions { animation-delay: .16s; } .phones { animation-delay: .2s; }
   @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
   .phones img { transition: opacity .25s; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .7s; animation-timing-function: ease-in-out; }
   @keyframes float { from { translate: 0 0; } to { translate: 0 -12px; } }
 }

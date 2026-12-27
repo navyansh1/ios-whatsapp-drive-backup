@@ -3,6 +3,7 @@
 Usage: make_sample.py <archive folder> <package folder> [messages] [folder with your own .jpg pictures]
 """
 import hashlib
+import json
 import math
 import random
 import shutil
@@ -40,6 +41,13 @@ ENDINGS = {
     "Dad": [(1700, "Dad", "Call me when you are free")],
     "Sofia": [(2900, "me", "Happy birthday! 🎉"), (2890, "Sofia", "Thank you!! See you at 8")],
     "Tennis Club": [(3100, "Oliver", "Court booked for Sunday 7 am")],
+}
+
+
+REACTIONS = {"Already in my attic": [["❤️", "Diva"]], "I'm in!": [["👍", "You"], ["👍", "Sofia"], ["🎉", "Noah"]], "photo": [["😍", "You"]]}
+SPECIAL = {
+    "College Friends": [(1520, "poll", "Where do we meet?", {"poll": {"q": "Where do we meet?", "options": [["The usual café", 5], ["Beach", 3], ["My place", 1]]}})],
+    "Mom": [(200, "call", "", {"call": {"video": True, "answered": True, "seconds": 754}}), (240, "call", "", {"call": {"video": False, "answered": False, "seconds": 0}})],
 }
 
 
@@ -125,7 +133,13 @@ def main(folder: Path, out: Path, total: int, own: list[Path]):
             sha = files["image"][len(name) % len(files["image"])] if kind == "image" else files["audio"][2] if kind == "audio" else None
             db.execute(f"INSERT INTO messages VALUES({','.join('?' * 20)})", (
                 jid, f"END{name}{minutes}", int(who == "me"), now - minutes * 60, 10**9 - minutes, "" if who == "me" else next(j for j, n, _ in chats if n == who),
-                kind, line if kind == "text" else "", "", 0, 0, 0, sha, "", 1 if sha else 0, 42 if kind == "audio" else 0, None, None, "", 1))
+                kind, line if kind == "text" else "", "", 0, 0, 0, sha, "", 1 if sha else 0, 42 if kind == "audio" else 0, None, None,
+                json.dumps({"reactions": REACTIONS[line]}) if line in REACTIONS else "", 1))
+            made += 1
+        for minutes, kind, text, extra in SPECIAL.get(name, []):
+            db.execute(f"INSERT INTO messages VALUES({','.join('?' * 20)})", (
+                jid, f"SP{name}{minutes}", 0, now - minutes * 60, 10**9 - minutes, jid if not group else chats[7][0], kind, text,
+                "", 0, 0, 0, None, "", 0, 0, None, None, json.dumps(extra), 1))
             made += 1
     db.commit()
     started = time.time()

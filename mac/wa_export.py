@@ -191,14 +191,14 @@ def export(archive: Archive, out: Path, progress=lambda done, total: None) -> di
     phone.execute("VACUUM")
     phone.close()
 
-    name = f"chats-{rev}.db.gz"
+    name = f"chats-{archive.id}{rev}.db.gz"
     with open(plain, "rb") as raw, open(out / name, "wb") as packed:
         with gzip.GzipFile(fileobj=packed, mode="wb", compresslevel=6, mtime=0) as stream:
             shutil.copyfileobj(raw, stream, 1 << 20)
     packs = []
     for r in source.execute("SELECT DISTINCT pack FROM thumbs WHERE pack IS NOT NULL ORDER BY pack"):
-        pack_name = f"thumbs-{r[0]}.pack"
-        shutil.copyfile(archive.folder / "packs" / pack_name, out / pack_name)
+        pack_name = f"thumbs-{archive.id}{r[0]}.pack"
+        shutil.copyfile(archive.folder / "packs" / f"thumbs-{r[0]}.pack", out / pack_name)
         packs.append({"pack": r[0], "file": pack_name, "size": (out / pack_name).stat().st_size})
     index = {"format": 1, "rev": rev, "messages": next_id,
              "database": {"file": name, "size": (out / name).stat().st_size, "unpacked": plain.stat().st_size,

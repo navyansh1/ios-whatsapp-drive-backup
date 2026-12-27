@@ -17,6 +17,7 @@ const PATHS: Record<string, string> = {
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   calendar: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4',
   share: 'M12 15V4M8 7l4-4 4 4M6 11H5v9h14v-9h-1', pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11ZM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  phone: 'M6.5 3h3l1.5 4.5-2 1.5a12 12 0 0 0 6 6l1.5-2 4.5 1.5v3a2.5 2.5 0 0 1-2.7 2.5A17 17 0 0 1 4 5.7 2.5 2.5 0 0 1 6.5 3Z',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
 };
 export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
@@ -126,7 +127,7 @@ const LABELS: Record<string, string> = { image: 'Photo', video: 'Video', gif: 'G
   deleted: 'This message was deleted', system: 'Group update', other: 'Unsupported message' };
 export const describe = (kind: string, text: string) => text || LABELS[kind] || '';
 export const iconFor = (kind: string) => ({ image: 'image', gif: 'video', video: 'video', audio: 'audio',
-  document: 'document', location: 'pin', contact: 'person' } as Record<string, string>)[kind];
+  document: 'document', location: 'pin', contact: 'person', call: 'phone' } as Record<string, string>)[kind];
 
 // --- pictures ------------------------------------------------------------------------------------
 export function useThumb(item: Thumbed): string | undefined {

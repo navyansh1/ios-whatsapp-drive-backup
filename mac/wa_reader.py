@@ -26,6 +26,7 @@ KINDS = {0: "text", 1: "image", 2: "video", 3: "audio", 4: "contact", 5: "locati
          7: "text", 8: "document", 10: "system", 11: "gif", 14: "deleted", 15: "sticker",
          38: "image", 39: "video", 46: "poll", 59: "call"}
 POLL_VOTE = 66
+PREVIEWS = ("thumb", "mmsthumb", "videothumb", "favicon")
 BY_EXTENSION = {"jpg": "image", "jpeg": "image", "png": "image", "heic": "image", "webp": "sticker",
                 "mp4": "video", "mov": "video", "opus": "audio", "m4a": "audio", "mp3": "audio"}
 
@@ -167,6 +168,61 @@ def quoted_id(metadata: Optional[bytes]) -> str:
     except (ValueError, UnicodeDecodeError):
         pass
     return ""
+
+
+def first(fields: list, number: int, kind=bytes):
+    return next((v for n, v in fields if n == number and isinstance(v, kind)), None)
+
+
+def reactions_in(receipts: Optional[bytes]) -> list[tuple[str, str]]:
+    """(emoji, who) for each reaction. An empty name means it was you."""
+    found = []
+    try:
+        for number, value in protobuf_fields(bytes(receipts or b"")):
+            if number != 7 or not isinstance(value, bytes):
+                continue
+            for inner, one in protobuf_fields(value):
+                if inner == 1 and isinstance(one, bytes):
+                    parts = protobuf_fields(one)
+                    emoji = first(parts, 3)
+                    if emoji:
+                        found.append((emoji.decode("utf-8"), (first(parts, 2) or b"").decode("utf-8")))
+    except (ValueError, UnicodeDecodeError):
+        pass
+    return found
+
+
+def poll_in(receipts: Optional[bytes]) -> Optional[dict]:
+    """The question, and each option with its number of votes."""
+    try:
+        poll = first(protobuf_fields(bytes(receipts or b"")), 8)
+        fields = protobuf_fields(poll) if poll else []
+        question = first(fields, 2)
+        if not question:
+            return None
+        options = [[(first(protobuf_fields(v), 1) or b"").decode("utf-8"), 0]
+                   for n, v in fields if n == 3 and isinstance(v, bytes)]
+        for number, vote in fields:
+            if number in (5, 6) and isinstance(vote, bytes):
+                for picked in (v for n, v in protobuf_fields(vote) if n == 1 and isinstance(v, int)):
+                    if 0 <= picked < len(options):
+                        options[picked][1] += 1
+        return {"q": question.decode("utf-8"), "options": options}
+    except (ValueError, UnicodeDecodeError):
+        return None
+
+
+def call_in(metadata: Optional[bytes]) -> Optional[dict]:
+    """Checked against the phone's own call log: video or not, how it ended (0 is answered), seconds."""
+    try:
+        outer = first(protobuf_fields(bytes(metadata or b"")), 87)
+        facts = protobuf_fields(first(protobuf_fields(outer), 1) or b"") if outer else []
+        if not facts:
+            return None
+        return {"video": first(facts, 1, int) == 1, "answered": (first(facts, 2, int) or 0) == 0,
+                "seconds": first(facts, 3, int) or 0}
+    except ValueError:
+        return None
 
 
 def is_edited(raw_type: int, info: Optional[str]) -> bool:
@@ -413,6 +469,14 @@ class WhatsAppBackup:
         extra = {}
         if kind == "system":
             extra["event"] = row["m_ZGROUPEVENTTYPE"] or 0
+        reactions = reactions_in(row["receipts"])
+        if reactions:
+            extra["reactions"] = [[emoji, self.name_of(who) if who else "You"] for emoji, who in reactions]
+        if kind == "poll":
+            extra["poll"] = poll_in(row["receipts"])
+            text = text or (extra["poll"] or {}).get("q", "")
+        if kind == "call":
+            extra["call"] = call_in(row["i_ZMETADATA"])
         if kind == "contact" and row["i_ZVCARDSTRING"]:
             extra["vcard"] = row["i_ZVCARDSTRING"]
             text = text or row["i_ZVCARDNAME"] or ""
@@ -429,6 +493,17 @@ class WhatsAppBackup:
             kind=kind, raw_type=raw_type, text=text, reply_to=quoted_id(row["i_ZMETADATA"]),
             starred=bool(row["m_ZSTARRED"]), edited=is_edited(raw_type, row["m_ZPUSHNAME"]),
             media=media, extra=extra)
+
+    def loose_files(self) -> Iterator[tuple[str, str, Stored]]:
+        """Media in WhatsApp's folders that no message points to: (chat, extension, file)."""
+        used = {"Message/" + local.lstrip("/") for (local,) in self.db.execute(
+            "SELECT ZMEDIALOCALPATH FROM ZWAMEDIAITEM WHERE ZMEDIALOCALPATH IS NOT NULL")}
+        for relative in self.files:
+            ext = Path(relative).suffix.lstrip(".").lower()
+            if relative.startswith("Message/Media/") and relative not in used and ext not in PREVIEWS:
+                stored = self.path_of(relative)
+                if stored:
+                    yield relative.split("/")[2], ext, stored
 
     def _media(self, row, kind: str) -> Optional[Media]:
         local = row["i_ZMEDIALOCALPATH"] or ""

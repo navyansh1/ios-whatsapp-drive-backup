@@ -2,6 +2,7 @@
 
   wa_backup.py run            do everything
   wa_backup.py run --no-phone skip the iPhone and finish an earlier run (merge and upload)
+  wa_backup.py disk FOLDER    use the archive in this folder; --create makes a new encrypted one there
   wa_backup.py password       set the iPhone's backup password, read from standard input
   add --json                  print one JSON event per line, for the Mac app
 
@@ -11,6 +12,8 @@ import argparse
 import asyncio
 import fcntl
 import json
+import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -73,6 +76,41 @@ def only_one():
     except BlockingIOError:
         raise Problem("A backup is already running on this Mac.") from None
     return lock
+
+
+IMAGE = "WhatsApp-Archive.sparsebundle"
+
+
+def use_disk(folder: Path, create: bool) -> str:
+    """Point the tool at another archive. The old one is closed and left exactly as it is."""
+    config = settings.load()
+    image = folder if folder.suffix == ".sparsebundle" else folder / IMAGE
+    if not image.exists() and not create:
+        raise Problem("There is no archive here yet.", "create")
+    password = keychain.read(config["keychain_item"])
+    if not image.exists():
+        free = shutil.disk_usage(folder).free
+        if free < phone_backup.MIN_FREE_GB * 1e9:
+            raise Problem(f"This place has only {human(free)} free. An archive needs at least {phone_backup.MIN_FREE_GB} GB.")
+        if not password:
+            password = secrets.token_urlsafe(30)
+            keychain.save(config["keychain_item"], password)
+        done = subprocess.run(["hdiutil", "create", "-size", f"{int(free * 0.9 / 1e9)}g", "-type", "SPARSEBUNDLE", "-fs", "APFS",
+                               "-encryption", "AES-256", "-volname", "WA Archive", "-stdinpass", str(image)],
+                              input=password, text=True, capture_output=True)
+        if done.returncode:
+            raise Problem("The archive could not be created here. Is the disk write-protected?")
+    volume = Path(config["archive_volume"])
+    if volume.is_dir() and Path(config["disk_image"] or "/") != image:
+        if subprocess.run(["hdiutil", "detach", str(volume)], capture_output=True).returncode:
+            raise Problem("The current archive is still in use. Close anything that is using it and try again.")
+    settings.save(disk_image=str(image))
+    try:
+        open_archive()
+    except Problem:
+        settings.save(disk_image=config["disk_image"])     # it did not open, so nothing changes
+        raise
+    return str(image)
 
 
 def human(size: int) -> str:
@@ -138,7 +176,9 @@ def run(events: Events, use_phone: bool) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Back up WhatsApp from an iPhone to Google Drive.")
-    parser.add_argument("action", choices=["run", "password"])
+    parser.add_argument("action", choices=["run", "password", "disk"])
+    parser.add_argument("folder", nargs="?")
+    parser.add_argument("--create", action="store_true")
     parser.add_argument("--no-phone", action="store_true")
     parser.add_argument("--json", action="store_true")
     options = parser.parse_args()
@@ -147,6 +187,10 @@ def main() -> int:
         if options.action == "password":
             asyncio.run(phone_backup.set_password(sys.stdin.readline().rstrip("\n")))
             events.send("password", "The backup password is set.")
+        elif options.action == "disk":
+            lock = only_one()  # noqa: F841
+            events.send("disk", "Opening the archive")
+            events.send("settings", use_disk(Path(options.folder or ""), options.create))
         else:
             lock = only_one()  # noqa: F841  held until the program ends
             run(events, not options.no_phone)

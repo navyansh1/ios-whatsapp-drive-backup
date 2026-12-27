@@ -22,6 +22,10 @@ final class Backup: ObservableObject {
     @Published var needsPasscode = false
     @Published var report: Event.Report?
     @Published var askPassword = false
+    @Published var showSettings = false
+    @Published var diskPath = ""
+    @Published var newPlace: URL?                 // chosen folder without an archive, waiting for a yes
+    private var chosen: URL?
     private var process: Process?
     private var activity: NSObjectProtocol?
 
@@ -30,6 +34,30 @@ final class Backup: ObservableObject {
     }
     private var support: URL { engine.deletingLastPathComponent() }
     @Published var automatic = false
+    @Published var phoneHere = false
+    @Published var diskHere = false
+    @Published var lastBackup: Date?
+
+    /// Looks for the iPhone and the disk every few seconds, away from the main thread.
+    func watch() async {
+        while !Task.isCancelled {
+            let script = engine.appending(path: "auto_start.sh").path
+            let seen = await Task.detached { Self.shell(script, "look") }.value.split(separator: " ")
+            if seen.count == 3 {
+                phoneHere = seen[0] == "1"; diskHere = seen[1] == "1"
+                lastBackup = Double(seen[2]).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
+            }
+            startIfAsked()
+            try? await Task.sleep(for: .seconds(3))
+        }
+    }
+    var summary: String {
+        switch phase {
+        case .running: needsPasscode ? "Enter the passcode on your iPhone" : text + (percent.map { " · \(Int($0))%" } ?? "")
+        case .problem: text
+        default: lastBackup.map { "Last backup " + $0.formatted(.relative(presentation: .named)) } ?? "No backup finished yet"
+        }
+    }
 
     /// The background helper leaves a small file when the iPhone and the disk are both connected.
     func startIfAsked() {
@@ -38,12 +66,32 @@ final class Backup: ObservableObject {
         try? FileManager.default.removeItem(at: request)
         if phase != .running { NSApp.activate(ignoringOtherApps: true); start() }
     }
+    func readDisk() {
+        let file = support.appending(path: "settings.json")
+        let saved = (try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]
+        diskPath = saved?["disk_image"] as? String ?? ""
+    }
+    /// For example "Navy2TB" for an external disk, or the folder's name on this Mac.
+    var diskName: String {
+        let parts = diskPath.split(separator: "/").map(String.init)
+        return parts.first == "Volumes" && parts.count > 1 ? parts[1] : parts.dropLast().last ?? "Not chosen"
+    }
+    func chooseDisk() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = true; panel.treatsFilePackagesAsDirectories = false
+        panel.message = "Choose the disk or folder for your archive"; panel.prompt = "Use this"
+        panel.directoryURL = URL(filePath: "/Volumes")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        chosen = url; start(["disk", url.path])
+    }
+    func createArchive(at url: URL) { newPlace = nil; start(["disk", url.path, "--create"]) }
     func readAutomatic() { automatic = helper("status") == "on" }
     func setAutomatic(_ on: Bool) { _ = helper(on ? "on" : "off"); readAutomatic() }
-    private func helper(_ action: String) -> String {
+    private func helper(_ action: String) -> String { Self.shell(engine.appending(path: "auto_start.sh").path, action) }
+    nonisolated private static func shell(_ script: String, _ action: String) -> String {
         let task = Process(), output = Pipe()
         task.executableURL = URL(filePath: "/bin/zsh")
-        task.arguments = [engine.appending(path: "auto_start.sh").path, action]
+        task.arguments = [script, action]
         task.standardOutput = output
         task.standardError = FileHandle.nullDevice
         guard (try? task.run()) != nil else { return "" }
@@ -92,8 +140,10 @@ final class Backup: ObservableObject {
 
     private func receive(_ event: Event) {
         switch event.step {
-        case "problem": fail(event.text, event.code ?? "")
+        case "problem":
+            if event.code == "create", let chosen { phase = .ready; newPlace = chosen } else { fail(event.text, event.code ?? "") }
         case "password": phase = .ready; start()
+        case "settings": phase = .ready; readDisk()
         case "done": phase = .done; text = event.text; report = event.report
         default:
             step = event.step; text = event.text; percent = event.percent
@@ -152,8 +202,16 @@ struct Pill: ButtonStyle {
     }
 }
 
+struct Small: ButtonStyle {
+    let look: Look
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.system(size: 13, weight: .semibold)).foregroundStyle(look.ink).padding(.horizontal, 14).frame(height: 30)
+            .background(look.ink.opacity(0.09), in: Capsule()).scaleEffect(configuration.isPressed ? 0.95 : 1)
+    }
+}
+
 struct ContentView: View {
-    @StateObject private var backup = Backup()
+    @EnvironmentObject private var backup: Backup
     @AppStorage("theme") private var theme = "sky"
     @Environment(\.colorScheme) private var scheme
     @State private var password = ""
@@ -164,36 +222,54 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.top, 58)
+            header.padding(.top, backup.phase == .ready ? 62 : 20)
             Group {
                 if backup.phase == .running { steps } else if let report = backup.report, backup.phase == .done { summary(report) }
             }
             .padding(.top, 26).transition(.move(edge: .bottom).combined(with: .opacity))
-            Spacer(minLength: 20)
+            Spacer(minLength: 16)
             buttons
-            footer.padding(.top, 22)
+            Spacer(minLength: 16)
+            strip
+            footer.padding(.top, 16)
         }
         .padding(.horizontal, 30).padding(.bottom, 24)
-        .frame(width: 460, height: 620)
+        .frame(width: 460, height: 588)               // the title bar adds the rest; the sky runs behind it
         .foregroundStyle(look.ink)
-        .background(backdrop)
-        .ignoresSafeArea()
+        .background(alignment: .bottom) { backdrop.frame(width: 460, height: 620).clipped() }
         .animation(.spring(duration: 0.5, bounce: 0.18), value: backup.phase)
-        .animation(.easeInOut(duration: 0.35), value: theme)
+        .animation(.easeInOut(duration: 0.8), value: theme)
+        .overlay(alignment: .topTrailing) {
+            Button { backup.readDisk(); backup.showSettings = true } label: {
+                Image(systemName: "gearshape.fill").font(.system(size: 15)).frame(width: 36, height: 36).background(look.glass, in: Circle()).overlay(Circle().strokeBorder(look.edge))
+            }
+            .buttonStyle(.plain).foregroundStyle(look.ink).help("Settings").accessibilityLabel("Settings").disabled(backup.phase == .running)
+            .padding(.trailing, 16).offset(y: -18)
+        }
         .sheet(isPresented: $backup.askPassword) { passwordSheet }
+        .sheet(isPresented: $backup.showSettings) { settingsSheet }
+        .alert("Create a new archive here?", isPresented: Binding(get: { backup.newPlace != nil }, set: { if !$0 { backup.newPlace = nil } }), presenting: backup.newPlace) { url in
+            Button("Create") { backup.createArchive(at: url) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in Text("There is no archive in this place yet. The next backup will copy and upload everything again. Your current archive stays where it is.") }
         .onAppear {
-            backup.readAutomatic(); backup.startIfAsked()
+            backup.readAutomatic(); backup.readDisk()
             if !still { withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drifting = true } }
         }
-        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in backup.startIfAsked() }
     }
 
     private var backdrop: some View {
         ZStack(alignment: .top) {
             look.paper
-            picture("look-\(theme)-\(scheme == .dark ? "dark" : "light")", "webp").resizable().aspectRatio(contentMode: .fit).frame(width: 460)
-                .scaleEffect(drifting ? 1.24 : 1.14, anchor: .top).offset(x: drifting ? 24 : -24, y: drifting ? -8 : -2)
-                .id(theme + (scheme == .dark ? "d" : "l")).transition(.opacity)
+            // All three skies stay in place and only their opacity changes, so they melt into each other and never stop moving.
+            ZStack(alignment: .top) {
+                ForEach(Look.names, id: \.0) { key, _ in
+                    picture("look-\(key)-\(scheme == .dark ? "dark" : "light")", "webp").resizable().aspectRatio(contentMode: .fit).frame(width: 460)
+                        .opacity(theme == key ? 1 : 0)
+                }
+            }
+            .animation(.easeInOut(duration: 0.8), value: theme)
+            .scaleEffect(drifting ? 1.24 : 1.14, anchor: .top).offset(x: drifting ? 24 : -24, y: drifting ? -8 : -2)
             picture("grain", "png").resizable(resizingMode: .tile).opacity(0.7)
         }
     }
@@ -202,8 +278,8 @@ struct ContentView: View {
         VStack(spacing: 14) {
             ZStack {
                 if backup.phase == .ready {
-                    picture("icon-app", "png").resizable().frame(width: 92, height: 92).clipShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-                        .shadow(color: look.ink.opacity(0.35), radius: 16, y: 10)
+                    picture("icon-app", "png").resizable().frame(width: 148, height: 148).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                        .shadow(color: .black.opacity(0.3), radius: 22, y: 14)
                 } else {
                     Image(systemName: symbol).font(.system(size: 36, weight: .semibold)).foregroundStyle(look.accent)
                         .contentTransition(.symbolEffect(.replace)).symbolEffect(.pulse, isActive: backup.phase == .running)
@@ -211,7 +287,9 @@ struct ContentView: View {
                 }
             }
             .accessibilityHidden(true)
-            Text(title).font(.display(40)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).id(title).transition(.opacity)
+            if !title.isEmpty {                       // the icon already says the name
+                Text(title).font(.display(40)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).id(title).transition(.opacity)
+            }
             Text(detail).font(.system(size: 15)).foregroundStyle(look.muted).multilineTextAlignment(.center)
                 .frame(maxWidth: 350).fixedSize(horizontal: false, vertical: true)
         }
@@ -226,14 +304,14 @@ struct ContentView: View {
     }
     private var title: String {
         switch backup.phase {
-        case .ready: "My Attic"
+        case .ready: ""
         case .running: backup.needsPasscode ? "Look at your iPhone" : "Backing up"
         case .done: "All kept"
         case .problem: "One thing first"
         }
     }
     private var detail: String {
-        backup.phase == .ready ? "Connect your iPhone and your disk. Only what’s new is copied."
+        backup.phase == .ready ? "Connect your iPhone and your disk.\nOnly what’s new is copied."
             : backup.phase == .done ? "You can unplug the iPhone and eject the disk." : backup.text
     }
 
@@ -295,10 +373,66 @@ struct ContentView: View {
                 .buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction)
         }
     }
+    /// A quiet line of facts: what is plugged in, and when the last backup finished.
+    private var strip: some View {
+        HStack(spacing: 0) {
+            fact("iphone", "iPhone", backup.phoneHere ? "Connected" : "Not connected", backup.phoneHere)
+            fact("externaldrive.fill", backup.diskName, backup.diskHere ? "Connected" : "Not connected", backup.diskHere)
+            fact("clock.fill", "Last backup", backup.lastBackup.map { $0.formatted(.relative(presentation: .named)) } ?? "Not yet", nil)
+        }
+        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 14).modifier(Glass(look: look))
+        .animation(.spring(duration: 0.4), value: [backup.phoneHere, backup.diskHere])
+    }
+    private func fact(_ symbol: String, _ name: String, _ state: String, _ here: Bool?) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: symbol).font(.system(size: 17)).frame(width: 24, height: 24).foregroundStyle(here == false ? look.muted.opacity(0.7) : look.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.system(size: 13, weight: .semibold))
+                Text(state).font(.system(size: 11)).foregroundStyle(look.muted)
+            }
+            .lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+    }
+
+    private var settingsSheet: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Settings").font(.display(30))
+            VStack(spacing: 0) {
+                setting("externaldrive.fill", "Archive disk", backup.diskPath.isEmpty ? "Not chosen" : (backup.diskPath as NSString).deletingLastPathComponent) {
+                    Button("Change…") { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { backup.chooseDisk() } }.buttonStyle(Small(look: look))
+                }
+                line
+                setting("lock.fill", "iPhone backup password", "Kept in this Mac’s Keychain") {
+                    Button("Enter…") { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { backup.askPassword = true } }.buttonStyle(Small(look: look))
+                }
+                line
+                setting("bolt.fill", "Start by itself", "When iPhone and disk are connected") {
+                    Toggle("Start by itself", isOn: Binding(get: { backup.automatic }, set: { backup.setAutomatic($0) })).labelsHidden().toggleStyle(.switch).tint(look.accent)
+                }
+            }
+            .modifier(Glass(look: look))
+            HStack { Spacer(); Button("Done") { backup.showSettings = false }.buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction) }
+        }
+        .padding(26).frame(width: 440).foregroundStyle(look.ink).background(look.paper)
+    }
+    private var line: some View { Rectangle().fill(look.ink.opacity(0.09)).frame(height: 1).padding(.leading, 52) }
+    private func setting(_ symbol: String, _ name: String, _ detail: String, @ViewBuilder _ control: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 16)).frame(width: 24).foregroundStyle(look.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.system(size: 14, weight: .semibold))
+                Text(detail).font(.system(size: 12)).foregroundStyle(look.muted).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 10)
+            control()
+        }
+        .padding(.horizontal, 16).padding(.vertical, 13)
+    }
+
     private var footer: some View {
         HStack {
-            Toggle("Start when both are connected", isOn: Binding(get: { backup.automatic }, set: { backup.setAutomatic($0) }))
-                .toggleStyle(.switch).controlSize(.mini).tint(look.accent).font(.system(size: 12.5)).foregroundStyle(look.muted)
             Spacer()
             ForEach(Look.names, id: \.0) { key, label in
                 Button { theme = key } label: {
@@ -307,6 +441,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain).help(label).accessibilityLabel(label).accessibilityAddTraits(theme == key ? .isSelected : [])
             }
+            Spacer()
         }
     }
 
@@ -331,7 +466,30 @@ struct ContentView: View {
 
 @main
 struct MyAtticApp: App {
+    @StateObject private var backup = Backup()
     var body: some Scene {
-        Window("My Attic", id: "main") { ContentView() }.windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
+        Window("My Attic", id: "main") { ContentView().environmentObject(backup).task { await backup.watch() } }
+            .windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
+        MenuBarExtra { MenuItems().environmentObject(backup) } label: {
+            Image(systemName: backup.phase == .running ? "arrow.triangle.2.circlepath" : backup.phase == .problem ? "exclamationmark.triangle" : "house.fill")
+            if backup.phase == .running, let percent = backup.percent { Text("\(Int(percent))%") }
+        }
     }
+}
+
+/// The icon in the Mac's menu bar, for following a backup while doing something else.
+struct MenuItems: View {
+    @EnvironmentObject private var backup: Backup
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        Text(backup.summary)
+        Text("iPhone \(backup.phoneHere ? "connected" : "not connected") · Disk \(backup.diskHere ? "connected" : "not connected")")
+        Divider()
+        if backup.phase == .running { Button("Stop") { backup.stop() } } else { Button("Back up now") { show(); backup.start() } }
+        Button("Open window") { show() }
+        Button("Read my chats") { if let url = URL(string: "https://myattic.navygeeks.in/app/") { NSWorkspace.shared.open(url) } }
+        Divider()
+        Button("Quit My Attic") { NSApp.terminate(nil) }
+    }
+    private func show() { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true) }
 }

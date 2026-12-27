@@ -46,5 +46,8 @@ PLIST
     /bin/launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null
     rm -f "$AGENT" "$HANDLED" "$SUPPORT/start-now"; echo off ;;
   status) [[ -e "$AGENT" ]] && echo on || echo off ;;
-  *) echo "Usage: auto_start.sh on | off | status | check"; exit 1 ;;
+  look)                                # what the app shows: phone, disk, time of the last backup
+    phone_connected && p=1 || p=0; disk_connected && d=1 || d=0
+    echo "$p $d $(/usr/bin/stat -f %m "$SUCCESS" 2>/dev/null || echo 0)" ;;
+  *) echo "Usage: auto_start.sh on | off | status | look | check"; exit 1 ;;
 esac

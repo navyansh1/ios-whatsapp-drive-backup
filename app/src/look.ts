@@ -13,17 +13,24 @@ function saved(): Look {
   try { return { ...usual, ...JSON.parse(localStorage.getItem(STORED) ?? '{}') }; } catch { return usual; }
 }
 export const look = signal<Look>(saved());
-export const change = (next: Partial<Look>) => {
-  const apply = () => { look.value = { ...look.value, ...next }; };
-  // Themes cross-fade where the browser can do it; elsewhere they simply switch.
-  if ((next.theme || next.mode) && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
-  else apply();
-  localStorage.setItem(STORED, JSON.stringify({ ...look.value, ...next }));
-};
-
 const phoneIsDark = matchMedia('(prefers-color-scheme: dark)');
 const night = signal(phoneIsDark.matches);
 phoneIsDark.addEventListener('change', event => { night.value = event.matches; });
+
+export const change = (next: Partial<Look>) => {
+  const apply = async () => {
+    look.value = { ...look.value, ...next };
+    await new Promise(resolve => setTimeout(resolve));      // let the screen redraw before the fade starts
+  };
+  // Themes cross-fade where the browser can do it; elsewhere they simply switch.
+  if ((next.theme || next.mode) && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const { theme, mode } = { ...look.value, ...next }, dark = mode === 'auto' ? night.value : mode === 'dark';
+    const sky = new Image();
+    sky.src = `${import.meta.env.BASE_URL}look-${theme}-${dark ? 'dark' : 'light'}.webp`;
+    void sky.decode().catch(() => {}).then(() => document.startViewTransition(apply));    // the new sky is ready first, so nothing flashes
+  } else void apply();
+  localStorage.setItem(STORED, JSON.stringify({ ...look.value, ...next }));
+};
 
 effect(() => {
   const { theme, mode, icon } = look.value;

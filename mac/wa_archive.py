@@ -5,6 +5,7 @@ removes a message or a file, even when the phone no longer has it.
 """
 import hashlib
 import json
+import secrets
 import sqlite3
 import time
 from dataclasses import dataclass
@@ -28,6 +29,8 @@ CREATE TABLE IF NOT EXISTS messages(
 CREATE INDEX IF NOT EXISTS messages_order ON messages(chat, ts, sort);
 CREATE INDEX IF NOT EXISTS messages_media ON messages(media);
 CREATE INDEX IF NOT EXISTS messages_rev ON messages(rev);
+CREATE TABLE IF NOT EXISTS loose(sha TEXT PRIMARY KEY, chat TEXT);
+CREATE TABLE IF NOT EXISTS about(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS runs(rev INTEGER PRIMARY KEY, started REAL, finished REAL, report TEXT);
 """
 
@@ -53,6 +56,12 @@ class Archive:
         self.db.execute("PRAGMA journal_mode = WAL")
         self.db.execute("PRAGMA cache_size = -64000")
         self.db.executescript(SCHEMA)
+        # A name of its own, so files made from two different archives can never be mistaken for each other.
+        # Archives from before this was added keep an empty one, because their files are already named.
+        old = self.db.execute("SELECT 1 FROM runs LIMIT 1").fetchone()
+        self.db.execute("INSERT OR IGNORE INTO about VALUES('id', ?)", ("" if old else secrets.token_hex(3) + "-",))
+        self.db.commit()
+        self.id: str = self.db.execute("SELECT value FROM about WHERE key = 'id'").fetchone()[0]
 
     def close(self):
         self.save()
@@ -115,6 +124,13 @@ class Archive:
                 self.save()
                 on_save()
                 progress(report.seen, total)
+        # Files no message shows any more, such as leftovers of deleted messages. Kept, because all is kept.
+        for count, (chat, ext, stored) in enumerate(backup.loose_files(), 1):
+            sha = self.store_file(stored, ext, "", report)
+            self.db.execute("INSERT OR IGNORE INTO loose VALUES(?, ?)", (sha, chat))
+            if count % 500 == 0:
+                self.save()
+                on_save()
         for jid in senders - {""}:
             self.db.execute("INSERT INTO people VALUES(?,?) ON CONFLICT(jid) DO UPDATE SET name = excluded.name",
                             (jid, backup.name_of(jid)))
@@ -156,6 +172,9 @@ class Archive:
                 updates["kind"] = m.kind         # a newer version of this tool knows the type
             if int(m.edited) != old["edited"] and m.edited:
                 updates["edited"] = 1
+            extra = json.dumps(m.extra) if m.extra else ""
+            if extra and extra != (old["extra"] or ""):
+                updates["extra"] = extra         # reactions and votes keep changing for a while
             if int(m.starred) != old["starred"]:
                 updates["starred"] = int(m.starred)
         if old["revoked"] and updates.get("revoked"):

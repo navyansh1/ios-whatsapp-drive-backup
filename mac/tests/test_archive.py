@@ -13,7 +13,8 @@ from cryptography.hazmat.primitives.keywrap import aes_key_wrap
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from wa_archive import Archive  # noqa: E402
-from wa_reader import APPLE_EPOCH, DOMAIN, WhatsAppBackup, WrongPassword, find_device_folder, quoted_id  # noqa: E402
+from wa_reader import (  # noqa: E402
+    APPLE_EPOCH, DOMAIN, WhatsAppBackup, WrongPassword, call_in, find_device_folder, poll_in, quoted_id, reactions_in)
 
 FRIEND = "911111111111@s.whatsapp.net"
 GROUP = "120363000000000001@g.us"
@@ -278,3 +279,50 @@ def test_unknown_types_are_shown_by_what_they_carry(phone, archive):
     phone.message(FRIEND, "N3", kind=71, at=220)
     run(phone, archive)
     assert [row(archive, m)["kind"] for m in ("N1", "N2", "N3")] == ["image", "text", "other"]
+
+
+def pb(*fields) -> bytes:
+    """Encode (number, value) pairs the way WhatsApp does."""
+    def varint(n):
+        out = b""
+        while n > 127:
+            out, n = out + bytes([n & 127 | 128]), n >> 7
+        return out + bytes([n])
+
+    def one(n, v):
+        if isinstance(v, int):
+            return varint(n << 3) + varint(v)
+        v = v.encode() if isinstance(v, str) else v
+        return varint(n << 3 | 2) + varint(len(v)) + v
+    return b"".join(one(n, v) for n, v in fields)
+
+
+def test_reactions_polls_and_calls():
+    one = pb((1, "ID1"), (2, FRIEND), (3, "\u2764\ufe0f"), (4, 1_790_000_000_000))
+    mine = pb((1, "ID2"), (3, "\U0001f602"))
+    assert reactions_in(pb((2, "x"), (7, pb((1, one), (1, mine))))) == [("\u2764\ufe0f", FRIEND), ("\U0001f602", "")]
+    poll = pb((2, "Where?"), (3, pb((1, "Beach"), (2, b""))), (3, pb((1, "Hills"), (2, b""))),
+              (5, pb((1, 1), (4, "a@lid"))), (5, pb((1, 0), (1, 1), (4, "b@lid"))), (6, pb((1, 1))))
+    assert poll_in(pb((8, poll))) == {"q": "Where?", "options": [["Beach", 1], ["Hills", 3]]}
+    call = pb((87, pb((1, pb((1, 1), (2, 0), (3, 3684))), (2, 0))))
+    assert call_in(call) == {"video": True, "answered": True, "seconds": 3684}
+    for broken in (None, b"", b"\xff\xff", b"\x08"):
+        assert reactions_in(broken) == [] and poll_in(broken) is None and call_in(broken) is None
+
+
+def test_files_without_a_message_are_kept_too(phone, archive):
+    phone.add_file(f"Message/Media/{FRIEND}/x/leftover.jpg", b"from a deleted message")
+    phone.add_file(f"Message/Media/{FRIEND}/x/tiny.thumb", b"preview")
+    report = run(phone, archive)
+    assert report.new_files == 3
+    assert [tuple(r) for r in archive.db.execute("SELECT m.ext, l.chat FROM loose l JOIN media m USING(sha)")] == [("jpg", FRIEND)]
+    assert run(phone, archive).new_files == 0
+
+
+def test_new_reactions_are_added_later(phone, archive):
+    run(phone, archive)
+    with WhatsAppBackup(find_device_folder(phone.folder.parent)) as backup:
+        backup.db.execute("INSERT INTO ZWAMESSAGEINFO SELECT Z_PK, ? FROM ZWAMESSAGE WHERE ZSTANZAID = 'A1'",
+                          (pb((7, pb((1, pb((1, "R"), (2, FRIEND), (3, "\U0001f44d")))))),))
+        assert archive.merge(backup).changed_messages == 1
+    assert row(archive, "A1")["extra"] and "Asha" in row(archive, "A1")["extra"]

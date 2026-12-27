@@ -120,7 +120,7 @@ function Welcome() {
     setBusy(true);
     signIn().catch(error => { problem.value = String(error.message ?? error); setBusy(false); });
   };
-  return <section class="screen welcome"><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="" /><h1>My Attic</h1>
+  return <section class="screen welcome"><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
     {p === 'starting' && <p>Opening…</p>}
     {p === 'empty' && <><p>Your chats are downloaded once and then open instantly, even without internet.</p>{problem.value && <p class="error">{problem}</p>}
       <button class="primary" disabled={busy} onClick={begin}>{LOCAL || connected() ? 'Get my chats' : busy ? 'Opening Google…' : 'Sign in with Google'}</button></>}
