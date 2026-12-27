@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Starts WA Backup by itself when the iPhone and the archive disk are both connected.
+# Starts My Attic by itself when the iPhone and the archive disk are both connected.
 #   auto_start.sh on | off | status     switch it on or off
 #   auto_start.sh check                 run by macOS every 30 seconds and whenever a disk appears
 set -u
@@ -16,7 +16,7 @@ disk_connected() {
   local image; image=$(/usr/bin/plutil -extract disk_image raw "$SUPPORT/settings.json" 2>/dev/null) || return 1
   [[ -n "$image" && -e "$image" ]]
 }
-launch() { if [[ -n "${WA_TEST_PHONE:-}" ]]; then echo started; else /usr/bin/open -a "$HOME/Applications/WA Backup.app"; fi; }
+launch() { if [[ -n "${WA_TEST_PHONE:-}" ]]; then echo started; else /usr/bin/open -a "$HOME/Applications/My Attic.app"; fi; }
 
 case "${1:-}" in
   check)

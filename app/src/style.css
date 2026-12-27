@@ -46,7 +46,12 @@ b { font-weight: 600; }
 /* layers: each screen is stacked over the last one, which stays ready underneath */
 #app, .app, .layer, .screen { position: absolute; inset: 0; }
 /* The water is a ready-made picture behind each screen, so scrolling costs nothing. */
-.layer { background: url(/grain.png) top left / 64px, var(--water) top center / max(100%, 390px) auto no-repeat, var(--paper); }
+.layer, #app > .welcome { isolation: isolate; overflow: hidden; background: var(--paper); }
+.layer::before, #app > .welcome::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: max(100%, 390px); aspect-ratio: 780 / 900; margin-left: max(-50%, -195px);
+  background: var(--water) center / 100% 100% no-repeat; transform-origin: 50% 30%; will-change: transform; animation: drift 16s ease-in-out infinite alternate; }
+.layer::after, #app > .welcome::after { content: ""; position: absolute; z-index: -1; inset: 0; background: url(/grain.png) 0 0 / 64px; pointer-events: none; }
+.layer.top::before, .layer.top::after { display: none; }
+@keyframes drift { from { transform: translate3d(-6%, -5%, 0) scale(1.16); } 50% { transform: translate3d(3%, -2%, 0) scale(1.26); } to { transform: translate3d(7%, -6%, 0) scale(1.2); } }
 .page { position: absolute; inset: 0; }
 .screen { display: flex; flex-direction: column; overflow: hidden; }
 .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 32px; }
@@ -182,7 +187,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 
 /* viewer */
 .layer.top, .viewer { background: #000; color: #fff; }
-#app > .welcome { background: url(/grain.png) top left / 64px, var(--water) top center / max(100%, 390px) auto no-repeat, var(--paper); }
+
 .viewer .bar { position: relative; z-index: 2; background: #000b; border: 0; }
 .viewer .bar .iconbutton { color: #fff; background: #ffffff24; box-shadow: none; }
 .viewer small { color: #ffffffb0; }

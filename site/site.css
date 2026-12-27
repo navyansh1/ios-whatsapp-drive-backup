@@ -8,7 +8,9 @@ body { position: relative; overflow-x: clip; background: url(/app/grain.png) 0 0
 a { color: inherit; text-decoration: none; }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 h1, h2, .brand { font-family: "My Attic Display", system-ui, sans-serif; font-weight: 700; }
-.sky { position: absolute; z-index: -1; inset: 0 0 auto; height: max(980px, 118vh); background: linear-gradient(transparent 55%, var(--paper) 96%), var(--look) center top / cover no-repeat; transition: opacity .4s; }
+.sky { position: absolute; z-index: -1; inset: 0 0 auto; height: max(980px, 118vh); overflow: hidden; }
+.sky::before { content: ""; position: absolute; inset: -6%; background: var(--look) center top / cover no-repeat; will-change: transform; }
+.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, var(--paper) 96%); }
 header { display: flex; align-items: center; justify-content: space-between; max-width: 1180px; margin: auto; padding: 22px 24px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 24px; }
 .brand img, .made img { border-radius: 23%; }
@@ -67,6 +69,8 @@ footer .glass { min-height: 44px; background: #0000004d; box-shadow: inset 0 0 0
   .reach { margin-left: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .sky::before { animation: drift 18s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translate3d(-4%, -2%, 0) scale(1.08); } 50% { transform: translate3d(2%, 1%, 0) scale(1.18); } to { transform: translate3d(4.5%, -2%, 0) scale(1.12); } }
   .mid { animation: float 7s ease-in-out infinite alternate; }
   .hero > *, .phones { animation: rise .7s cubic-bezier(.2, .7, .2, 1) backwards; }
   .hero p { animation-delay: .08s; } .actions { animation-delay: .16s; } .phones { animation-delay: .2s; }
