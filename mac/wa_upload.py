@@ -156,7 +156,8 @@ class Uploader:
             db.commit()                              # remembered before anything is sent
         rows = db.execute("""
             SELECT media.rowid AS at, media.*, max(messages.ts) AS ts, coalesce(chats.name, other.name) AS chat,
-              loose.sha IS NOT NULL AND messages.media IS NULL AS leftover FROM media
+              loose.sha IS NOT NULL AND messages.media IS NULL AS leftover,
+              media.sha IN (SELECT pdf FROM copies) AS copy FROM media
             LEFT JOIN messages ON messages.media = media.sha LEFT JOIN chats ON chats.jid = messages.chat
             LEFT JOIN loose ON loose.sha = media.sha LEFT JOIN chats other ON other.jid = loose.chat
             WHERE media.verified IS NULL AND media.rowid > ? GROUP BY media.rowid ORDER BY media.rowid""",
@@ -168,7 +169,7 @@ class Uploader:
         self.collect()
 
     def _send(self, row) -> bool:
-        day = time.strftime("%Y-%m-%d", time.localtime(row["ts"])) if row["ts"] else "Leftover" if row["leftover"] else "Profile photo"
+        day = time.strftime("%Y-%m-%d", time.localtime(row["ts"])) if row["ts"] else "PDF copy" if row["copy"] else "Leftover" if row["leftover"] else "Profile photo"
         chat = "".join(c for c in (row["chat"] or "") if c.isalnum() or c in " -_").strip()[:40]
         name = " ".join(p for p in (day, chat, row["sha"][:8]) if p) + (f".{row['ext']}" if row["ext"] else "")
         held = self.drive.send(self.archive.stored(row), row["drive_id"], name,

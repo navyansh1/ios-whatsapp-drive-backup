@@ -19,6 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+import office
 from wa_archive import Archive
 from wa_reader import Stored
 
@@ -35,7 +36,7 @@ CREATE TABLE chats(id INTEGER PRIMARY KEY, jid TEXT UNIQUE, name TEXT, is_group 
   total INTEGER, first_ts REAL);
 CREATE TABLE people(id INTEGER PRIMARY KEY, jid TEXT UNIQUE, name TEXT);
 CREATE TABLE media(id INTEGER PRIMARY KEY, sha TEXT UNIQUE, ext TEXT, mime TEXT, size INTEGER, drive_id TEXT,
-  w INTEGER, h INTEGER, pack INTEGER, pack_offset INTEGER, pack_length INTEGER);
+  w INTEGER, h INTEGER, pack INTEGER, pack_offset INTEGER, pack_length INTEGER, copy INTEGER);
 CREATE TABLE messages(id INTEGER PRIMARY KEY, chat INTEGER, pos INTEGER, ts REAL, from_me INTEGER,
   sender INTEGER, kind TEXT, text TEXT, reply INTEGER, starred INTEGER, edited INTEGER, revoked INTEGER,
   media INTEGER, media_name TEXT, media_size INTEGER, duration INTEGER, lat REAL, lon REAL, extra TEXT,
@@ -69,9 +70,14 @@ def tab_of(kind: str, text: str, has_media: bool):
     return None
 
 
-def make_thumb(source: Stored, kind: str):
+def make_thumb(source: Stored, kind: str, ext: str = ""):
     """A small WebP and the original's width and height, or None when it cannot be read."""
     try:
+        if ext in office.DRAWN and (kind == "document" or ext in ("heic", "heif")):
+            page, *size = office.first_page(source, ext)
+            source, kind = None, "page"
+        elif kind == "document":
+            kind = "video"                       # a video that was sent as a file
         if kind in ("video", "gif"):
             inside = f"subfile,,start,{source.start},end,{source.start + source.length},,:{source.path}"
             frame = subprocess.run(
@@ -79,9 +85,9 @@ def make_thumb(source: Stored, kind: str):
                  "-vcodec", "mjpeg", "-"], capture_output=True, timeout=40)
             image = Image.open(io.BytesIO(frame.stdout))
         else:
-            image = Image.open(io.BytesIO(b"".join(source.chunks())))
+            image = Image.open(io.BytesIO(page if kind == "page" else b"".join(source.chunks())))
         image = ImageOps.exif_transpose(image)
-        size = image.size
+        size = size if kind == "page" else image.size
         image.thumbnail((THUMB_SIDE, THUMB_SIDE))
         if image.mode not in ("RGB", "RGBA"):
             image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
@@ -102,12 +108,20 @@ def thumbnails(archive: Archive, progress) -> dict:
     marks = ",".join("?" * len(VISUAL))
     # Newest first, so the first packs hold what you are most likely to look at.
     todo = db.execute(f"""
-        SELECT media.sha, media.pack, media.start, media.size, 'image' AS kind, 9e12 AS at FROM media
+        SELECT media.sha, media.pack, media.start, media.size, 'image' AS kind, lower(media.ext) AS ext, 9e12 AS at FROM media
           WHERE sha IN (SELECT picture FROM chats) AND sha NOT IN (SELECT sha FROM thumbs)
-        UNION ALL SELECT media.sha, media.pack, media.start, media.size, min(messages.kind), max(messages.ts)
+        UNION ALL SELECT media.sha, media.pack, media.start, media.size, min(messages.kind), lower(media.ext), max(messages.ts)
           FROM media JOIN messages ON messages.media = media.sha WHERE messages.kind IN ({marks})
           AND media.sha NOT IN (SELECT sha FROM thumbs) GROUP BY media.sha
         ORDER BY at DESC""", VISUAL).fetchall()
+    # Documents show their first page. For Word and PowerPoint that is the first page of the PDF copy.
+    looks = (*office.DRAWN, "mp4", "mov", "m4v")
+    todo += db.execute(f"""
+        SELECT file.sha, page.pack, page.start, page.size, 'document' AS kind, lower(page.ext) AS ext, max(messages.ts) AS at
+          FROM messages JOIN media file ON file.sha = messages.media LEFT JOIN copies ON copies.sha = file.sha
+          JOIN media page ON page.sha = CASE WHEN copies.pdf <> '' THEN copies.pdf ELSE file.sha END
+          WHERE messages.kind = 'document' AND lower(page.ext) IN ({",".join("?" * len(looks))})
+          AND file.sha NOT IN (SELECT sha FROM thumbs) GROUP BY file.sha ORDER BY at DESC""", looks).fetchall()
     pack = (db.execute("SELECT max(pack) FROM thumbs").fetchone()[0] or 0) + 1
     buffer, rows = bytearray(), {}
 
@@ -122,7 +136,7 @@ def thumbnails(archive: Archive, progress) -> dict:
 
     with ThreadPoolExecutor(3) as pool:
         for count, (row, made) in enumerate(zip(todo, pool.map(
-                lambda r: make_thumb(archive.stored(r), r["kind"]), todo)), 1):
+                lambda r: make_thumb(archive.stored(r), r["kind"], r["ext"] or ""), todo)), 1):
             if row["sha"] in rows:
                 continue
             if made:
@@ -154,9 +168,11 @@ def export(archive: Archive, out: Path, progress=lambda done, total: None) -> di
     for r in source.execute("SELECT * FROM media ORDER BY rowid"):
         media_id[r["sha"]] = len(media_id) + 1
         small = thumbs.get(r["sha"]) or dict.fromkeys(("w", "h", "pack", "start", "length"))
-        phone.execute("INSERT INTO media VALUES(?,?,?,?,?,?,?,?,?,?,?)", (
+        phone.execute("INSERT INTO media VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)", (
             media_id[r["sha"]], r["sha"], r["ext"], r["mime"], r["size"], r["drive_id"],
             small["w"], small["h"], small["pack"], small["start"], small["length"]))
+    phone.executemany("UPDATE media SET copy = ? WHERE id = ?", [
+        (media_id[r["pdf"]], media_id[r["sha"]]) for r in source.execute("SELECT * FROM copies WHERE pdf <> ''")])
     people = {}
     for r in source.execute("SELECT * FROM people ORDER BY rowid"):
         people[r["jid"]] = len(people) + 1

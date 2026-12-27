@@ -11,6 +11,7 @@ export interface Item {
   duration: number; lat: number | null; lon: number | null; extra: string | null;
   sha: string | null; ext: string | null; mime: string | null; size: number | null; drive_id: string | null;
   w: number | null; h: number | null; pack: number | null; pack_offset: number | null; pack_length: number | null;
+  copy_sha?: string | null; copy_size?: number | null; copy_drive?: string | null;
   reply_text: string | null; reply_kind: string | null; reply_sender: string | null; reply_from_me: number | null;
   chat_name?: string; snippet?: string;
 }
@@ -39,7 +40,14 @@ function call<T>(message: object, transfer: Transferable[] = []): Promise<T> {
   });
 }
 
-export const openArchive = () => call<number>({ op: 'open' });
+/** Chats from before PDF copies were added have no column for them. */
+async function ready(rev: number) {
+  const copies = rev && (await query<{ n: number }>(`SELECT ${HAS} AS n`))[0].n;
+  ITEM = copies ? `${ITEMS}, k.sha AS copy_sha, k.size AS copy_size, k.drive_id AS copy_drive` : ITEMS;
+  JOINS = copies ? `${JOIN} LEFT JOIN media k ON k.id = f.copy` : JOIN;
+  return rev;
+}
+export const openArchive = () => call<number>({ op: 'open' }).then(ready);
 /** Safari cannot pass a stream to a worker, so the worker asks for one piece at a time instead. */
 export function installArchive(rev: number, stream: ReadableStream<Uint8Array>): Promise<number> {
   const reader = stream.getReader();
@@ -63,7 +71,7 @@ export function installArchive(rev: number, stream: ReadableStream<Uint8Array>):
       port1.postMessage({ error: String((error as Error)?.message ?? error) });
     }
   };
-  return call<number>({ op: 'install', rev, feed: port2 }, [port2]).finally(() => {
+  return call<number>({ op: 'install', rev, feed: port2 }, [port2]).then(ready).finally(() => {
     port1.close();
     reader.cancel().catch(() => {});
   });
@@ -71,10 +79,12 @@ export function installArchive(rev: number, stream: ReadableStream<Uint8Array>):
 const PIECE = 1 << 20;
 const query = <T>(sql: string, bind: unknown[] = []) => call<T[]>({ op: 'query', sql, bind });
 
-const ITEM = `m.*, p.name AS sender_name, f.sha, f.ext, f.mime, f.size, f.drive_id, f.w, f.h, f.pack,
+const HAS = `(SELECT count(*) FROM pragma_table_info('media') WHERE name = 'copy')`;
+let ITEM = '', JOINS = '';
+const ITEMS = `m.*, p.name AS sender_name, f.sha, f.ext, f.mime, f.size, f.drive_id, f.w, f.h, f.pack,
   f.pack_offset, f.pack_length, r.text AS reply_text, r.kind AS reply_kind, r.from_me AS reply_from_me,
   rp.name AS reply_sender`;
-const JOINS = `LEFT JOIN people p ON p.id = m.sender LEFT JOIN media f ON f.id = m.media
+const JOIN = `LEFT JOIN people p ON p.id = m.sender LEFT JOIN media f ON f.id = m.media
   LEFT JOIN messages r ON r.id = m.reply LEFT JOIN people rp ON rp.id = r.sender`;
 
 export const listChats = () => query<Chat>(`
@@ -92,6 +102,9 @@ export const posAtDate = async (chat: number, ts: number) =>
 
 export const tabCounts = (chat: number) => query<{ tab: Tab; n: number }>(
   'SELECT tab, count(*) AS n FROM messages WHERE chat = ? AND tab IS NOT NULL GROUP BY tab', [chat]);
+
+export const tabTotal = async (chat: number | null, tab: Tab) => (await query<{ n: number }>(
+  `SELECT count(*) AS n FROM messages m WHERE ${scope(chat)}`, scoped(chat, tab)))[0].n;
 
 export const groupPeople = (chat: number) => query<{ name: string; n: number }>(`
   SELECT p.name, count(*) AS n FROM messages m JOIN people p ON p.id = m.sender

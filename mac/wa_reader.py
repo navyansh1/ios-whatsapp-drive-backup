@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import plistlib
+import re
 import sqlite3
 import tempfile
 from dataclasses import dataclass, field, replace
@@ -34,6 +35,12 @@ BY_EXTENSION = {"jpg": "image", "jpeg": "image", "png": "image", "heic": "image"
 def tidy(name: str) -> str:
     """WhatsApp wraps some names in invisible marks that set the writing direction."""
     return "".join(c for c in name if c not in "\u200e\u200f\u202a\u202b\u202c\u2066\u2067\u2068\u2069").strip()
+
+
+def same_name(text: str, name: str) -> bool:
+    """Is this text only the file's name again, with or without its ending?"""
+    plain = lambda s: re.sub(r"[\W_]+", "", s or "").lower()  # noqa: E731
+    return bool(plain(text)) and plain(text) in (plain(name), plain(name.rpartition(".")[0]))
 
 
 def is_number(name: str) -> bool:
@@ -432,7 +439,7 @@ class WhatsAppBackup:
             "Z_PK", "ZISFROMME", "ZMESSAGETYPE", "ZSTARRED", "ZSORT", "ZMESSAGEDATE", "ZTEXT",
             "ZFROMJID", "ZSTANZAID", "ZPUSHNAME", "ZGROUPEVENTTYPE"])
         item = self._select(self.db, "ZWAMEDIAITEM", "i", [
-            "Z_PK", "ZMEDIALOCALPATH", "ZXMPPTHUMBPATH", "ZFILESIZE", "ZMOVIEDURATION", "ZTITLE",
+            "Z_PK", "ZAUTHORNAME", "ZMEDIALOCALPATH", "ZXMPPTHUMBPATH", "ZFILESIZE", "ZMOVIEDURATION", "ZTITLE",
             "ZVCARDSTRING", "ZVCARDNAME", "ZLATITUDE", "ZLONGITUDE", "ZMETADATA"])
         info = "r.ZRECEIPTINFO" if "ZRECEIPTINFO" in self._columns(self.db, "ZWAMESSAGEINFO") else "NULL"
         info_join = "LEFT JOIN ZWAMESSAGEINFO r ON r.ZMESSAGE = m.Z_PK" if info != "NULL" else ""
@@ -482,6 +489,9 @@ class WhatsAppBackup:
             text = text or row["i_ZVCARDNAME"] or ""
         if kind in ("image", "video", "gif") and not text:
             text = row["i_ZTITLE"] or ""   # caption
+        if kind == "document" and media:
+            # WhatsApp repeats the file's name as the text. What the sender wrote is in the title.
+            text = next((t for t in (text, row["i_ZTITLE"]) if t and not same_name(t, media.name)), "")
         if kind == "other":
             # Newer message types we have no name for: go by what they carry.
             extra["type"] = raw_type
@@ -521,7 +531,7 @@ class WhatsAppBackup:
         title = row["i_ZTITLE"] or ""
         return Media(
             path=find(local), thumb=find(row["i_ZXMPPTHUMBPATH"] or ""), ext=ext,
-            name=title if kind == "document" else "", mime=mime if "/" in mime and len(mime) < 120 else "",
+            name=(row["i_ZAUTHORNAME"] or title or row["m_ZTEXT"] or "").strip() if kind == "document" else "", mime=mime if "/" in mime and len(mime) < 120 else "",
             size=row["i_ZFILESIZE"] or 0, duration=int(row["i_ZMOVIEDURATION"] or 0))
 
 

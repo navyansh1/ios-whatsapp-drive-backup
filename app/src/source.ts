@@ -13,6 +13,8 @@ export interface Source {
   index(): Promise<PackageIndex>;
   open(file: { file: string; id?: string }): Promise<Response>;
   mediaUrl(item: Item): string | null;
+  /** The PDF made on the Mac for a Word or PowerPoint file. */
+  copyUrl(item: Item): string | null;
 }
 
 async function ok(response: Response): Promise<Response> {
@@ -24,6 +26,7 @@ export const sampleSource: Source = {
   index: async () => (await ok(await fetch(`${BASE}sample/index.json`, { cache: 'no-store' }))).json(),
   open: async ({ file }) => ok(await fetch(`${BASE}sample/${file}`)),
   mediaUrl: item => (item.sha ? `${BASE}sample/media/${item.sha}.${item.ext}` : null),
+  copyUrl: item => (item.copy_sha ? `${BASE}sample/media/${item.copy_sha}.pdf` : null),
 };
 
 export function driveSource(token: () => Promise<string>, indexId: string): Source {
@@ -37,12 +40,14 @@ export function driveSource(token: () => Promise<string>, indexId: string): Sour
     mediaUrl: item => (item.drive_id
       ? `${BASE}m/${item.drive_id}/${item.size ?? 0}/${encodeURIComponent(item.mime || guessMime(item.ext))}`
       : null),
+    copyUrl: item => (item.copy_drive ? `${BASE}m/${item.copy_drive}/${item.copy_size ?? 0}/application%2Fpdf` : null),
   };
 }
 
 const MIMES: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
   heic: 'image/heic', mp4: 'video/mp4', mov: 'video/quicktime', opus: 'audio/ogg', m4a: 'audio/mp4',
-  mp3: 'audio/mpeg', aac: 'audio/aac', pdf: 'application/pdf',
+  mp3: 'audio/mpeg', aac: 'audio/aac', wav: 'audio/wav', pdf: 'application/pdf', m4v: 'video/mp4', webm: 'video/webm',
+  txt: 'text/plain', csv: 'text/csv', svg: 'image/svg+xml', zip: 'application/zip',
 };
-export const guessMime = (ext: string | null) => MIMES[ext ?? ''] ?? 'application/octet-stream';
+export const guessMime = (ext: string | null) => MIMES[(ext ?? '').toLowerCase()] ?? 'application/octet-stream';

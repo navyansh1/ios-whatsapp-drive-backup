@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from wa_archive import Archive, Report  # noqa: E402
+import office  # noqa: E402
 from wa_export import export  # noqa: E402
 
 random.seed(7)
@@ -65,13 +66,14 @@ def picture(path: Path, n: int):
     image.save(path, "JPEG", quality=82)
 
 
-def main(folder: Path, out: Path, total: int, own: list[Path]):
+def main(folder: Path, out: Path, total: int, own: list[Path], papers: list[Path]):
     for target in (folder, out):
         if target.exists():
             shutil.rmtree(target)
     archive, report = Archive(folder), Report()
     db = archive.db
     files = {"image": [], "video": [], "audio": [], "document": []}
+    extra_files = [(p.name, archive.store_file(p, p.suffix.lstrip(".").lower(), "", report)) for p in papers]
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         for n in range(len(own) or 150):
@@ -141,6 +143,16 @@ def main(folder: Path, out: Path, total: int, own: list[Path]):
                 jid, f"SP{name}{minutes}", 0, now - minutes * 60, 10**9 - minutes, jid if not group else chats[7][0], kind, text,
                 "", 0, 0, 0, None, "", 0, 0, None, None, json.dumps(extra), 1))
             made += 1
+    # One of every file type, newest in the first chat, to try the viewers with.
+    for n, (name, sha) in enumerate(extra_files):
+        size = db.execute("SELECT size FROM media WHERE sha = ?", (sha,)).fetchone()[0]
+        db.execute(f"INSERT INTO messages VALUES({','.join('?' * 20)})", (
+            chats[0][0], f"DOC{n}", n % 2, now - 5 * 86400 - n * 700, 10**8 + n, "" if n % 2 else chats[0][0], "document", "",
+            "", 0, 0, 0, sha, name, size, 0, None, None, "", 1))
+        made += 1
+    db.commit()
+    office.make_copies(archive, report)
+    db.execute("UPDATE media SET drive_id = sha || '.' || ext")       # stands in for the name of a file in Drive
     db.commit()
     started = time.time()
     index = export(archive, out)
@@ -156,4 +168,5 @@ def main(folder: Path, out: Path, total: int, own: list[Path]):
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 60000,
-         sorted(Path(sys.argv[4]).glob("*.jpg")) if len(sys.argv) > 4 else [])
+         sorted(Path(sys.argv[4]).glob("*.jpg")) if len(sys.argv) > 4 else [],
+         sorted(p for p in Path(sys.argv[5]).iterdir() if p.is_file() and p.name[0] != ".") if len(sys.argv) > 5 else [])

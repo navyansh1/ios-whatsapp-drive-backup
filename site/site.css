@@ -69,8 +69,8 @@ footer .glass { min-height: 44px; background: #0000004d; box-shadow: inset 0 0 0
   .reach { margin-left: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sky::before { animation: drift 18s ease-in-out infinite alternate; }
-  @keyframes drift { from { transform: translate3d(-4%, -2%, 0) scale(1.08); } 50% { transform: translate3d(2%, 1%, 0) scale(1.18); } to { transform: translate3d(4.5%, -2%, 0) scale(1.12); } }
+  .sky::before { animation: drift 6s ease-in-out infinite; }
+  @keyframes drift { 0%, 100% { transform: translate3d(-5%, -3%, 0) scale(1.16); } 30% { transform: translate3d(5%, 0, 0) scale(1.26); } 62% { transform: translate3d(3%, -4%, 0) scale(1.18); } }
   .mid { animation: float 7s ease-in-out infinite alternate; }
   .hero > *, .phones { animation: rise .7s cubic-bezier(.2, .7, .2, 1) backwards; }
   .hero p { animation-delay: .08s; } .actions { animation-delay: .16s; } .phones { animation-delay: .2s; }

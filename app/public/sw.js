@@ -1,10 +1,11 @@
 // Keeps the app working offline, and streams photos, videos and files from Google Drive.
 const BASE = new URL(self.registration.scope).pathname;      // such as /app/
-const SHELL = 'shell-v9';
+const SHELL = 'shell-v10';
 const LOOKS = ['grain.png', 'skies.webp', 'my-attic-display.woff2', 'icon-192.png', ...['pool', 'home', 'glass'].map(name => `icon-${name}.png`),
   ...['sky', 'water', 'cloud'].flatMap(name => [`look-${name}-light.webp`, `look-${name}-dark.webp`])].map(name => BASE + name);
 const MEDIA = 'media';
 const KEEP_WHOLE = 12e6;        // files up to this size are saved after the first open
+const KEEP_CLIP = 1.5e6;
 const MEDIA_LIMIT = 400e6;      // oldest saved files are dropped above this
 
 self.addEventListener('install', event => {
@@ -23,7 +24,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.startsWith(`${BASE}m/`)) event.respondWith(media(event.request, url));
   else if (event.request.mode === 'navigate') event.respondWith(page(event.request));
-  else if (url.pathname.startsWith(`${BASE}assets/`) || LOOKS.includes(url.pathname)) event.respondWith(asset(event.request));
+  else if (url.pathname.startsWith(`${BASE}assets/`) || url.pathname.startsWith(`${BASE}pdf/`) || LOOKS.includes(url.pathname)) event.respondWith(asset(event.request));
 });
 
 // Newest app when online, last known one when offline or on a very slow connection.
@@ -121,7 +122,8 @@ async function media(request, url) {
   const range = parseRange(request.headers.get('Range'), size);
   try {
     const saved = await (await caches.open(MEDIA)).match(key);
-    if (saved || size <= KEEP_WHOLE) {
+    // Videos and recordings start much sooner when they are streamed, so only short ones are fetched whole.
+    if (saved || size <= (/^(video|audio)\//.test(type) ? KEEP_CLIP : KEEP_WHOLE)) {
       const blob = saved ? await saved.blob() : await whole(key, id, size, type);
       return range ? partial(blob.slice(range.start, range.end + 1, type), range, blob.size, type)
         : new Response(blob, { headers: { 'Content-Type': type, 'Content-Length': String(blob.size), 'Accept-Ranges': 'bytes' } });

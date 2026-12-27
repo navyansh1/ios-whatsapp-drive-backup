@@ -16,6 +16,9 @@ cp mac/*.py mac/*.sh mac/requirements.txt "$ENGINE/"
 [[ -x "$ENGINE/.venv/bin/python" ]] || uv venv -q --python 3.12 "$ENGINE/.venv"
 uv pip install -q --python "$ENGINE/.venv/bin/python" -r "$ENGINE/requirements.txt"
 
+echo "Building the document helper"
+swiftc -O -target "$(uname -m)-apple-macos14" -o "$ENGINE/papers" mac/papers.swift
+
 echo "Building the app"
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT

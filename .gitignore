@@ -21,3 +21,5 @@ node_modules/
 secrets/
 settings.json
 site/dist/
+mac/papers
+app/public/pdf/

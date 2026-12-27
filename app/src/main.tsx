@@ -1,16 +1,22 @@
+import { signal } from '@preact/signals';
 import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { search, starred, type Chat, type Item, type Tab } from './db';
 import { ChatScreen } from './chat';
 import { GalleryScreen, InfoScreen } from './gallery';
-import { Viewer } from './viewer';
 import { chats, phase, problem, progress, rev, start, update, updating } from './store';
 import { Avatar, bytes, describe, Glide, go, Icon, iconFor, leaving, listDate, mark, route } from './ui';
 import { BASE } from './source';
 import { connect, connected, finishSignIn, signIn, signOut } from './account';
 import { change, ICONS, look, MODES, THEMES } from './look';
+import './screen';
 import './style.css';
+
+/** The viewers are fetched right after the chats are on screen, so the app itself opens faster. */
+const viewers = signal<{ Viewer: typeof import('./viewer').Viewer; FileScreen: typeof import('./files').FileScreen } | null>(null);
+const loadViewers = () => Promise.all([import('./viewer'), import('./files')]).then(
+  ([{ Viewer }, { FileScreen }]) => { viewers.value = { Viewer, FileScreen }; }, () => { setTimeout(loadViewers, 4000); });
 
 type Filter = 'all' | 'people' | 'groups' | 'archived';
 
@@ -133,28 +139,32 @@ const NAV = [['/', 'Chats', 'chat'], ['/media/media', 'Media', 'image'], ['/star
 
 /** Lower screens stay in place underneath, so going back is instant and keeps its scroll position. */
 function App() {
+  useEffect(() => { setTimeout(loadViewers, 300); }, []);
   if (phase.value !== 'ready') return <Welcome />;
+  const { Viewer, FileScreen } = viewers.value ?? {};
   const [path, queryString] = route.value.split('?');
   const params = new URLSearchParams(queryString);
   const parts = path.split('/').filter(Boolean);
   const chat = parts[0] === 'chat' ? chats.value.find(c => c.id === Number(parts[1])) : undefined;
   const section = parts[0] === 'chat' ? '' : parts[0] ?? '';
-  const viewAt = parts.indexOf('view');
+  const viewAt = parts.findIndex(part => part === 'view' || part === 'file');
+  const photo = parts[viewAt] === 'view', file = parts[viewAt] === 'file';
   const inner = chat ? parts.slice(2, viewAt < 0 ? undefined : viewAt) : [];
   const tab = (chat ? inner[1] : parts[1]) as Tab | undefined;
-  const depth = viewAt >= 0 ? 9 : chat ? 1 + inner.length : 0;
+  const deep = !!chat || file;               // photos open over the screen they came from, which stays in view
   return (
-    <div class={`app ${depth ? 'deep' : ''}`}>
-      <div class={`layer base ${depth ? 'behind' : ''}`}>
+    <div class={`app ${deep ? 'deep' : ''}`}>
+      <div class={`layer base ${deep ? 'behind' : ''}`} inert={deep || photo}>
         <div class="page" key={section}>{section === 'media' ? <GalleryScreen chat={null} tab={tab ?? 'media'} /> : section === 'starred' ? <Starred /> : section === 'settings' ? <Settings /> : <ChatList />}</div>
         <Glide class="tabbar" role="navigation" label="Main" onPick={to => go(to, true)}
           value={NAV.find(([to]) => (to === '/' ? !section : section === to.split('/')[1]))?.[0] ?? '/'}
           items={NAV.map(([key, label, icon]) => ({ key, body: <><Icon name={icon} size={24} />{label}</> }))} />
       </div>
-      <Layer open={!!chat} covered={inner.length > 0}>{chat && <ChatLayer chat={chat} params={params} active={!inner.length && viewAt < 0} />}</Layer>
-      <Layer open={!!chat && inner[0] === 'info'} covered={!!tab}>{chat && <InfoScreen chat={chat} />}</Layer>
-      <Layer open={!!chat && !!tab}>{chat && tab && <GalleryScreen chat={chat} tab={tab} />}</Layer>
-      <Layer open={viewAt >= 0} kind="top">{viewAt >= 0 && <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} />}</Layer>
+      <Layer open={!!chat} covered={inner.length > 0 || file}>{chat && <ChatLayer chat={chat} params={params} active={!inner.length && viewAt < 0} />}</Layer>
+      <Layer open={!!chat && inner[0] === 'info'} covered={!!tab || file}>{chat && <InfoScreen chat={chat} />}</Layer>
+      <Layer open={!!chat && !!tab} covered={file}>{chat && tab && <GalleryScreen chat={chat} tab={tab} />}</Layer>
+      <Layer open={file}>{file && FileScreen && <FileScreen id={Number(parts[viewAt + 1])} inside={params.get('in')} path={path} />}</Layer>
+      <Layer open={photo} kind="top">{photo && Viewer && <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} />}</Layer>
     </div>
   );
 }

@@ -2,17 +2,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { groupPeople, tabCounts, tabItems, tabMonths, type Chat, type Item, type Tab } from './db';
 import { Voice } from './chat';
-import { Avatar, back, Button, bytes, clock, date, dateTime, Glide, go, Icon, month, PlayIcon, tileDate, useThumb } from './ui';
+import { Avatar, back, Button, bytes, clock, date, dateTime, DocIcon, fileName, Glide, go, Icon, month, open, PlayIcon, tileDate, useThumb } from './ui';
 
 const TABS: [Tab, string][] = [['media', 'Media'], ['docs', 'Docs'], ['links', 'Links'], ['audio', 'Audio']];
 const PAGE = 60, HEADER = 44, GAP = 2;
-const ROW_HEIGHT: Record<Tab, number> = { media: 0, docs: 72, links: 84, audio: 96 };
+const ROW_HEIGHT: Record<Tab, number> = { media: 0, docs: 78, links: 84, audio: 96 };
 const LINK = /https?:\/\/[^\s<>"]+/;
 
 function Tile({ item, base }: { item: Item; base: string }) {
   const url = useThumb(item);
   return (
-    <button class="tile" onClick={() => go(`${base}/view/${item.id}`)} aria-label={`${item.kind}, ${dateTime(item.ts)}`}>
+    <button class="tile" data-item={item.id} onClick={() => open(base, item)} aria-label={`${item.kind}, ${dateTime(item.ts)}`}>
       {url ? <img src={url} alt="" decoding="async" /> : <Icon name={item.kind === 'image' ? 'image' : 'video'} />}
       {item.kind !== 'image' && <span class="tilevideo"><PlayIcon size={12} />{clock(item.duration)}</span>}
       <span class="tiledate">{item.media ? tileDate(item.ts) : 'Not backed up'}</span>
@@ -34,9 +34,9 @@ function Line({ item, tab, base, showChat }: { item: Item; tab: Tab; base: strin
         <Button icon="chat" label="Show in chat" onClick={inChat} /></div>);
   }
   return (
-    <button class="line" onClick={() => (item.media ? go(`${base}/view/${item.id}`) : inChat())}>
-      <span class={`fileicon ${item.ext}`}>{(item.ext || 'file').slice(0, 4)}</span>
-      <span class="grow"><b>{item.media_name || 'Document'}</b>
+    <button class="line" onClick={() => (item.media ? open(base, item) : inChat())}>
+      <DocIcon item={item} />
+      <span class="grow"><b>{fileName(item)}</b>
         <small>{item.media ? bytes(item.size ?? 0) : 'Not backed up'} · {who} · {dateTime(item.ts)}</small></span></button>);
 }
 

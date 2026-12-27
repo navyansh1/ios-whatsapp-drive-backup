@@ -4,7 +4,7 @@ import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { itemById, matchPositions, messagesBetween, posAtDate, type Chat, type Item } from './db';
 import { source } from './store';
-import { Avatar, back, Button, bytes, clock, dayKey, dayTitle, describe, go, Icon, iconFor, PlayIcon, rich, time, useThumb } from './ui';
+import { Avatar, back, Button, bytes, clock, dayKey, dayTitle, describe, DocIcon, fileName, go, Icon, iconFor, open, PlayIcon, release, rich, time, useThumb } from './ui';
 
 const PAGE = 50;
 const FIRST = 22;                 // enough to fill the screen while it slides in; the rest follows
@@ -14,19 +14,29 @@ const player = new Audio();
 player.preload = 'none';
 const playing = signal<{ id: number; at: number; length: number; paused: boolean; failed?: boolean } | null>(null);
 const speed = signal(1);
-const sync = () => { if (playing.value) playing.value = { ...playing.value, at: player.currentTime, paused: player.paused, length: Number.isFinite(player.duration) ? player.duration : playing.value.length }; };
+const sync = () => { if (playing.value && player.hasAttribute('src')) playing.value = { ...playing.value, at: player.currentTime, paused: player.paused, length: Number.isFinite(player.duration) ? player.duration : playing.value.length }; };
 for (const name of ['timeupdate', 'play', 'pause', 'loadedmetadata']) player.addEventListener(name, sync);
-player.addEventListener('ended', () => { playing.value = null; });
-player.addEventListener('error', () => { if (playing.value) playing.value = { ...playing.value, paused: true, failed: true }; });
+player.addEventListener('ended', () => { playing.value = null; release(player); });
+// A paused recording would stay on the lock screen, so it is let go when the app is left, and picked up again from there.
+let resume = 0;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !player.paused || !player.hasAttribute('src')) return;
+  resume = player.currentTime;
+  release(player);
+});
+player.addEventListener('error', () => { if (playing.value && player.hasAttribute('src')) playing.value = { ...playing.value, paused: true, failed: true }; });
 
 export function Voice({ item }: { item: Item }) {
   const now = playing.value?.id === item.id ? playing.value : null;
   const url = source.mediaUrl(item);
   const length = now?.length || item.duration || 0;
   const toggle = () => {
-    if (now && !now.failed) return void (player.paused ? player.play() : player.pause());
-    playing.value = { id: item.id, at: 0, length: item.duration, paused: false };
+    if (now && !now.failed && player.hasAttribute('src')) return void (player.paused ? player.play() : player.pause());
+    const from = now && !now.failed ? resume : 0;
+    playing.value = { id: item.id, at: from, length: item.duration, paused: false };
     player.src = url!;
+    if (from) player.addEventListener('loadedmetadata', () => { player.currentTime = from; }, { once: true });
+    if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Voice message', artist: item.from_me ? 'You' : item.sender_name ?? item.chat_name ?? 'My Attic' });
     player.playbackRate = player.defaultPlaybackRate = speed.value;
     player.play().catch(() => {});
   };
@@ -58,7 +68,7 @@ function Picture({ item, base }: { item: Item; base: string }) {
   const ratio = item.w && item.h ? Math.min(1.9, Math.max(0.62, item.w / item.h)) : 1;
   return (
     <button class={`picture ${item.kind}`} style={{ aspectRatio: String(ratio), width: ratio < 1 ? 220 : 270 }}
-      onClick={() => go(`${base}/view/${item.id}`)} aria-label={describe(item.kind, '')}>
+      data-item={item.id} onClick={() => open(base, item)} aria-label={describe(item.kind, '')}>
       {url && <img src={url} alt="" decoding="async" />}
       {item.kind !== 'image' && item.kind !== 'sticker' && <span class="playbadge"><PlayIcon size={26} /></span>}
       {item.kind === 'video' && <span class="length">{clock(item.duration)}</span>}
@@ -96,10 +106,8 @@ function Body({ item, base, query }: { item: Item; base: string; query: string }
     case 'image': case 'video': case 'gif': case 'sticker': return <Picture item={item} base={base} />;
     case 'audio': return <Voice item={item} />;
     case 'document': return item.media ? (
-      <button class="file" onClick={() => go(`${base}/view/${item.id}`)}>
-        <span class={`fileicon ${item.ext}`}>{(item.ext || 'file').slice(0, 4)}</span>
-        <span><b>{item.media_name || 'Document'}</b><small>{bytes(item.size ?? 0)}</small></span>
-      </button>) : <Missing item={item} />;
+      <button class="file doc" onClick={() => open(base, item)}><DocIcon item={item} />
+        <span><b>{fileName(item)}</b><small>{(item.ext || 'file').toUpperCase()} · {bytes(item.size ?? 0)}</small></span></button>) : <Missing item={item} />;
     case 'location': return (
       <a class="file" href={`https://maps.apple.com/?ll=${item.lat},${item.lon}&q=Location`} target="_blank" rel="noopener noreferrer">
         <span class="fileicon"><Icon name="pin" /></span><span><b>Location</b><small>{item.lat?.toFixed(4)}, {item.lon?.toFixed(4)}</small></span></a>);
@@ -110,11 +118,18 @@ function Body({ item, base, query }: { item: Item; base: string; query: string }
   return <div class="missing"><Icon name={iconFor(item.kind) ?? 'document'} size={20} /><span>{describe(item.kind, '')}</span></div>;
 }
 
+/** WhatsApp stores most notices as a number only, so just the ones with words can say what happened. */
+function notice(item: Item, group: boolean) {
+  const words = /^[{\d]|@(s\.whatsapp\.net|g\.us|lid)/.test(item.text) ? '' : item.text;
+  if (!words) return group ? 'Group update' : 'Chat notice';
+  return group && (extraOf(item) as { event?: number }).event === 1 ? `Group renamed to “${words}”` : words;
+}
+
 const Bubble = memo(({ item, group, first, base, query, flash }: { item: Item; group: boolean; first: boolean; base: string; query: string; flash: boolean }) => {
-  if (item.kind === 'system') return <div class="system" data-pos={item.pos}>{describe('system', item.text.startsWith('{') ? '' : item.text)}</div>;
+  if (item.kind === 'system') return <div class="system" data-pos={item.pos}>{notice(item, group)}</div>;
   const deleted = item.kind === 'deleted';
   const reactions = item.extra?.includes('"reactions"') ? extraOf(item).reactions : undefined;
-  const said = item.text && (item.text || deleted) && <span class="text">{rich(item.text, query)}</span>;
+  const said = item.text && !(item.kind === 'document' && fileName(item) === item.text) && <span class="text">{rich(item.text, query)}</span>;
   return (
     <div class={`row ${reactions ? 'reacted' : ''} ${item.from_me ? 'me' : ''} ${first ? 'first' : ''} ${flash ? 'flash' : ''}`} data-pos={item.pos}>
       <div class={`bubble ${item.kind}`}>
@@ -221,6 +236,8 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
     const item = items[i], before = items[i - 1];
     const newDay = before ? dayKey(before.ts) !== dayKey(item.ts) : item.pos === 0;
     const first = newDay || !before || before.sender !== item.sender || before.from_me !== item.from_me || before.kind === 'system';
+    // Several notices in a row that say the same are shown once.
+    if (!newDay && item.kind === 'system' && before?.kind === 'system' && notice(before, !!chat.is_group) === notice(item, !!chat.is_group)) continue;
     rows.push(<Bubble key={item.id} item={item} group={!!chat.is_group} first={first} base={base}
       query={searching ? query : ''} flash={flash === item.pos} />);
     if (newDay) rows.push(<div key={`d${item.id}`} class="day"><span>{dayTitle(item.ts)}</span></div>);

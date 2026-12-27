@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from packs import Packs, Place
-from wa_reader import Stored, WhatsAppBackup
+from wa_reader import Stored, WhatsAppBackup, same_name
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS chats(
@@ -30,6 +30,7 @@ CREATE INDEX IF NOT EXISTS messages_order ON messages(chat, ts, sort);
 CREATE INDEX IF NOT EXISTS messages_media ON messages(media);
 CREATE INDEX IF NOT EXISTS messages_rev ON messages(rev);
 CREATE TABLE IF NOT EXISTS loose(sha TEXT PRIMARY KEY, chat TEXT);
+CREATE TABLE IF NOT EXISTS copies(sha TEXT PRIMARY KEY, pdf TEXT);
 CREATE TABLE IF NOT EXISTS about(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS runs(rev INTEGER PRIMARY KEY, started REAL, finished REAL, report TEXT);
 """
@@ -168,6 +169,11 @@ class Archive:
         elif m.kind != "deleted":
             if m.text and m.text != old["text"]:
                 updates["text"] = m.text
+            name = m.media.name if m.media else ""
+            if name and name != old["media_name"]:
+                updates["media_name"] = name
+            if name and not m.text and same_name(old["text"], name):
+                updates["text"] = ""             # earlier versions kept a file's name as if it were a caption
             if old["kind"] == "other" and m.kind != "other":
                 updates["kind"] = m.kind         # a newer version of this tool knows the type
             if int(m.edited) != old["edited"] and m.edited:

@@ -35,11 +35,11 @@ class FakePhone:
         self.files[relative] = content
 
     def message(self, chat, mid, text=None, kind=0, me=0, at=0, member=None, media=None, title=None,
-                reply=None, starred=0, seconds=0):
+                reply=None, starred=0, seconds=0, author=None):
         self.pk += 1
         self.rows.append(dict(pk=self.pk, chat=chat, mid=mid, text=text, kind=kind, me=me, at=T0 + at,
                               member=member, media=media, title=title, reply=reply, starred=starred,
-                              seconds=seconds))
+                              seconds=seconds, author=author))
 
     def write(self) -> Path:
         for old in self.folder.rglob("*"):
@@ -53,7 +53,7 @@ class FakePhone:
             CREATE TABLE ZWAPROFILEPUSHNAME(ZJID, ZPUSHNAME);
             CREATE TABLE ZWAMESSAGE(Z_PK INTEGER PRIMARY KEY, ZISFROMME, ZMESSAGETYPE, ZSTARRED, ZSORT,
               ZMESSAGEDATE, ZTEXT, ZFROMJID, ZSTANZAID, ZPUSHNAME, ZCHATSESSION, ZGROUPMEMBER);
-            CREATE TABLE ZWAMEDIAITEM(Z_PK INTEGER PRIMARY KEY, ZMESSAGE, ZMEDIALOCALPATH, ZTITLE, ZMETADATA,
+            CREATE TABLE ZWAMEDIAITEM(Z_PK INTEGER PRIMARY KEY, ZMESSAGE, ZMEDIALOCALPATH, ZTITLE, ZAUTHORNAME, ZMETADATA,
               ZVCARDSTRING, ZFILESIZE, ZMOVIEDURATION);
             CREATE TABLE ZWAMESSAGEINFO(ZMESSAGE, ZRECEIPTINFO);""")
         db.executemany("INSERT INTO ZWACHATSESSION VALUES(?,?,?,?,?)",
@@ -65,8 +65,8 @@ class FakePhone:
                 None if r["me"] else r["chat"], r["mid"], None, 1 if r["chat"] == FRIEND else 2, r["member"]))
             if r["media"] or r["reply"]:
                 quoted = b"\x2a" + bytes([len(r["reply"])]) + r["reply"].encode() if r["reply"] else None
-                db.execute("INSERT INTO ZWAMEDIAITEM VALUES(NULL,?,?,?,?,?,?,?)",
-                           (r["pk"], r["media"], r["title"], quoted, None, 0, r["seconds"]))
+                db.execute("INSERT INTO ZWAMEDIAITEM VALUES(NULL,?,?,?,?,?,?,?,?)",
+                           (r["pk"], r["media"], r["title"], r["author"], quoted, None, 0, r["seconds"]))
         db.commit()
         db.close()
         files = {**self.files, "ChatStorage.sqlite": database.read_bytes()}

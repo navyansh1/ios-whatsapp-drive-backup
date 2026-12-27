@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 import keychain
+import office
 import phone_backup
 import settings
 from wa_archive import Archive
@@ -152,6 +153,8 @@ def run(events: Events, use_phone: bool) -> None:
         with WhatsAppBackup(find_device_folder(volume / phone_backup.FOLDER), keychain.read(keychain.IPHONE_PASSWORD)) as backup:
             added = archive.merge(backup, on_save=uploader.queue_new, progress=lambda done, total: events.send(
                 "read", f"Adding messages and media ({uploader.done:,} files already uploaded)", 100 * done / max(1, total)))
+        office.make_copies(archive, added, lambda done, total: events.send(
+            "read", f"Preparing documents for your phone, {done:,} of {total:,}", 100 * done / max(1, total)))
         uploader.queue_new()
         events.send("read", f"{added.new_messages:,} new messages, {added.new_files:,} new files ({human(added.new_bytes)})", 100)
 

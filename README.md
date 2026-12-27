@@ -41,7 +41,8 @@ WhatsApp on iPhone backs up to iCloud, and you cannot open that backup to read i
 
 - Search every chat at once, or inside one chat, in many languages including Hindi
 - Media, documents, links and voice notes for each person or group, with date and time
-- Its own players for photos, videos, voice notes and PDFs
+- Photos and videos that swipe, pinch and close like in the Photos app
+- Opens PDF, Word, PowerPoint, Excel, CSV, text, code, notebooks and ZIP files, with the first page as a preview
 - Replies, reactions, polls, calls and starred messages
 - Opens full-screen from the Home Screen, and chats work without internet
 - Three moving themes: Blue sky, Clear water and Iridescent, light and dark
@@ -94,8 +95,9 @@ iPhone ──cable──▶ encrypted archive on your disk ──▶ your Google
 
 1. The Mac asks the iPhone for Apple's normal local backup, using [pymobiledevice3](https://github.com/doronz88/pymobiledevice3).
 2. It reads only WhatsApp from that backup and adds what is new to a permanent archive.
-3. It uploads media, thumbnails and a compact search database to your Drive.
-4. The phone app reads them straight from your Drive. Firebase's free plan holds the app itself and the sign-in.
+3. It makes PDF copies of Word and PowerPoint files, using the Mac's own preview, so the phone can open them.
+4. It uploads media, thumbnails and a compact search database to your Drive.
+5. The phone app reads them straight from your Drive. Firebase's free plan holds the app itself and the sign-in.
 
 | Part | What it does |
 |---|---|
@@ -103,11 +105,12 @@ iPhone ──cable──▶ encrypted archive on your disk ──▶ your Google
 | `mac/packed_backup.py`, `mac/packs.py` | Store many small files inside a few large ones |
 | `mac/wa_reader.py` | Reads chats and media, decrypting the backup if it has a password |
 | `mac/wa_archive.py` | The permanent, add-only archive |
+| `mac/office.py`, `mac/papers.swift` | PDF copies of Office files, and pictures of first pages |
 | `mac/wa_export.py` | Builds the database, search index and thumbnails for the phone |
 | `mac/wa_upload.py` | Resumable, checked upload to Google Drive |
 | `mac/setup.py` | The guided setup |
 | `mac/app/` | The Mac app (SwiftUI) |
-| `app/` | The phone app (Preact, SQLite in the browser) |
+| `app/` | The phone app (Preact, SQLite in the browser, [PhotoSwipe](https://photoswipe.com), [Media Chrome](https://www.media-chrome.org), [PDF.js](https://mozilla.github.io/pdf.js/), [SheetJS](https://sheetjs.com)) |
 
 ### Why it is fast on an ordinary hard disk
 

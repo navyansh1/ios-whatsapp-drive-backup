@@ -3,16 +3,22 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node copy-pdf.mjs",
     "dev": "vite --port 5317 --strictPort",
+    "prebuild": "node copy-pdf.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5198"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "fflate": "^0.8.4",
     "firebase": "^13.5.1",
+    "media-chrome": "^4.19.5",
     "pdfjs-dist": "^6.5.438",
-    "preact": "^11.3.0"
+    "photoswipe": "^5.4.4",
+    "preact": "^11.3.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

@@ -266,7 +266,7 @@ struct ContentView: View {
         } message: { _ in Text("There is no archive in this place yet. The next backup will copy and upload everything again. Your current archive stays where it is.") }
         .onAppear {
             if !CommandLine.arguments.contains("--demo") { backup.readAutomatic(); backup.readDisk() }
-            if !still { withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drifting = true } }
+            if !still { withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { drifting = true } }
         }
     }
 
@@ -281,7 +281,7 @@ struct ContentView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.8), value: theme)
-            .scaleEffect(drifting ? 1.24 : 1.14, anchor: .top).offset(x: drifting ? 24 : -24, y: drifting ? -8 : -2)
+            .scaleEffect(drifting ? 1.36 : 1.2, anchor: .top).rotationEffect(.degrees(drifting ? 2 : -1.5), anchor: .top).offset(x: drifting ? 38 : -38, y: drifting ? -16 : -4)
             picture("grain", "png").resizable(resizingMode: .tile).opacity(0.7)
         }
     }
