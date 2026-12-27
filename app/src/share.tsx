@@ -50,7 +50,8 @@ async function fetchFile(job: Job) {
   } catch { if (!job.stop.signal.aborted) job.failed.value = true; } finally { job.going = false; }
 }
 
-type Sheet = { kind: 'ready' | 'getting' | 'failed' | 'other'; job: Job };
+type Sheet = { kind: 'menu' | 'ready' | 'getting' | 'failed' | 'other'; job: Job };
+const driveLink = (what: Shareable) => `https://drive.google.com/file/d/${what.drive}/view`;
 const sheet = signal<Sheet | null>(null);
 
 /** Must run inside a tap once the file is here. */
@@ -69,12 +70,18 @@ function send(job: Job) {
     sheet.value = null;
   } else sheet.value = { kind: 'other', job };
 }
+/** Files in Drive get a small menu, and are fetched while it is open, so sharing is usually ready by the second tap. */
 function press(what: Shareable) {
+  if (!what.drive) return give(what);
+  sheet.value = { kind: 'menu', job: jobFor(what) };
+  if (what.size < 60e6) void fetchFile(jobFor(what));
+}
+function give(what: Shareable) {
   const job = jobFor(what);
   if (job.file.value) return send(job);
   sheet.value = { kind: 'getting', job };
-  void fetchFile(job).then(() => {
-    if (sheet.value?.job !== job) return;                       // cancelled in the meantime
+  void (async () => { await fetchFile(job); while (job.going) await new Promise(done => setTimeout(done, 80)); })().then(() => {
+    if (sheet.value?.job !== job || sheet.value.kind !== 'getting') return;                       // cancelled in the meantime
     if (job.failed.value) sheet.value = { kind: 'failed', job };
     else if (!job.file.value) return;
     else if ((navigator as { userActivation?: { isActive: boolean } }).userActivation?.isActive) send(job);
@@ -103,18 +110,28 @@ export function Ring({ part, size = 24 }: { part?: number; size?: number }) {
 
 /** What is happening with the file, at the bottom of the screen. */
 export function ShareSheet() {
+  const [copied, setCopied] = useState('');
   const now = sheet.value;
+  useEffect(() => { setCopied(''); }, [now?.job]);
   if (!now) return null;
-  const { job, kind } = now, { what } = job, close = () => { if (kind === 'getting') { job.stop.abort(); jobs.delete(what.url); } sheet.value = null; };
+  const { job, kind } = now, { what } = job, close = () => { if (kind === 'getting' || (kind === 'menu' && job.going && what.size > EAGER)) { job.stop.abort(); jobs.delete(what.url); } sheet.value = null; };
   return (
     <div class="sheetback" onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div class="sharesheet" role="dialog" aria-label="Share">
         <b>{what.name}</b>
+        {kind === 'menu' && <><small>{bytes(what.size)}</small>
+          <div class="card">
+            <button class="option" onClick={() => give(what)}><Icon name="share" /><span>Share file</span>{!job.file.value && !job.failed.value && job.going && <Ring part={job.part.value} size={20} />}</button>
+            <button class="option" onClick={() => navigator.clipboard.writeText(driveLink(what)).then(() => setCopied('yes'), () => setCopied('no'))}><Icon name={copied === 'yes' ? 'check' : 'link'} /><span>{copied === 'yes' ? 'Link copied' : copied === 'no' ? 'Could not copy the link' : 'Copy Google Drive link'}</span></button>
+            <a class="option" href={driveLink(what)} target="_blank" rel="noopener noreferrer" onClick={close}><Icon name="document" /><span>Open in Google Drive</span></a>
+          </div>
+          {copied === 'yes' && <small>Only you can open this link, until you share the file with someone in Google Drive.</small>}
+          <button class="quiet" onClick={close}>Close</button></>}
         {kind === 'getting' && <><small>Getting it from your Google Drive{what.size ? `, ${bytes(job.part.value * what.size)} of ${bytes(what.size)}` : ''}</small>
           <div class="progress"><span style={{ width: `${Math.max(3, job.part.value * 100)}%` }} /></div><button class="quiet" onClick={close}>Cancel</button></>}
         {kind === 'ready' && <><small>It’s here.</small><button class="primary" onClick={() => send(job)}><Icon name="share" size={18} /> Share</button><button class="quiet" onClick={close}>Not now</button></>}
-        {kind === 'failed' && <><small>It could not be loaded. Check your connection.</small><button class="primary" onClick={() => press(what)}>Try again</button><button class="quiet" onClick={close}>Close</button></>}
-        {kind === 'other' && <><small>Your iPhone does not share this kind of file from here.</small>{what.drive && <a class="primary" href={`https://drive.google.com/file/d/${what.drive}/view`} target="_blank" rel="noopener noreferrer">Open it in Google Drive</a>}<button class="quiet" onClick={close}>Close</button></>}
+        {kind === 'failed' && <><small>It could not be loaded. Check your connection.</small><button class="primary" onClick={() => give(what)}>Try again</button><button class="quiet" onClick={close}>Close</button></>}
+        {kind === 'other' && <><small>Your iPhone does not share this kind of file from here.</small>{what.drive && <a class="primary" href={driveLink(what)} target="_blank" rel="noopener noreferrer">Open it in Google Drive</a>}<button class="quiet" onClick={close}>Close</button></>}
       </div>
     </div>
   );

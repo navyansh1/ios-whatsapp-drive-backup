@@ -76,8 +76,13 @@ def make_thumb(source: Stored, kind: str, ext: str = ""):
         if ext in office.DRAWN and (kind == "document" or ext in ("heic", "heif")):
             page, *size = office.first_page(source, ext)
             source, kind = None, "page"
-        elif kind == "document":
-            kind = "video"                       # a video that was sent as a file
+        elif kind in ("video", "gif", "document"):      # a document here is a video that was sent as a file
+            made = office.first_page(source, ext if ext in ("mp4", "mov", "m4v", "3gp") else "mp4")
+            if made:
+                page, *size = made
+                source, kind = None, "page"
+            else:
+                kind = "video"
         if kind in ("video", "gif"):
             inside = f"subfile,,start,{source.start},end,{source.start + source.length},,:{source.path}"
             frame = subprocess.run(

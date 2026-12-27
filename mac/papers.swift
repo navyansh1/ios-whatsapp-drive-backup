@@ -1,8 +1,9 @@
 // A small helper for office.py. It never goes online and runs no scripts from the documents.
 //   papers pdf   <preview folder> <out.pdf>     the Mac's own preview of a Word or PowerPoint file, as a PDF
-//   papers thumb                                reads "file<TAB>out.jpg" lines, draws first pages and pictures,
+//   papers thumb                                reads "file<TAB>out.jpg" lines, draws first pages, pictures and video stills,
 //                                               and answers each with "width height", or "0 0" when it cannot
 import AppKit
+import AVFoundation
 import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
@@ -60,6 +61,16 @@ let SIDE = 480
 }
 
 func picture(of file: URL) -> (CGImage, Int, Int)? {
+    if ["mp4", "mov", "m4v", "3gp", "qt"].contains(file.pathExtension.lowercased()) {
+        let film = AVURLAsset(url: file), frames = AVAssetImageGenerator(asset: film)
+        frames.appliesPreferredTrackTransform = true
+        guard let full = (try? frames.copyCGImage(at: CMTime(value: 1, timescale: 10), actualTime: nil)) ?? (try? frames.copyCGImage(at: .zero, actualTime: nil)) else { return nil }
+        let scale = min(1, CGFloat(SIDE) / CGFloat(max(full.width, full.height))), W = max(1, Int(CGFloat(full.width) * scale)), H = max(1, Int(CGFloat(full.height) * scale))
+        guard let small = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        small.interpolationQuality = .high
+        small.draw(full, in: CGRect(x: 0, y: 0, width: W, height: H))
+        return small.makeImage().map { ($0, full.width, full.height) }
+    }
     if let pdf = CGPDFDocument(file as CFURL) {
         guard let page = pdf.page(at: 1) else { return nil }
         let turned = page.rotationAngle % 180 != 0, box = page.getBoxRect(.cropBox)

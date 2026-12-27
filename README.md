@@ -1,36 +1,42 @@
+<h1 align="center">My Attic: WhatsApp backup with Google Drive on iPhones</h1>
+
 <p align="center">
-  <img src="docs/hero.webp" width="100%" alt="My Attic: back up WhatsApp from iPhone to Google Drive. The phone app beside the Mac app.">
+  Back up WhatsApp from iPhone to Google Drive, without iCloud. Then search and read every chat, photo and document, even offline.<br>
+  Free and open source, by <a href="https://www.navygeeks.in/">Navyansh Kothari</a>.
 </p>
 
-<h1 align="center">My Attic</h1>
-
 <p align="center">
-  <b>WhatsApp backup with Google Drive on iPhones.</b><br>
-  One button on the Mac. A fast app on your phone to read and search everything, even offline.
+  <a href="https://github.com/navyansh1/ios-whatsapp-drive-backup/releases/latest/download/My-Attic-arm64.dmg"><img src="docs/download.webp" width="330" alt="Download My Attic for Mac"></a>
 </p>
 
 <p align="center">
   <a href="https://myattic.navygeeks.in"><b>Website</b></a> ·
-  <a href="#set-it-up">Set it up</a> ·
+  <a href="#install">Install</a> ·
+  <a href="https://myattic.navygeeks.in/backup-whatsapp-iphone-to-google-drive/">Step-by-step guide</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#questions">Questions</a> ·
   <a href="https://myattic.navygeeks.in/privacy/">Privacy</a>
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/github/v/release/navyansh1/ios-whatsapp-drive-backup?color=2d66db" alt="Latest release">
+  <img src="https://img.shields.io/badge/Mac-macOS%2014%2B%2C%20Apple%20silicon-2d66db" alt="macOS 14 or later, Apple silicon">
   <img src="https://img.shields.io/badge/licence-GPL--3.0-2d66db" alt="Licence: GPL-3.0">
-  <img src="https://img.shields.io/badge/Mac-macOS%2014%2B-2d66db" alt="macOS 14 or later">
-  <img src="https://img.shields.io/badge/running%20cost-free%20plans-2d66db" alt="Runs on free plans">
   <img src="https://img.shields.io/github/stars/navyansh1/ios-whatsapp-drive-backup?color=2d66db" alt="GitHub stars">
 </p>
 
-WhatsApp on iPhone backs up to iCloud, and you cannot open that backup to read it. My Attic copies your chats, photos, videos, voice notes and documents to **your own Google Drive**, and gives you an app that opens them.
+<p align="center">
+  <a href="https://myattic.navygeeks.in/demo.mp4"><img src="docs/demo.webp" width="100%" alt="Demo: back up WhatsApp from iPhone to Google Drive with one click on a Mac, then search chats, open photos, share files and read PDF, Word and PowerPoint documents on the iPhone"></a>
+</p>
 
-- **Free up your iPhone.** Once a backup is checked, you can clear old media in WhatsApp. It stays in your attic.
+WhatsApp on iPhone backs up to iCloud only, and you cannot open that backup to read it. My Attic is a **WhatsApp backup app for iPhone and Mac** that copies your chats, photos, videos, voice notes and documents to **your own Google Drive**, and a **WhatsApp chat viewer** that opens them.
+
+- **Free up WhatsApp storage on your iPhone.** Once a backup is checked, you can clear old media in WhatsApp. It stays in your attic.
+- **WhatsApp backup without iCloud.** It also works when your iCloud storage is full.
 - **Only what's new is copied.** The first backup is long. Later ones add new messages and files.
 - **Nothing is ever removed.** Messages and media you delete later stay in the archive.
 - **Checked before it is called safe.** Every upload is compared with the checksum Google Drive reports.
-- **Read-only on the iPhone.** The code has no restore, delete or erase function.
+- **Read-only on the iPhone.** No jailbreak, and the code has no restore, delete or erase function.
 - **No server in the middle.** Your files go from your Mac to your Drive. This project never receives them.
 
 > Not affiliated with or endorsed by WhatsApp, Meta, Apple or Google. Use it only for your own account and phone.
@@ -43,6 +49,7 @@ WhatsApp on iPhone backs up to iCloud, and you cannot open that backup to read i
 - Media, documents, links and voice notes for each person or group, with date and time
 - Photos and videos that swipe, pinch and close like in the Photos app
 - Opens PDF, Word, PowerPoint, Excel, CSV, text, code, notebooks and ZIP files, with the first page as a preview
+- Share any file, or copy its Google Drive link
 - Replies, reactions, polls, calls and starred messages
 - Opens full-screen from the Home Screen, and chats work without internet
 - Three moving themes: Blue sky, Clear water and Iridescent, light and dark
@@ -55,36 +62,35 @@ The pictures show made-up chats.
 
 Connect the iPhone and your disk, press **Back up now**, and enter your passcode on the phone. It can also start by itself when both are connected.
 
-## Set it up
+## Install
 
-**You need**
+**You need** a Mac with Apple silicon and macOS 14 or later, your iPhone and its cable, an external disk with room for your whole iPhone twice, and a Google account with enough Drive space for your WhatsApp media.
 
-- A Mac with macOS 14 or later, and an iPhone with a cable
-- An external disk with room for your whole iPhone, twice
-- A Google account with enough Drive space for your WhatsApp media
-- [Homebrew](https://brew.sh), and Apple's command line tools (`xcode-select --install`)
+1. **[Download My Attic](https://github.com/navyansh1/ios-whatsapp-drive-backup/releases/latest/download/My-Attic-arm64.dmg)**, open the file and drag the app to Applications.
+2. **Open it.** The app is not registered with Apple yet, so macOS stops it the first time. Go to System Settings, Privacy & Security, and choose **Open Anyway**.
+3. **Install two free tools** the setup needs. Get [Homebrew](https://brew.sh), then paste this into Terminal:
 
-**1. Install the free tools**
+   ```bash
+   brew install --cask gcloud-cli && brew install firebase-cli
+   ```
+4. **Press Set up My Attic.** It asks a few questions, then makes a free Firebase project of your own for signing in, an encrypted archive on your disk, a folder in your Google Drive, and the phone app at your own web address. You can stop and start it again at any time.
+5. **Press Back up now**, and enter your passcode on the iPhone.
+6. **On your iPhone**, open your web address in Safari, tap Share, then Add to Home Screen.
 
-```bash
-brew install uv ffmpeg node && brew install --cask gcloud-cli && npm install -g firebase-tools
-```
+> This is an early version, and a complete setup on a brand-new Google account has not been tested yet. If a step fails, please [open an issue](https://github.com/navyansh1/ios-whatsapp-drive-backup/issues).
 
-**2. Get My Attic**
-
-```bash
-git clone https://github.com/navyansh1/ios-whatsapp-drive-backup.git my-attic && cd my-attic
-```
-
-**3. Run the guided setup**
+<details><summary><b>Build it from source instead</b> (also for Macs with an Intel chip)</summary>
 
 ```bash
-./setup.sh
+brew install uv node && brew install --cask gcloud-cli && npm install -g firebase-tools
 ```
 
-It installs the Mac app, then goes through six steps: tools, your Google sign-in, a free Firebase project of your own, the encrypted archive on your disk, Google Drive, and the phone app at your own web address. Finished steps are skipped, so you can stop and run it again. To see what it would do without creating anything online, use `./setup.sh --dry-run`.
+```bash
+git clone https://github.com/navyansh1/ios-whatsapp-drive-backup.git my-attic && cd my-attic && ./setup.sh
+```
 
-> The guided setup is new, and a complete run on a brand-new Google account has not been tested yet. If a step fails, please [open an issue](https://github.com/navyansh1/ios-whatsapp-drive-backup/issues).
+`./setup.sh --dry-run` shows what the setup would do online without doing it. `tools/package.sh` makes the downloadable app.
+</details>
 
 ## How it works
 
@@ -109,7 +115,7 @@ iPhone ──cable──▶ encrypted archive on your disk ──▶ your Google
 | `mac/wa_export.py` | Builds the database, search index and thumbnails for the phone |
 | `mac/wa_upload.py` | Resumable, checked upload to Google Drive |
 | `mac/setup.py` | The guided setup |
-| `mac/app/` | The Mac app (SwiftUI) |
+| `mac/app/` | The Mac app (SwiftUI, Metal) |
 | `app/` | The phone app (Preact, SQLite in the browser, [PhotoSwipe](https://photoswipe.com), [Media Chrome](https://www.media-chrome.org), [PDF.js](https://mozilla.github.io/pdf.js/), [SheetJS](https://sheetjs.com)) |
 
 ### Why it is fast on an ordinary hard disk
@@ -128,6 +134,18 @@ Same iPhone 15 (USB 2), same cable, same external hard disk, one run each. My At
 One full archive was compared with what a separate open-source WhatsApp exporter read from the same backup. Both found the same chats and the same message IDs.
 
 ## Questions
+
+**Can I back up WhatsApp from iPhone to Google Drive?**
+Not with WhatsApp itself, which only offers iCloud on an iPhone. My Attic does it with a Mac and a cable.
+
+**In what format is the backup saved?**
+Photos, videos, voice notes and documents are ordinary files you can open in Google Drive. Messages are one compressed SQLite database that the app reads.
+
+**Can I restore it into WhatsApp, or move to Android?**
+No. It is an archive for reading, searching and keeping. To move to a new phone, use WhatsApp's own transfer.
+
+**Is it an alternative to iMazing?**
+For keeping and reading WhatsApp chats, yes. iMazing is a paid app that does much more with an iPhone.
 
 **Does it work with the iCloud backup?**
 It does not use iCloud at all. It reads the local backup your iPhone makes over the cable.

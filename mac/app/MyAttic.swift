@@ -1,6 +1,7 @@
 // My Attic for Mac: a small window around the backup tool. Connect the iPhone, press one button.
 import SwiftUI
 import AppKit
+import MetalKit
 
 struct Event: Decodable {
     struct Report: Decodable { let messages: Int, chats: Int, files: Int, size: Int64, never_on_phone: Int }
@@ -30,10 +31,13 @@ final class Backup: ObservableObject {
     private var process: Process?
     private var activity: NSObjectProtocol?
 
-    private var engine: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/WA Backup/engine")
-    }
-    private var support: URL { engine.deletingLastPathComponent() }
+    /// The downloaded app carries its own engine. One built by install.sh uses the engine installed beside the settings.
+    private static let inside = Bundle.main.resourceURL.map { $0.appending(path: "engine") }.flatMap { FileManager.default.fileExists(atPath: $0.appending(path: "python/bin/python3").path) ? $0 : nil }
+    private let support = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/WA Backup")
+    private var engine: URL { Self.inside ?? support.appending(path: "engine") }
+    private var python: URL { engine.appending(path: Self.inside == nil ? ".venv/bin/python" : "python/bin/python3") }
+    @Published var looked = false                 // false until the iPhone and the disk were looked for once
+    @Published var needsSetup = false
     @Published var automatic = false
     @Published var phoneHere = false
     @Published var diskHere = false
@@ -46,16 +50,43 @@ final class Backup: ObservableObject {
             let script = engine.appending(path: "auto_start.sh").path
             let seen = await Task.detached { Self.shell(script, "look") }.value.split(separator: " ")
             if seen.count == 3 {
-                phoneHere = seen[0] == "1"; diskHere = seen[1] == "1"
+                phoneHere = seen[0] == "1"; diskHere = seen[1] == "1"; looked = true
+                if needsSetup { readDisk() }
                 lastBackup = Double(seen[2]).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
             }
             startIfAsked()
             try? await Task.sleep(for: .seconds(3))
         }
     }
+    #if SNAPSHOT
+    /// Only in test builds: the app photographs its own window, which needs no screen recording permission.
+    private func snapshot(to file: String) {
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard let view = NSApp.windows.first(where: { $0.frame.width == 460 })?.contentView, let sheet = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { print("no window"); exit(1) }
+            view.cacheDisplay(in: view.bounds, to: sheet)
+            if let chip = Flow.chip {
+                let painter = Flow.Painter(), screen = MTKView(frame: .zero, device: chip)
+                screen.colorPixelFormat = .bgra8Unorm
+                painter.prepare(screen)
+                for name in ["sky", "water", "cloud"] { for dark in [true, false] {
+                    let one = Flow.Painter(); one.prepare(screen)
+                    one.show("look-\(name)-\(dark ? "dark" : "light")", Look.named(name, dark: dark).paperParts)
+                    for time in [10, 14] { if let image = one.still(chip, at: Float(time), width: 460, height: 531) { try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(filePath: "\(file)-flow-\(name)-\(dark ? "dark" : "light")-\(time).png")) } }
+                } }
+            }
+            try? sheet.representation(using: .png, properties: [:])?.write(to: URL(filePath: "\(file).png"))
+            exit(0)
+        }
+    }
+    #endif
     /// Made-up states for screenshots: open with --demo ready, running or done. Starts nothing.
     private func demo(_ state: String) {
-        phoneHere = true; diskHere = true; diskPath = "/Volumes/Backup Disk/Archive"; lastBackup = .now.addingTimeInterval(-26 * 3600)
+        #if SNAPSHOT
+        if let file = ProcessInfo.processInfo.environment["SNAPSHOT"] { snapshot(to: file) }
+        #endif
+        phoneHere = true; diskHere = true; looked = true; diskPath = "/Volumes/Backup Disk/Archive"; lastBackup = .now.addingTimeInterval(-26 * 3600)
+        if state == "setup" { needsSetup = true; phoneHere = false; diskHere = false; diskPath = ""; lastBackup = nil }
         if state == "running" { phase = .running; step = "phone"; text = "Copying from the iPhone"; percent = 64 }
         if state == "done" {
             phase = .done; lastBackup = .now
@@ -82,6 +113,7 @@ final class Backup: ObservableObject {
         let saved = (try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]
         diskPath = saved?["disk_image"] as? String ?? ""
         appAddress = (saved?["app_url"] as? String).flatMap(URL.init(string:))
+        needsSetup = ["firebase_project", "disk_image", "drive_account"].contains { (saved?[$0] as? String ?? "").isEmpty }
     }
     /// For example "Backup Disk" for an external disk, or the folder's name on this Mac.
     var diskName: String {
@@ -95,6 +127,16 @@ final class Backup: ObservableObject {
         panel.directoryURL = URL(filePath: "/Volumes")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         chosen = url; start(["disk", url.path])
+    }
+    /// The first setup asks a few questions in a Terminal window.
+    func openSetup() {
+        let note = support.appending(path: "Set up My Attic.command")
+        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let quoted = [python.path, engine.appending(path: "setup.py").path].map { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }.joined(separator: " ")
+        let text = "#!/bin/zsh\nclear\nexport PATH=/opt/homebrew/bin:/usr/local/bin:$PATH PYTHONDONTWRITEBYTECODE=1\nexec \(quoted)\n"
+        guard (try? Data(text.utf8).write(to: note)) != nil else { return fail("The setup could not be opened.", "") }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: note.path)
+        NSWorkspace.shared.open(note)
     }
     func createArchive(at url: URL) { newPlace = nil; start(["disk", url.path, "--create"]) }
     func readAutomatic() { automatic = helper("status") == "on" }
@@ -110,7 +152,7 @@ final class Backup: ObservableObject {
         task.waitUntilExit()
         return String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
     }
-    var installed: Bool { FileManager.default.isExecutableFile(atPath: engine.appending(path: ".venv/bin/python").path) }
+    var installed: Bool { FileManager.default.isExecutableFile(atPath: python.path) }
 
     func start(_ arguments: [String] = ["run"], input: String? = nil) {
         guard process == nil else { return }
@@ -118,12 +160,13 @@ final class Backup: ObservableObject {
         phase = .running; step = ""; percent = nil; code = ""; report = nil; needsPasscode = false
         text = input == nil ? "Starting" : "Unlock the iPhone and enter its passcode when it asks"
         let task = Process(), output = Pipe(), feed = Pipe()
-        task.executableURL = engine.appending(path: ".venv/bin/python")
+        task.executableURL = python
         task.arguments = ["-u", engine.appending(path: "wa_backup.py").path] + arguments + ["--json"]
         task.currentDirectoryURL = engine
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         environment["PYTHONUTF8"] = "1"
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"      // nothing may change inside a signed app
         task.environment = environment
         task.standardOutput = output
         task.standardError = FileHandle.nullDevice
@@ -168,6 +211,7 @@ final class Backup: ObservableObject {
 struct Look {
     let ink, muted, paper, accent, onAccent: Color
     let dark: Bool
+    let paperParts: SIMD3<Float>
 
     static let names = [("sky", "Blue sky"), ("water", "Clear water"), ("cloud", "Iridescent")]
     static func named(_ name: String, dark: Bool) -> Look {
@@ -180,7 +224,7 @@ struct Look {
         case (_, true): (0xeef6ff, 0xa3b9dd, 0x081a40, 0xa9d3ff, 0x0a2150)
         default: (0x10295c, 0x4c628d, 0xf6faff, 0x1f57cf, 0xffffff)
         }
-        return Look(ink: c(v.0), muted: c(v.1), paper: c(v.2), accent: c(v.3), onAccent: c(v.4), dark: dark)
+        return Look(ink: c(v.0), muted: c(v.1), paper: c(v.2), accent: c(v.3), onAccent: c(v.4), dark: dark, paperParts: SIMD3(Float(v.2 >> 16 & 255), Float(v.2 >> 8 & 255), Float(v.2 & 255)) / 255)
     }
     var glass: Color { .white.opacity(dark ? 0.12 : 0.66) }
     var edge: Color { .white.opacity(dark ? 0.24 : 0.85) }
@@ -228,7 +272,6 @@ struct ContentView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var password = ""
     @State private var again = ""
-    @State private var drifting = false
     @Environment(\.accessibilityReduceMotion) private var still
     private var look: Look { .named(theme, dark: scheme == .dark) }
 
@@ -266,22 +309,17 @@ struct ContentView: View {
         } message: { _ in Text("There is no archive in this place yet. The next backup will copy and upload everything again. Your current archive stays where it is.") }
         .onAppear {
             if !CommandLine.arguments.contains("--demo") { backup.readAutomatic(); backup.readDisk() }
-            if !still { withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { drifting = true } }
         }
     }
 
     private var backdrop: some View {
         ZStack(alignment: .top) {
             look.paper
-            // All three skies stay in place and only their opacity changes, so they melt into each other and never stop moving.
-            ZStack(alignment: .top) {
-                ForEach(Look.names, id: \.0) { key, _ in
-                    picture("look-\(key)-\(scheme == .dark ? "dark" : "light")", "webp").resizable().aspectRatio(contentMode: .fit).frame(width: 460)
-                        .opacity(theme == key ? 1 : 0)
-                }
+            if Flow.chip != nil {
+                Flow(name: "look-\(theme)-\(scheme == .dark ? "dark" : "light")", paper: look.paperParts, still: still).frame(width: 460, height: 531)
+            } else {
+                picture("look-\(theme)-\(scheme == .dark ? "dark" : "light")", "webp").resizable().aspectRatio(contentMode: .fit).frame(width: 460)
             }
-            .animation(.easeInOut(duration: 0.8), value: theme)
-            .scaleEffect(drifting ? 1.36 : 1.2, anchor: .top).rotationEffect(.degrees(drifting ? 2 : -1.5), anchor: .top).offset(x: drifting ? 38 : -38, y: drifting ? -16 : -4)
             picture("grain", "png").resizable(resizingMode: .tile).opacity(0.7)
         }
     }
@@ -324,7 +362,7 @@ struct ContentView: View {
         }
     }
     private var detail: String {
-        backup.phase == .ready ? "Connect your iPhone and your disk.\nOnly what’s new is copied."
+        backup.phase == .ready ? (backup.needsSetup ? "Set it up once, in a few steps.\nThen a backup is one click." : "Connect your iPhone and your disk.\nOnly what’s new is copied.")
             : backup.phase == .done ? "You can unplug the iPhone and eject the disk." : backup.text
     }
 
@@ -338,7 +376,7 @@ struct ContentView: View {
                         .foregroundStyle(index <= current ? look.accent : look.muted.opacity(0.6))
                     VStack(alignment: .leading, spacing: 8) {
                         Text(item.1).font(.system(size: 15, weight: index == current ? .semibold : .regular)).foregroundStyle(index <= current ? look.ink : look.muted)
-                        if index == current, let percent = backup.percent { bar(percent) }
+                        if index == current { if let percent = backup.percent { bar(percent) } else { ProgressView().progressViewStyle(.linear).tint(look.accent) } }
                     }
                 }
             }
@@ -382,7 +420,7 @@ struct ContentView: View {
         } else if backup.code == "password" {
             Button("Enter backup password") { backup.askPassword = true }.buttonStyle(Pill(look: look))
         } else {
-            Button(backup.phase == .problem ? "Try again" : backup.phase == .done ? "Back up again" : "Back up now") { backup.start() }
+            Button(backup.needsSetup ? "Set up My Attic" : backup.phase == .problem ? "Try again" : backup.phase == .done ? "Back up again" : "Back up now") { backup.needsSetup ? backup.openSetup() : backup.start() }
                 .buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction)
         }
     }

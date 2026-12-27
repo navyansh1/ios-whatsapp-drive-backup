@@ -10,6 +10,8 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 h1, h2, .brand { font-family: "My Attic Display", system-ui, sans-serif; font-weight: 700; }
 .sky { position: absolute; z-index: -1; inset: 0 0 auto; height: max(980px, 118vh); overflow: hidden; }
 .sky::before { content: ""; position: absolute; inset: -6%; background: var(--look) center top / cover no-repeat; will-change: transform; }
+.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s; }
+.sky canvas.on { opacity: 1; }
 .sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, var(--paper) 96%); }
 header { display: flex; align-items: center; justify-content: space-between; max-width: 1180px; margin: auto; padding: 22px 24px; }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 24px; }
@@ -68,6 +70,9 @@ main { overflow-x: clip; }
 .block { max-width: 760px; margin: auto; padding: 56px 24px 20px; }
 .block h2 { font-size: clamp(36px, 5.4vw, 56px); line-height: 1.05; margin-bottom: 18px; }
 .block > p { font-size: 19px; }
+
+.demo { max-width: 980px; margin: 0 auto; padding: 70px 24px 0; }
+.demo video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 28px; background: #dbe9fb; box-shadow: 0 40px 70px -40px var(--deep); }
 .ticks { list-style: none; padding: 0; margin: 24px 0 30px; display: grid; gap: 12px; }
 .ticks li { position: relative; padding-left: 34px; }
 .ticks li::before { content: ""; position: absolute; left: 4px; top: .42em; width: 14px; height: 7px; border: solid var(--accent); border-width: 0 0 3px 3px; transform: rotate(-45deg); }
@@ -101,8 +106,6 @@ main { overflow-x: clip; }
   .reach { margin-left: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sky::before { animation: drift 6s ease-in-out infinite; }
-  @keyframes drift { 0%, 100% { transform: translate3d(-5%, -3%, 0) scale(1.16); } 30% { transform: translate3d(5%, 0, 0) scale(1.26); } 62% { transform: translate3d(3%, -4%, 0) scale(1.18); } }
   .mid { animation: float 7s ease-in-out infinite alternate; }
   .hero > *, .phones { animation: rise .7s cubic-bezier(.2, .7, .2, 1) backwards; }
   .hero p { animation-delay: .08s; } .actions { animation-delay: .16s; } .phones { animation-delay: .2s; }

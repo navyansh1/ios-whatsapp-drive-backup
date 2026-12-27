@@ -1,6 +1,7 @@
 // Draws the moving backgrounds away from the rest of the app, so opening a chat or searching never makes them stutter.
 import { createFlow, type Flow } from './flow-core';
 
+const SPEED = 2.2;               // how fast the sky and water move on the phone
 const flows = new Map<number, { flow: Flow; on: boolean }>();
 const pictures = new Map<string, Promise<ImageBitmap>>();
 let look: { url: string; paper: number[] } | null = null, asleep = false, still = false, timer = 0;
@@ -36,7 +37,7 @@ const wake = () => { if (!timer) timer = next(tick); };
 
 self.onmessage = ({ data }) => {
   if (data.canvas) {
-    const flow = createFlow(data.canvas);
+    const flow = createFlow(data.canvas, SPEED);
     if (!flow) return self.postMessage({ id: data.id, failed: true });
     flow.size(data.width, data.height);
     flows.set(data.id, { flow, on: data.on });

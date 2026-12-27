@@ -12,6 +12,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -22,8 +23,13 @@ HERE = Path(__file__).resolve().parent
 DRY = "--dry-run" in sys.argv
 SERVICES = ["drive", "firestore", "identitytoolkit", "firebaserules", "firebasehosting"]
 REGIONS = {"1": ("Americas", "nam5"), "2": ("Europe", "eur3"), "3": ("Asia", "asia-south1")}
+SHARE = HERE / "share"                 # the downloaded app brings the phone app ready-made, so fewer tools are needed
 TOOLS = {"gcloud": "brew install --cask gcloud-cli", "firebase": "npm install -g firebase-tools",
-         "node": "brew install node", "npm": "brew install node", "ffmpeg": "brew install ffmpeg"}
+         "node": "brew install node", "npm": "brew install node"} if not SHARE.is_dir() else {
+    "gcloud": "brew install --cask gcloud-cli", "firebase": "brew install firebase-cli"}
+
+
+PLACE: list[Path] = []
 
 
 class Stop(Exception):
@@ -61,7 +67,12 @@ def look(*command: str) -> str:
 
 
 def project_folder() -> Path:
-    """Where the source is: next to this file, or remembered by install.sh."""
+    """Where the source is: next to this file, or remembered by install.sh. From the app, a copy that may be written to."""
+    if SHARE.is_dir():
+        if not PLACE:
+            PLACE.append(Path(tempfile.mkdtemp(prefix="my-attic-setup-")) / "share")
+            shutil.copytree(SHARE, PLACE[0])
+        return PLACE[0]
     for folder in (HERE.parent, Path(settings.load().get("source", ""))):
         if (folder / "firestore.rules").is_file():
             return folder
@@ -70,8 +81,14 @@ def project_folder() -> Path:
 
 def tools() -> None:
     missing = {fix for tool, fix in TOOLS.items() if not shutil.which(tool)}
+    if missing and shutil.which("brew") and not DRY and ask(
+            f"{len(missing)} free tools are missing. Install them now with Homebrew? yes or no", "yes").lower().startswith("y"):
+        for fix in sorted(missing):
+            run(*fix.split(), quiet=False)
+        missing = {fix for tool, fix in TOOLS.items() if not shutil.which(tool)}
     if missing:
-        raise Stop("A few free tools are missing. Install them, then run this again:\n\n   " + "\n   ".join(sorted(missing)))
+        raise Stop("A few free tools are missing. Install them, then run this again:\n\n   " + "\n   ".join(sorted(missing))
+                   + ("" if shutil.which("brew") else "\n\n   They need Homebrew first: https://brew.sh"))
     print("   All there.")
 
 
@@ -161,8 +178,9 @@ def phone_app(project: str) -> str:
         print("   Already online. It will be brought up to date.")
         if settings.load().get("vercel_project"):          # published somewhere else, see site/publish.sh
             return settings.load()["app_url"]
-    run("npm", "ci", "--no-fund", "--no-audit", cwd=folder / "app")
-    run("npm", "run", "build", cwd=folder / "app")
+    if not SHARE.is_dir():
+        run("npm", "ci", "--no-fund", "--no-audit", cwd=folder / "app")
+        run("npm", "run", "build", cwd=folder / "app")
     out = folder / "app" / "online"
     if not DRY:
         shutil.rmtree(out, ignore_errors=True)

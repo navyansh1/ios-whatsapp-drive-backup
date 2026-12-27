@@ -3,6 +3,8 @@
 #   auto_start.sh on | off | status     switch it on or off
 #   auto_start.sh check                 run by macOS every 30 seconds and whenever a disk appears
 set -u
+SELF="${0:A}"
+APP="${SELF%%/Contents/*}"; [[ "$APP" == *.app ]] || APP="$HOME/Applications/My Attic.app"     # the app this script came with
 SUPPORT="${WA_SUPPORT:-$HOME/Library/Application Support/WA Backup}"
 AGENT="$HOME/Library/LaunchAgents/app.wabackup.autostart.plist"
 LABEL="app.wabackup.autostart"
@@ -16,7 +18,7 @@ disk_connected() {
   local image; image=$(/usr/bin/plutil -extract disk_image raw "$SUPPORT/settings.json" 2>/dev/null) || return 1
   [[ -n "$image" && -e "$image" ]]
 }
-launch() { if [[ -n "${WA_TEST_PHONE:-}" ]]; then echo started; else /usr/bin/open -a "$HOME/Applications/My Attic.app"; fi; }
+launch() { if [[ -n "${WA_TEST_PHONE:-}" ]]; then echo started; else /usr/bin/open "$APP"; fi; }
 
 case "${1:-}" in
   check)
@@ -34,7 +36,7 @@ case "${1:-}" in
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>$LABEL</string>
-  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>$SUPPORT/engine/auto_start.sh</string><string>check</string></array>
+  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>$SELF</string><string>check</string></array>
   <key>StartInterval</key><integer>30</integer>
   <key>StartOnMount</key><true/>
   <key>ProcessType</key><string>Background</string>

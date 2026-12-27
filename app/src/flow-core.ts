@@ -20,7 +20,7 @@ void main() {
 
 export interface Flow { size(width: number, height: number): void; picture(image: TexImageSource, paper: number[], at: number): void; draw(at: number): void }
 
-export function createFlow(canvas: HTMLCanvasElement | OffscreenCanvas): Flow | null {
+export function createFlow(canvas: HTMLCanvasElement | OffscreenCanvas, speed = 1): Flow | null {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }) as WebGLRenderingContext | null;
   if (!gl) return null;
   const program = gl.createProgram()!;
@@ -63,7 +63,7 @@ export function createFlow(canvas: HTMLCanvasElement | OffscreenCanvas): Flow | 
       let part = coming ? Math.min(1, (time - coming.from) / 0.9) : 0;
       if (coming && part === 1) { shown = coming; fill(0, coming.image); coming = null; part = 0; }
       const smooth = part * part * (3 - 2 * part), to = coming?.paper ?? shown.paper;
-      gl.uniform1f(at.t, time);
+      gl.uniform1f(at.t, time * speed);
       gl.uniform1f(at.mixing, smooth);
       gl.uniform3fv(at.paper, shown.paper.map((v, i) => v + (to[i] - v) * smooth));
       gl.drawArrays(gl.TRIANGLES, 0, 3);

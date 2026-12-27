@@ -374,6 +374,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 @keyframes sheet { from { transform: translateY(100%); } }
 .sharesheet b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .sharesheet .primary { width: 100%; text-decoration: none; } .sharesheet .progress { width: 100%; } .sharesheet small { font-variant-numeric: tabular-nums; }
+.sharesheet .card { width: 100%; margin: 4px 0 0; } .sharesheet .option { color: var(--ink); text-decoration: none; text-align: left; } .sharesheet .option + .option { border-top: 1px solid var(--line); } .sharesheet .option > .ring { color: var(--accent); }
 .quiet { min-height: 44px; padding: 0 22px; font-weight: 600; color: var(--muted); }
 
 /* choosing the look */

@@ -72,11 +72,12 @@ FAQ = [
 HOME_QUESTIONS = [0, 1, 6, 10, 14, 15]           # the ones shown on the front page
 ALL = [pair for _, group in FAQ for pair in group]
 
+DOWNLOAD = f"{REPO}/releases/latest/download/My-Attic-arm64.dmg"
 STEPS = [
     ("Check what you need", "A Mac with macOS 14 or later, your iPhone with its cable, an external disk with room for your whole iPhone twice, and a Google account with enough free space."),
-    ("Install the free tools", "Install Homebrew from brew.sh and Apple’s command line tools. Then paste this into Terminal:", "brew install uv ffmpeg node && brew install --cask gcloud-cli && npm install -g firebase-tools"),
-    ("Get My Attic", "Download it from GitHub:", f"git clone {REPO}.git my-attic && cd my-attic"),
-    ("Run the guided setup", "It installs the Mac app, creates an encrypted archive on your disk, connects your Google Drive and puts the reading app at your own web address. You can stop at any time and run it again:", "./setup.sh"),
+    ("Download My Attic", f'<a href="{DOWNLOAD}">Download the app</a> for Macs with Apple silicon, open the file and drag My Attic to Applications. It is not registered with Apple yet, so macOS stops it the first time: open System Settings, Privacy and Security, and choose Open Anyway.'),
+    ("Install two free tools", "The setup uses Google’s own tools. Install Homebrew from brew.sh, then paste this into Terminal:", "brew install --cask gcloud-cli && brew install firebase-cli"),
+    ("Press Set up My Attic", "It asks a few questions, creates an encrypted archive on your disk, connects your Google Drive and puts the reading app at your own free web address. You can stop at any time and start it again."),
     ("Back up WhatsApp", "Open My Attic, connect your iPhone and your disk, and press Back up now. Enter your passcode on the iPhone when it asks. Your chats can be read after a few minutes, while photos and videos are still uploading."),
     ("Read it on your iPhone", "Open your web address in Safari, tap Share, then Add to Home Screen. Sign in with the Google account that holds your files."),
     ("Free up space, if you want to", "When My Attic says every file was checked, clear large media in WhatsApp under Settings, Storage and data, Manage storage. Delete media only, not whole chats."),
@@ -88,7 +89,8 @@ APP = {"@type": "SoftwareApplication", "@id": f"{SITE}/#app", "name": "My Attic"
        "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, iOS",
        "description": "Free, open-source app that backs up WhatsApp from an iPhone to your own Google Drive, and a fast app to read and search the archive offline.",
        "featureList": ["Back up WhatsApp from iPhone to Google Drive", "Works without iCloud", "Copies only what is new", "Search all chats offline", "Opens photos, videos, voice notes, PDF, Word, PowerPoint and Excel files"],
-       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": f"{REPO}/blob/main/LICENSE", "author": {"@id": PERSON["@id"]}, "creator": {"@id": PERSON["@id"]}}
+       "downloadUrl": f"{REPO}/releases/latest/download/My-Attic-arm64.dmg", "softwareVersion": (HERE.parent / "VERSION").read_text().strip(), "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": f"{REPO}/blob/main/LICENSE", "author": {"@id": PERSON["@id"]}, "creator": {"@id": PERSON["@id"]}}
+VIDEO = {"@type": "VideoObject", "name": "WhatsApp backup with Google Drive on iPhones, in 29 seconds", "description": "My Attic backs up WhatsApp from an iPhone to Google Drive, and shows the chats, photos and documents in a fast app.", "thumbnailUrl": f"{SITE}/demo.webp", "contentUrl": f"{SITE}/demo.mp4", "uploadDate": "2026-12-27", "duration": "PT29S"}
 WEBSITE = {"@type": "WebSite", "@id": f"{SITE}/#website", "name": "My Attic", "url": f"{SITE}/", "inLanguage": "en", "publisher": {"@id": PERSON["@id"]}}
 
 plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text))  # noqa: E731
@@ -133,7 +135,7 @@ def page(path: str, title: str, about: str, body: str, structured: str = "", ind
     assert len(title) <= 62 and (not index or 70 <= len(about) <= 160), (path, len(title), len(about))
     place = OUT / (path.strip("/") + "/index.html" if path.endswith("/") else path.strip("/"))
     place.parent.mkdir(parents=True, exist_ok=True)
-    place.write_text(f'<!doctype html>\n<html lang="en" data-theme="sky">\n<head>\n{head(title, about, path, structured, index)}\n</head>\n<body>\n<div class="sky" aria-hidden="true"></div>\n{HEADER}\n{body}\n{FOOTER}\n</body>\n</html>\n')
+    place.write_text(f'<!doctype html>\n<html lang="en" data-theme="sky">\n<head>\n{head(title, about, path, structured, index)}\n</head>\n<body>\n<div class="sky" aria-hidden="true"></div>\n{HEADER}\n{body}\n{FOOTER}\n<script type="module" src="/flow.js"></script>\n</body>\n</html>\n')
 
 
 def main() -> None:
@@ -144,7 +146,7 @@ def main() -> None:
     assert len(title) <= 62 and len(about) <= 160, (len(title), len(about))
     front = (HERE / "index.html").read_text()
     chosen = [ALL[i] for i in HOME_QUESTIONS]
-    for mark, text in {"HEAD": head(title, about, "/", data(WEBSITE, APP, PERSON, questions(chosen))), "HEADER": HEADER, "FAQ": details(chosen), "FOOTER": FOOTER, "GUIDE": GUIDE}.items():
+    for mark, text in {"HEAD": head(title, about, "/", data(WEBSITE, APP, PERSON, VIDEO, questions(chosen))), "HEADER": HEADER, "FAQ": details(chosen), "FOOTER": FOOTER, "GUIDE": GUIDE}.items():
         assert f"<!--{mark}-->" in front, mark
         front = front.replace(f"<!--{mark}-->", text)
     (OUT / "index.html").write_text(front)
@@ -173,7 +175,7 @@ def main() -> None:
 <tr><th scope="row">Needs a computer</th><td>Yes, a Mac</td><td>No</td></tr></tbody></table></div>
 <h2>Common questions</h2>{details([ALL[2], ALL[6], ALL[8], ALL[12]])}<p class="more"><a href="/faq/">All questions</a></p></main>''',
          data({"@type": "TechArticle", "headline": "How to back up WhatsApp from iPhone to Google Drive", "datePublished": "2026-12-27", "dateModified": TODAY, "image": f"{SITE}/og.jpg", "mainEntityOfPage": SITE + GUIDE, "author": {"@id": PERSON["@id"]}, "publisher": {"@id": PERSON["@id"]}, "about": {"@id": f"{SITE}/#app"}},
-              {"@type": "HowTo", "name": "How to back up WhatsApp from iPhone to Google Drive", "step": [{"@type": "HowToStep", "position": n, "name": s[0], "text": " ".join(s[1:]), "url": f"{SITE}{GUIDE}#step-{n}"} for n, s in enumerate(STEPS, 1)]},
+              {"@type": "HowTo", "name": "How to back up WhatsApp from iPhone to Google Drive", "step": [{"@type": "HowToStep", "position": n, "name": s[0], "text": plain(" ".join(s[1:])), "url": f"{SITE}{GUIDE}#step-{n}"} for n, s in enumerate(STEPS, 1)]},
               APP, PERSON, trail("Backup guide", GUIDE)))
 
     page("/privacy/", "Privacy: Where Your WhatsApp Backup Lives | My Attic", "How My Attic handles your WhatsApp chats: they stay on your own devices and in your own Google Drive. No ads, no tracking, no server in between.",
