@@ -16,3 +16,10 @@ for page in / /app/ /app/sw.js /__/firebase/init.json /__/auth/handler; do
   [[ $CODE == 200 ]] || { echo "PROBLEM: $SITE$page answers $CODE"; exit 1; }
 done
 echo "Online and checked: $SITE"
+
+# Tell the search engines that listen (Bing, Yandex, Seznam, Naver and others) which pages changed. Google reads the sitemap by itself.
+KEY=$(<indexnow.txt)
+URLS=$(sed -n 's:.*<loc>\(.*\)</loc>.*:"\1":p' dist/sitemap.xml | paste -sd, -)
+CODE=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' \
+  -d "{\"host\":\"${SITE#https://}\",\"key\":\"$KEY\",\"keyLocation\":\"$SITE/$KEY.txt\",\"urlList\":[$URLS]}")
+echo "Search engines told: $CODE (200 or 202 means accepted)"

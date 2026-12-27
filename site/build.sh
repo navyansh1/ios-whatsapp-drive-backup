@@ -5,7 +5,8 @@ cd "${0:A:h}"
 npm --prefix ../app run build
 rm -rf dist
 mkdir dist
-cp -R index.html privacy site.css site.js og.jpg robots.txt sitemap.xml looks shots dist/
+cp -R site.css site.js og.jpg looks shots dist/
+python3 pages.py dist
 cp -R ../app/dist dist/app
 rm -rf dist/app/sample               # made-up chats, only for development
 
