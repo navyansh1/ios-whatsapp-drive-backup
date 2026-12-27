@@ -4,7 +4,7 @@ import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { itemById, matchPositions, messagesBetween, posAtDate, type Chat, type Item } from './db';
 import { source } from './store';
-import { Avatar, back, Button, bytes, clock, dayKey, dayTitle, describe, DocIcon, fileName, go, Icon, iconFor, open, PlayIcon, release, rich, time, useThumb } from './ui';
+import { Avatar, back, Button, bytes, clock, dayKey, dayTitle, describe, DocIcon, fileName, go, Icon, iconFor, open, PlayIcon, release, Skeleton, Spinner, rich, time, useThumb } from './ui';
 
 const PAGE = 50;
 const FIRST = 22;                 // enough to fill the screen while it slides in; the rest follows
@@ -12,10 +12,12 @@ const FIRST = 22;                 // enough to fill the screen while it slides i
 // --- voice messages: one shared player, so starting one stops the other ---------------------------
 const player = new Audio();
 player.preload = 'none';
-const playing = signal<{ id: number; at: number; length: number; paused: boolean; failed?: boolean } | null>(null);
+const playing = signal<{ id: number; at: number; length: number; paused: boolean; failed?: boolean; waiting?: boolean } | null>(null);
 const speed = signal(1);
 const sync = () => { if (playing.value && player.hasAttribute('src')) playing.value = { ...playing.value, at: player.currentTime, paused: player.paused, length: Number.isFinite(player.duration) ? player.duration : playing.value.length }; };
 for (const name of ['timeupdate', 'play', 'pause', 'loadedmetadata']) player.addEventListener(name, sync);
+for (const [name, waiting] of [['loadstart', true], ['waiting', true], ['stalled', true], ['playing', false], ['canplay', false], ['pause', false]] as const)
+  player.addEventListener(name, () => { if (playing.value && player.hasAttribute('src')) playing.value = { ...playing.value, waiting }; });
 player.addEventListener('ended', () => { playing.value = null; release(player); });
 // A paused recording would stay on the lock screen, so it is let go when the app is left, and picked up again from there.
 let resume = 0;
@@ -43,7 +45,7 @@ export function Voice({ item }: { item: Item }) {
   if (!url) return <Missing item={item} />;
   return (
     <div class="voice">
-      <button class="play" onClick={toggle} aria-label={now && !now.paused ? 'Pause' : 'Play'}><PlayIcon paused={!now || now.paused} /></button>
+      <button class="play" onClick={toggle} aria-label={now && !now.paused ? 'Pause' : 'Play'}>{now?.waiting && !now.failed ? <Spinner size={20} label="Loading recording" /> : <PlayIcon paused={!now || now.paused} />}</button>
       <div class="track">
         <input type="range" min={0} max={length || 1} step={0.1} value={now?.at ?? 0} aria-label="Position"
           disabled={!now} onInput={e => { player.currentTime = Number(e.currentTarget.value); }} />
@@ -67,7 +69,7 @@ function Picture({ item, base }: { item: Item; base: string }) {
   if (!item.media) return <Missing item={item} />;
   const ratio = item.w && item.h ? Math.min(1.9, Math.max(0.62, item.w / item.h)) : 1;
   return (
-    <button class={`picture ${item.kind}`} style={{ aspectRatio: String(ratio), width: ratio < 1 ? 220 : 270 }}
+    <button class={`picture ${item.kind} ${!url && item.pack != null ? 'shimmer' : ''}`} style={{ aspectRatio: String(ratio), width: ratio < 1 ? 220 : 270 }}
       data-item={item.id} onClick={() => open(base, item)} aria-label={describe(item.kind, '')}>
       {url && <img src={url} alt="" decoding="async" />}
       {item.kind !== 'image' && item.kind !== 'sticker' && <span class="playbadge"><PlayIcon size={26} /></span>}
@@ -151,6 +153,8 @@ const Bubble = memo(({ item, group, first, base, query, flash }: { item: Item; g
 export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Chat; at: number | null; jumpId: number; initialQuery: string; find: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<Item[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [seeking, setSeeking] = useState(false);
   const [flash, setFlash] = useState<number | null>(null);
   const [searching, setSearching] = useState(!!initialQuery || find);
   const [query, setQuery] = useState(initialQuery);
@@ -165,11 +169,12 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
     const token = ++range.current.token;
     const from = Math.max(0, pos == null ? chat.total - FIRST : pos - PAGE);
     const to = pos == null ? chat.total : Math.min(chat.total, pos + PAGE);
-    const loaded = await messagesBetween(chat.id, from, to);
+    const found = await messagesBetween(chat.id, from, to);
     if (token !== range.current.token) return;
     range.current = { from, to, busy: false, token };
     target.current = pos;
-    setItems(loaded);
+    setItems(found);
+    setLoaded(true);
     if (pos == null) { scroller.current?.scrollTo(0, 0); setTimeout(() => { if (token === range.current.token) void more(true); }, 380); }
     else { setFlash(pos); setTimeout(() => setFlash(null), 1800); }
   }
@@ -212,11 +217,13 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
   };
 
   useEffect(() => {
-    if (!searching || query.trim().length < 2) { setMatches([]); return; }
+    if (!searching || query.trim().length < 2) { setMatches([]); setSeeking(false); return; }
     let live = true;
+    setSeeking(true);
     const timer = setTimeout(async () => {
       const found = (await matchPositions(query, chat.id)).map(m => m.pos);
       if (!live) return;
+      setSeeking(false);
       setMatches(found);
       const start = at != null ? Math.max(0, found.indexOf(at)) : 0;
       setCurrent(start);
@@ -258,7 +265,8 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
         )}
         <Button icon={searching ? 'close' : 'search'} label={searching ? 'Close search' : 'Search'} onClick={() => { setSearching(!searching); setQuery(''); }} />
       </header>
-      <div class="messages" ref={scroller} onScroll={onScroll}>{rows}</div>
+      <div class="messages" ref={scroller} onScroll={onScroll}>{loaded ? rows : <Skeleton kind="bubbles" />}
+        {loaded && range.current.from > 0 && <div class="older"><Spinner size={22} label="Loading older messages" /></div>}</div>
       {searching ? (
         <footer class="findbar">
           <label class="datejump" title="Jump to date"><Icon name="calendar" />
@@ -266,7 +274,7 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
               const day = new Date(`${e.currentTarget.value}T00:00`).getTime() / 1000;
               if (Number.isFinite(day)) void show(await posAtDate(chat.id, day));
             }} /></label>
-          <span>{matches.length ? `${current + 1} of ${matches.length}` : query.trim().length > 1 ? 'No matches' : 'Search, or pick a date'}</span>
+          <span>{seeking ? <Spinner label="Searching" /> : matches.length ? `${current + 1} of ${matches.length}` : query.trim().length > 1 ? 'No matches' : 'Search, or pick a date'}</span>
           <Button icon="up" label="Older match" onClick={() => step(1)} disabled={!matches.length} />
           <Button icon="down" label="Newer match" onClick={() => step(-1)} disabled={!matches.length} />
         </footer>

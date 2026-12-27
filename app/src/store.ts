@@ -68,6 +68,7 @@ export async function update(): Promise<boolean> {
     const changed = latest.rev !== rev.value || stamp(latest) !== (index && stamp(index));
     if (changed) {
       if (phase.value !== 'ready') phase.value = 'downloading';
+      progress.value = 0.001;
       const response = await source.open(latest.database);
       let received = 0;
       const counted = response.body!.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
@@ -93,6 +94,7 @@ export async function update(): Promise<boolean> {
     fail(error);
     return false;
   } finally {
+    progress.value = 0;
     updating.value = false;
   }
 }

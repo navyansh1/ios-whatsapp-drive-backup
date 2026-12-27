@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { groupPeople, tabCounts, tabItems, tabMonths, type Chat, type Item, type Tab } from './db';
 import { Voice } from './chat';
-import { Avatar, back, Button, bytes, clock, date, dateTime, DocIcon, fileName, Glide, go, Icon, month, open, PlayIcon, tileDate, useThumb } from './ui';
+import { Avatar, back, Button, bytes, clock, date, dateTime, DocIcon, fileName, Glide, go, Icon, month, open, PlayIcon, Skeleton, Spinner, tileDate, useThumb } from './ui';
 
 const TABS: [Tab, string][] = [['media', 'Media'], ['docs', 'Docs'], ['links', 'Links'], ['audio', 'Audio']];
 const PAGE = 60, HEADER = 44, GAP = 2;
@@ -12,7 +12,7 @@ const LINK = /https?:\/\/[^\s<>"]+/;
 function Tile({ item, base }: { item: Item; base: string }) {
   const url = useThumb(item);
   return (
-    <button class="tile" data-item={item.id} onClick={() => open(base, item)} aria-label={`${item.kind}, ${dateTime(item.ts)}`}>
+    <button class={`tile ${!url && item.pack != null ? 'shimmer' : ''}`} data-item={item.id} onClick={() => open(base, item)} aria-label={`${item.kind}, ${dateTime(item.ts)}`}>
       {url ? <img src={url} alt="" decoding="async" /> : <Icon name={item.kind === 'image' ? 'image' : 'video'} />}
       {item.kind !== 'image' && <span class="tilevideo"><PlayIcon size={12} />{clock(item.duration)}</span>}
       <span class="tiledate">{item.media ? tileDate(item.ts) : 'Not backed up'}</span>
@@ -106,7 +106,7 @@ export function Gallery({ chat, tab, base }: { chat: Chat | null; tab: Tab; base
       const style = { top: section.top + HEADER + Math.floor(i / columns) * rowHeight, left: (i % columns) * (cell + GAP),
         width: tab === 'media' ? cell : '100%', height: cell };
       drawn.push(<div key={`${section.month}-${i}`} class="slot" style={style}>
-        {item && (tab === 'media' ? <Tile item={item} base={base} /> : <Line item={item} tab={tab} base={base} showChat={!chat} />)}</div>);
+        {!item ? <span class={`shimmer ${tab === 'media' ? 'tile' : 'blank'}`} /> : (tab === 'media' ? <Tile item={item} base={base} /> : <Line item={item} tab={tab} base={base} showChat={!chat} />)}</div>);
     }
   }
 
@@ -123,6 +123,7 @@ export function Gallery({ chat, tab, base }: { chat: Chat | null; tab: Tab; base
     <div class="gallerywrap">
       <div class="gallery" ref={box} onScroll={e => { const el = e.currentTarget; setView(v => ({ ...v, top: el.scrollTop })); }}>
         <div class="canvas" style={{ height: total }}>{drawn}</div>
+        {!months && <Skeleton kind={tab === 'media' ? 'tiles' : 'lines'} count={tab === 'media' ? 18 : 9} />}
         {months && !months.length && <p class="empty">Nothing here.</p>}
       </div>
       {total > view.height * 2.5 && (
@@ -151,7 +152,7 @@ export function GalleryScreen({ chat, tab }: { chat: Chat | null; tab: Tab }) {
 }
 
 export function InfoScreen({ chat }: { chat: Chat }) {
-  const [counts, setCounts] = useState<Partial<Record<Tab, number>>>({});
+  const [counts, setCounts] = useState<Partial<Record<Tab, number>> | null>(null);
   const [recent, setRecent] = useState<Item[]>([]);
   const [people, setPeople] = useState<{ name: string; n: number }[]>([]);
   const base = `/chat/${chat.id}/info`;
@@ -170,11 +171,11 @@ export function InfoScreen({ chat }: { chat: Chat }) {
           <h2>{chat.name}</h2><p>{chat.is_group ? 'Group' : chat.jid.endsWith('@s.whatsapp.net') ? `+${chat.jid.split('@')[0]}` : 'Contact'}</p>
           <p>{chat.total.toLocaleString()} messages · {date(chat.first_ts)} to {date(chat.last_ts)}</p></div>
         <div class="card">
-          <button class="option" onClick={() => go(`${base}/media`)}><Icon name="image" /><span>Photos and videos</span><small>{(counts.media ?? 0).toLocaleString()}</small><Icon name="right" size={16} /></button>
+          <button class="option" onClick={() => go(`${base}/media`)}><Icon name="image" /><span>Photos and videos</span><small>{counts ? (counts.media ?? 0).toLocaleString() : <Spinner />}</small><Icon name="right" size={16} /></button>
           {!!recent.length && <div class="strip">{recent.map(item => <div key={item.id} class="stripcell"><Tile item={item} base={`${base}/media`} /></div>)}</div>}
         </div>
         <div class="card">{([['docs', 'Documents', 'document'], ['links', 'Links', 'link'], ['audio', 'Voice messages and audio', 'audio']] as const).map(([key, label, icon]) => (
-          <button key={key} class="option" onClick={() => go(`${base}/${key}`)}><Icon name={icon} /><span>{label}</span><small>{(counts[key] ?? 0).toLocaleString()}</small><Icon name="right" size={16} /></button>))}</div>
+          <button key={key} class="option" onClick={() => go(`${base}/${key}`)}><Icon name={icon} /><span>{label}</span><small>{counts ? (counts[key] ?? 0).toLocaleString() : <Spinner />}</small><Icon name="right" size={16} /></button>))}</div>
         <div class="card"><button class="option" onClick={() => go(`/chat/${chat.id}?find=1`)}><Icon name="search" /><span>Search in this chat, or jump to a date</span><Icon name="right" size={16} /></button></div>
         {!!people.length && <div class="card"><h3>{people.length} people who wrote here</h3>{people.map(p => <div class="option" key={p.name}><Icon name="person" /><span>{p.name}</span><small>{p.n.toLocaleString()}</small></div>)}</div>}
       </div>

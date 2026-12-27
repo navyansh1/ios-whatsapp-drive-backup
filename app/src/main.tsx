@@ -6,9 +6,11 @@ import { search, starred, type Chat, type Item, type Tab } from './db';
 import { ChatScreen } from './chat';
 import { GalleryScreen, InfoScreen } from './gallery';
 import { chats, phase, problem, progress, rev, start, update, updating } from './store';
-import { Avatar, bytes, describe, Glide, go, Icon, iconFor, leaving, listDate, mark, route } from './ui';
+import { Avatar, bytes, describe, Glide, go, Icon, iconFor, leaving, listDate, Loading, mark, route, Skeleton, Spinner } from './ui';
+import { ShareSheet } from './share';
 import { BASE } from './source';
 import { connect, connected, finishSignIn, signIn, signOut } from './account';
+import { Flow } from './flow';
 import { change, ICONS, look, MODES, THEMES } from './look';
 import './screen';
 import './style.css';
@@ -33,13 +35,15 @@ function ChatList() {
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<Item[]>([]);
   const [more, setMore] = useState(false);
+  const [seeking, setSeeking] = useState(false);
   const term = query.trim();
   useEffect(() => {
-    if (term.length < 2) { setHits([]); return; }
+    if (term.length < 2) { setHits([]); setSeeking(false); return; }
     let live = true;
+    setSeeking(true);
     const timer = setTimeout(async () => {
       const found = await search(term, null);
-      if (live) { setHits(found); setMore(found.length === 60); }
+      if (live) { setHits(found); setMore(found.length === 60); setSeeking(false); }
     }, 120);
     return () => { live = false; clearTimeout(timer); };
   }, [term]);
@@ -52,8 +56,8 @@ function ChatList() {
   return (
     <section class="screen root list">
       <div class="scroll" onScroll={() => (document.activeElement as HTMLElement)?.blur?.()}>
-        <header class="bar big"><h1>My Attic</h1></header>
-        <label class="searchbox"><Icon name="search" size={18} /><input type="search" value={query} placeholder={hint} enterkeyhint="search" autocomplete="off"
+        <header class="bar big"><h1>My Attic</h1><Updating /></header>
+        <label class="searchbox">{seeking ? <Spinner label="Searching" /> : <Icon name="search" size={18} />}<input type="search" value={query} placeholder={hint} enterkeyhint="search" autocomplete="off"
           onInput={e => setQuery(e.currentTarget.value)} /></label>
         {!term && <Glide class="pills" label="Filter" value={filter} onPick={setFilter}
           items={(['all', 'people', 'groups', ...(archived ? ['archived'] : [])] as Filter[]).map(key => ({ key, body: key[0].toUpperCase() + key.slice(1) }))} />}
@@ -65,11 +69,15 @@ function ChatList() {
           const next = await search(term, null, 60, hits.length);
           setHits([...hits, ...next]); setMore(next.length === 60);
         }}>Show more</button>}
-        {term.length >= 2 && !hits.length && <p class="empty">No messages match “{term}”.</p>}
+        {seeking && !hits.length && <Skeleton kind="rows" count={5} />}
+        {term.length >= 2 && !seeking && !hits.length && <p class="empty">No messages match “{term}”.</p>}
       </div>
     </section>
   );
 }
+
+/** Shown beside the title while the phone looks for, or fetches, a newer backup. */
+const Updating = () => (updating.value ? <span class="updating" role="status"><Spinner size={15} label="" />{progress.value ? `New messages ${Math.round(progress.value * 100)}%` : 'Checking for new messages'}</span> : null);
 
 const Row = ({ chat, query }: { chat: Chat; query: string }) => (
   <button class="chatrow" onClick={() => go(`/chat/${chat.id}`)}>
@@ -84,6 +92,7 @@ function Starred() {
   const [items, setItems] = useState<Item[] | null>(null);
   useEffect(() => { void starred().then(setItems); }, [rev.value]);
   return <section class="screen root"><header class="bar big"><h1>Starred</h1></header><div class="scroll">
+    {!items && <Skeleton kind="rows" />}
     {items && (items.length ? <MessageHits items={items} query="" /> : <p class="empty">No starred messages.</p>)}</div></section>;
 }
 
@@ -106,9 +115,9 @@ function Settings() {
         <p>iPhones only read the icon when a web app is added. To switch it, open My Attic in Safari, choose the icon here, then add it to your Home Screen again.</p></div>
       <div class="card"><div class="option"><Icon name="chat" /><span>{total.toLocaleString()} messages in {chats.value.length} chats</span></div>
         <div class="option"><Icon name="document" /><span>Backup number</span><small>{rev}</small></div>
-        <div class="option"><Icon name="image" /><span>Stored on this phone</span><small>{used == null ? '…' : bytes(used)}</small></div></div>
+        <div class="option"><Icon name="image" /><span>Stored on this phone</span><small>{used == null ? <Spinner /> : bytes(used)}</small></div></div>
       <div class="card">
-        <button class="option" disabled={updating.value} onClick={async () => setNote(await update() ? 'Updated to the newest backup.' : problem.value || 'You already have the newest backup.')}><Icon name="down" /><span>{updating.value ? 'Checking…' : 'Check for a newer backup'}</span></button>
+        <button class="option" disabled={updating.value} onClick={async () => setNote(await update() ? 'Updated to the newest backup.' : problem.value || 'You already have the newest backup.')}>{updating.value ? <Spinner size={22} /> : <Icon name="down" />}<span>{updating.value ? (progress.value ? `Getting new messages, ${Math.round(progress.value * 100)}%` : 'Checking…') : 'Check for a newer backup'}</span></button>
         <button class="option" onClick={async () => { await caches.delete('media'); await measure(); setNote('Opened photos and videos were cleared from this phone. They are still in your archive.'); }}><Icon name="close" /><span>Free up space on this phone</span></button></div>
       {!LOCAL && <div class="card"><button class="option" onClick={() => { if (confirm('Remove all chats and media from this phone? Your archive in Google Drive stays as it is.')) void signOut(); }}><Icon name="person" /><span>Sign out and clear this phone</span></button></div>}
       {note && <p class="empty">{note}</p>}
@@ -126,11 +135,11 @@ function Welcome() {
     setBusy(true);
     signIn().catch(error => { problem.value = String(error.message ?? error); setBusy(false); });
   };
-  return <section class="screen welcome"><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
-    {p === 'starting' && <p>Opening…</p>}
+  return <section class="screen welcome"><Flow /><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
+    {p === 'starting' && <Loading label="Opening your attic" />}
     {p === 'empty' && <><p>Your chats are downloaded once and then open instantly, even without internet.</p>{problem.value && <p class="error">{problem}</p>}
-      <button class="primary" disabled={busy} onClick={begin}>{LOCAL || connected() ? 'Get my chats' : busy ? 'Opening Google…' : 'Sign in with Google'}</button></>}
-    {p === 'downloading' && <><p>Getting your chats…</p><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
+      <button class="primary" disabled={busy} onClick={begin}>{LOCAL || connected() ? 'Get my chats' : busy ? <><Spinner /> Opening Google</> : 'Sign in with Google'}</button></>}
+    {p === 'downloading' && <><Loading label={progress.value > 0.98 ? 'Putting your chats in place' : 'Getting your chats'} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
     {p === 'failed' && <><p class="error">{problem}</p><button class="primary" onClick={() => location.reload()}>Try again</button></>}
   </section>;
 }
@@ -154,7 +163,7 @@ function App() {
   const deep = !!chat || file;               // photos open over the screen they came from, which stays in view
   return (
     <div class={`app ${deep ? 'deep' : ''}`}>
-      <div class={`layer base ${deep ? 'behind' : ''}`} inert={deep || photo}>
+      <div class={`layer base ${deep ? 'behind' : ''}`} inert={deep || photo}><Flow on={!deep && !photo} />
         <div class="page" key={section}>{section === 'media' ? <GalleryScreen chat={null} tab={tab ?? 'media'} /> : section === 'starred' ? <Starred /> : section === 'settings' ? <Settings /> : <ChatList />}</div>
         <Glide class="tabbar" role="navigation" label="Main" onPick={to => go(to, true)}
           value={NAV.find(([to]) => (to === '/' ? !section : section === to.split('/')[1]))?.[0] ?? '/'}
@@ -163,8 +172,9 @@ function App() {
       <Layer open={!!chat} covered={inner.length > 0 || file}>{chat && <ChatLayer chat={chat} params={params} active={!inner.length && viewAt < 0} />}</Layer>
       <Layer open={!!chat && inner[0] === 'info'} covered={!!tab || file}>{chat && <InfoScreen chat={chat} />}</Layer>
       <Layer open={!!chat && !!tab} covered={file}>{chat && tab && <GalleryScreen chat={chat} tab={tab} />}</Layer>
-      <Layer open={file}>{file && FileScreen && <FileScreen id={Number(parts[viewAt + 1])} inside={params.get('in')} path={path} />}</Layer>
-      <Layer open={photo} kind="top">{photo && Viewer && <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} />}</Layer>
+      <Layer open={file}>{file && (!FileScreen ? <section class="screen"><Loading /></section> : <FileScreen id={Number(parts[viewAt + 1])} inside={params.get('in')} path={path} />)}</Layer>
+      <Layer open={photo} kind="top">{photo && (!Viewer ? <section class="screen viewer early"><Loading label="Opening" /></section> : <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} />)}</Layer>
+      <ShareSheet />
     </div>
   );
 }
@@ -183,7 +193,7 @@ function Layer({ open, covered = false, kind = '', children }: { open: boolean; 
     return () => clearTimeout(timer);
   }, [open]);
   if (!open && state === 'closed') return null;
-  return <div class={`layer ${kind} ${covered ? 'behind' : ''} ${!open && state === 'closing' ? 'closing' : ''}`} inert={!open || covered}>{held.current}</div>;
+  return <div class={`layer ${kind} ${covered ? 'behind' : ''} ${!open && state === 'closing' ? 'closing' : ''}`} inert={!open || covered}>{kind !== 'top' && <Flow on={!covered} />}{held.current}</div>;
 }
 
 function ChatLayer({ chat, params, active }: { chat: Chat; params: URLSearchParams; active: boolean }) {

@@ -3,8 +3,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Item } from './db';
-import { guessMime } from './source';
-import { source, thumb, thumbNow, type Thumbed } from './store';
+import { thumb, thumbNow, type Thumbed } from './store';
 
 const PATHS: Record<string, string> = {
   chat: 'M20 11.5a8 8 0 0 1-8.5 8H4l1.8-4A8 8 0 1 1 20 11.5Z',
@@ -60,19 +59,6 @@ export const typeOf = (ext: string | null) => TYPES.find(([list]) => list.split(
 /** A photo or video that was sent as a file is still a photo or video. */
 export const looksLike = (item: Item) => (item.kind === 'document' ? typeOf(item.ext) : item.kind === 'gif' ? 'video' : item.kind === 'sticker' ? 'image' : item.kind);
 export const open = (base: string, item: Item) => go(`${base}/${['image', 'video'].includes(looksLike(item)) ? 'view' : 'file'}/${item.id}`);
-
-export async function share(what: Item | { name: string; url: string }) {
-  const item = 'id' in what ? what : null, ending = item?.ext ? `.${item.ext}` : '';
-  const response = await fetch(item ? source.mediaUrl(item)! : (what as { url: string }).url);
-  if (!response.ok) throw new Error('Download failed');
-  let name = item ? item.media_name || `WhatsApp ${dateTime(item.ts).replace(/[:,]/g, '')}` : (what as { name: string }).name;
-  if (ending && !name.toLowerCase().endsWith(ending.toLowerCase())) name += ending;
-  const file = new File([await response.blob()], name, { type: item?.mime?.split(';')[0] || guessMime(name.split('.').pop()!) });
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] });
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-}
 
 /** A row of choices whose highlight glides to the one that is picked. */
 export function Glide<T extends string>({ items, value, onPick, class: name, role = 'group', label }: {
@@ -184,7 +170,7 @@ export function Avatar({ name, picture, size = 50, id = 0 }: { name: string; pic
 export function DocIcon({ item }: { item: Item }) {
   const url = useThumb(item), type = typeOf(item.ext);
   if (url) return <span class={`page-icon type-${type}`} data-item={item.id}><img src={url} alt="" decoding="async" /><i>{(item.ext || 'file').slice(0, 4)}</i></span>;
-  return <span class={`fileicon type-${type}`} data-item={item.id}>{(item.ext || 'file').slice(0, 5)}</span>;
+  return <span class={`fileicon type-${type} ${item.pack != null ? 'shimmer' : ''}`} data-item={item.id}>{(item.ext || 'file').slice(0, 5)}</span>;
 }
 /** Older backups have no name for some files, but the text beside them often is one. */
 export const fileName = (item: Item) => item.media_name || (item.text && item.text.length < 120 && !item.text.includes('\n') ? item.text : 'Document');
@@ -195,3 +181,12 @@ export function release(media: HTMLMediaElement) {
   if (media.hasAttribute('src')) { media.removeAttribute('src'); media.load(); }
   if (navigator.mediaSession) navigator.mediaSession.metadata = null;
 }
+
+/** The roof of the attic, drawn again and again while something is on its way. */
+export const Loading = ({ label, part }: { label?: string; part?: number }) => (
+  <div class="loading" role="status"><svg viewBox="0 0 60 38" aria-hidden="true"><path d="M7 32 30 9l23 23" /><path class="draw" pathLength={100} d="M7 32 30 9l23 23" /></svg>
+    <span>{label ?? 'Loading'}{part ? ` ${Math.round(part * 100)}%` : ''}</span></div>);
+export const Spinner = ({ size = 18, label = 'Loading' }: { size?: number; label?: string }) => <span class="spinner" role="status" aria-label={label} style={{ width: size, height: size }} />;
+/** Grey shapes where rows are about to be. */
+export const Skeleton = ({ kind, count = 9 }: { kind: 'rows' | 'lines' | 'tiles' | 'bubbles'; count?: number }) => (
+  <div class={`skeleton ${kind}`} role="status" aria-label="Loading">{Array.from({ length: count }, (_, i) => <i key={i} style={{ '--n': i } as any}><u /><s /><s /></i>)}</div>);

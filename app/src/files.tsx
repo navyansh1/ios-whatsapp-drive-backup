@@ -5,9 +5,10 @@ import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { itemById, type Item } from './db';
 import { player, sound } from './player';
+import { ShareButton, shareable, type Shareable } from './share';
 import { BASE, guessMime } from './source';
 import { source } from './store';
-import { back, Button, bytes, date, Glide, go, Icon, share, typeOf } from './ui';
+import { back, Button, bytes, date, Glide, go, Icon, Loading, typeOf } from './ui';
 
 interface File { name: string; ext: string; size: number; url: string | null; pdf: string | null; item?: Item }
 const SHEETS = ['xlsx', 'xls', 'xlsm', 'xlsb', 'csv', 'tsv', 'ods', 'numbers'];
@@ -18,28 +19,38 @@ const PICTURES = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'bmp', 't
 const VIDEOS = ['mp4', 'mov', 'm4v', 'webm', '3gp'];
 const endingOf = (name: string) => (/\.([A-Za-z0-9]{1,9})$/.exec(name)?.[1] ?? '').toLowerCase();
 
-async function contentOf(url: string) {
+async function contentOf(url: string, onPart: (part: number) => void) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(String(response.status));
-  return response.arrayBuffer();
+  const total = Number(response.headers.get('Content-Length')) || 0;
+  if (!response.body || total < 4e5) return response.arrayBuffer();
+  const whole = new Uint8Array(total), reader = response.body.getReader();
+  for (let got = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return whole.buffer;
+    whole.set(value, got);
+    got += value.length;
+    onPart(got / total);
+  }
 }
 /** Runs a loader for a file and says how it is going. */
-function useLoaded<T>(url: string | null, work: (data: ArrayBuffer) => T | Promise<T>): { value?: T; failed: boolean } {
-  const [state, setState] = useState<{ value?: T; failed: boolean }>({ failed: !url });
+function useLoaded<T>(url: string | null, work: (data: ArrayBuffer) => T | Promise<T>): { value?: T; failed: boolean; part?: number } {
+  const [state, setState] = useState<{ value?: T; failed: boolean; part?: number }>({ failed: !url });
   useEffect(() => {
     let live = true;
     setState({ failed: !url });
-    if (url) contentOf(url).then(work).then(value => { if (live) setState({ value, failed: false }); }, () => { if (live) setState({ failed: true }); });
+    if (url) contentOf(url, part => { if (live) setState(now => (now.value ? now : { failed: false, part })); }).then(work).then(value => { if (live) setState({ value, failed: false }); }, () => { if (live) setState({ failed: true }); });
     return () => { live = false; };
   }, [url]);
   return state;
 }
-const Waiting = () => <div class="filewait"><span class="waiting" /></div>;
+const Waiting = ({ part }: { part?: number }) => <div class="filewait"><Loading label={part && part > 0.98 ? 'Opening' : 'Loading file'} part={part && part <= 0.98 ? part : undefined} /></div>;
 
 // --- PDF: Mozilla's viewer, so text can be selected, links work and pinching stays sharp -----------
 function Pdf({ url, onPages }: { url: string; onPages: (text: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [part, setPart] = useState(0);
   const [page, setPage] = useState({ at: 1, of: 0 });
   const [moving, setMoving] = useState(false);
   useEffect(() => {
@@ -52,6 +63,7 @@ function Pdf({ url, onPages }: { url: string; onPages: (text: string) => void })
       pdf.GlobalWorkerOptions.workerSrc = worker.default;
       const parts = new URL(`${BASE}pdf/`, location.href).href;
       const task = pdf.getDocument({ url, cMapUrl: `${parts}cmaps/`, standardFontDataUrl: `${parts}standard_fonts/`, wasmUrl: `${parts}wasm/`, iccUrl: `${parts}iccs/` });
+      task.onProgress = ({ loaded, total }: { loaded: number; total: number }) => { if (total && !stop.signal.aborted) setPart(loaded / total); };
       close = () => { void task.destroy(); };
       const file = await task.promise;
       if (stop.signal.aborted) return;
@@ -96,7 +108,7 @@ function Pdf({ url, onPages }: { url: string; onPages: (text: string) => void })
   return (
     <div class="pdf">
       <div class="pdfscroll" ref={box}><div class="pdfViewer" /></div>
-      {state === 'loading' && <Waiting />}
+      {state === 'loading' && <Waiting part={part} />}
       {state === 'failed' && <p class="empty over">This PDF could not be opened. It may need a password, or the phone is offline. You can still share it to another app.</p>}
       {page.of > 1 && <span class={`pagecount ${moving ? 'on' : ''}`}>{page.at} of {page.of}</span>}
     </div>
@@ -106,7 +118,7 @@ function Pdf({ url, onPages }: { url: string; onPages: (text: string) => void })
 // --- spreadsheets --------------------------------------------------------------------------------
 const ROWS = 200;
 function Sheet({ url, onPages }: { url: string; onPages: (text: string) => void }) {
-  const { value, failed } = useLoaded(url, async data => {
+  const { value, failed, part } = useLoaded(url, async data => {
     const xlsx = await import('xlsx');
     const book = xlsx.read(data, { dense: true, cellDates: true });
     return book.SheetNames.map(name => ({ name, rows: xlsx.utils.sheet_to_json<string[]>(book.Sheets[name], { header: 1, raw: false, defval: '', blankrows: true }) }));
@@ -115,7 +127,7 @@ function Sheet({ url, onPages }: { url: string; onPages: (text: string) => void 
   const [shown, setShown] = useState(ROWS);
   useEffect(() => { if (value) { setOpen(value[0]?.name ?? ''); onPages(`${value.length} ${value.length === 1 ? 'sheet' : 'sheets'}`); } }, [value]);
   if (failed) return <p class="empty">This spreadsheet could not be read. You can still share it to another app.</p>;
-  if (!value) return <Waiting />;
+  if (!value) return <Waiting part={part} />;
   const sheet = value.find(s => s.name === open) ?? value[0];
   if (!sheet) return <p class="empty">This spreadsheet is empty.</p>;
   const columns = Math.min(100, sheet.rows.reduce((most, row) => Math.max(most, row.length), 1));
@@ -138,22 +150,22 @@ function Sheet({ url, onPages }: { url: string; onPages: (text: string) => void 
 const PIECE = 120_000;
 const decode = (data: ArrayBuffer) => { try { return new TextDecoder('utf-8', { fatal: true }).decode(data); } catch { return new TextDecoder('windows-1252').decode(data); } };
 function Text({ url, ext }: { url: string; ext: string }) {
-  const { value, failed } = useLoaded(url, data => {
+  const { value, failed, part } = useLoaded(url, data => {
     const text = decode(data);
     if (ext === 'json' && text.length < 2e6) try { return JSON.stringify(JSON.parse(text), null, 2); } catch { /* shown as it is */ }
     return text;
   });
   const [shown, setShown] = useState(PIECE);
   if (failed) return <p class="empty">This file could not be loaded. Check your connection.</p>;
-  if (value == null) return <Waiting />;
+  if (value == null) return <Waiting part={part} />;
   return <div class="scroll plain"><pre class={['txt', 'md', 'log', 'srt', 'vtt'].includes(ext) ? 'prose' : ''}>{value.slice(0, shown) || 'This file is empty.'}</pre>
     {value.length > shown && <button class="textbutton" onClick={() => setShown(shown + PIECE * 3)}>Show more</button>}</div>;
 }
 const joined = (text: unknown) => (Array.isArray(text) ? text.join('') : String(text ?? ''));
 function Notebook({ url }: { url: string }) {
-  const { value, failed } = useLoaded(url, data => (JSON.parse(decode(data)).cells ?? []) as any[]);
+  const { value, failed, part } = useLoaded(url, data => (JSON.parse(decode(data)).cells ?? []) as any[]);
   if (failed) return <p class="empty">This notebook could not be read.</p>;
-  if (!value) return <Waiting />;
+  if (!value) return <Waiting part={part} />;
   return <div class="scroll plain">{value.map((cell, i) => <div key={i} class={`cell ${cell.cell_type}`}><pre class={cell.cell_type === 'code' ? '' : 'prose'}>{joined(cell.source)}</pre>
     {(cell.outputs ?? []).map((out: any, n: number) => { const png = out.data?.['image/png'], text = joined(out.text ?? out.data?.['text/plain']);
       return png ? <img key={n} src={`data:image/png;base64,${joined(png).replace(/\s/g, '')}`} alt="Result" /> : text ? <pre key={n} class="result">{text.slice(0, 6000)}</pre> : null; })}</div>)}</div>;
@@ -162,7 +174,7 @@ function Notebook({ url }: { url: string }) {
 // --- archives ------------------------------------------------------------------------------------
 const ZIP_LIMIT = 250e6;
 function Zip({ file, inside, path, children }: { file: File; inside: string | null; path: string; children: (file: File) => ComponentChildren }) {
-  const { value, failed } = useLoaded(file.size > ZIP_LIMIT ? null : file.url, async data => {
+  const { value, failed, part } = useLoaded(file.size > ZIP_LIMIT ? null : file.url, async data => {
     const zip = await import('fflate'), whole = new Uint8Array(data), list: { name: string; size: number }[] = [];
     zip.unzipSync(whole, { filter: entry => { if (!/\/$|^__MACOSX|\.DS_Store$/.test(entry.name)) list.push({ name: entry.name, size: entry.originalSize }); return false; } });
     return { list, take: (name: string) => zip.unzipSync(whole, { filter: entry => entry.name === name })[name] };
@@ -179,7 +191,7 @@ function Zip({ file, inside, path, children }: { file: File; inside: string | nu
     return () => { if (url) setTimeout(() => URL.revokeObjectURL(url), 2000); };
   }, [value, inside]);
   if (failed) return <Other file={file} note={file.size > ZIP_LIMIT ? 'This archive is too large to open on a phone.' : 'This archive could not be opened. It may have a password.'} />;
-  if (!value || (inside && !open)) return <Waiting />;
+  if (!value || (inside && !open)) return <Waiting part={part} />;
   if (open) return <>{children(open)}</>;
   return <div class="scroll"><div class="card">{value.list.map(entry => (
     <button key={entry.name} class="option" onClick={() => go(`${path}?in=${encodeURIComponent(entry.name)}`)}>
@@ -208,11 +220,10 @@ function Sound({ file }: { file: File }) {
   }, [file.url]);
   return <div class="other"><span class="fileicon big type-sound"><Icon name="audio" size={34} /></span><b>{file.name}</b><div ref={box} /></div>;
 }
+const toShare = (file: File): Shareable | null => (file.item ? shareable(file.item) : file.url ? { url: file.url, name: file.name, type: guessMime(file.ext), size: file.size } : null);
 function Other({ file, note }: { file: File; note?: string }) {
-  const [message, setMessage] = useState('');
-  const send = () => { setMessage('Preparing…'); (file.item ? share(file.item) : share({ name: file.name, url: file.url! })).then(() => setMessage(''), e => setMessage(e?.name === 'AbortError' ? '' : 'Could not get this file. Check your connection.')); };
   return <div class="other"><span class={`fileicon big type-${typeOf(file.ext)}`}>{(file.ext || 'file').slice(0, 5)}</span><b>{file.name}</b><small>{bytes(file.size)}</small>
-    <p>{note ?? 'This kind of file needs its own app.'}</p>{file.url && <button class="primary" onClick={send}><Icon name="share" size={18} /> Open in another app</button>}{message && <small>{message}</small>}</div>;
+    <p>{note ?? 'This kind of file needs its own app.'}</p><ShareButton what={toShare(file)}>Open in another app</ShareButton></div>;
 }
 
 function Body({ file, inside, path, onPages }: { file: File; inside: string | null; path: string; onPages: (text: string) => void }) {
@@ -232,21 +243,19 @@ function Body({ file, inside, path, onPages }: { file: File; inside: string | nu
 export function FileScreen({ id, inside, path }: { id: number; inside: string | null; path: string }) {
   const [item, setItem] = useState<Item | null>(null);
   const [pages, setPages] = useState('');
-  const [message, setMessage] = useState('');
   useEffect(() => { void itemById(id).then(found => setItem(found ?? null)); }, [id]);
   useEffect(() => { setPages(''); }, [inside]);
-  if (!item) return <section class="screen" />;
+  if (!item) return <section class="screen filescreen"><Waiting /></section>;
   const ext = (item.ext || endingOf(item.media_name ?? '')).toLowerCase(), url = source.mediaUrl(item);
   const file: File = { name: item.media_name || 'Document', ext, size: item.size ?? 0, url, pdf: ext === 'pdf' ? url : source.copyUrl(item), item };
-  const send = () => { setMessage('Preparing…'); share(item).then(() => setMessage(''), e => setMessage(e?.name === 'AbortError' ? '' : 'Could not get it. Check your connection.')); };
   return (
     <section class="screen filescreen">
       <header class="bar">
         <Button icon="back" label="Back" onClick={back} />
         <div class="title"><span><b>{inside?.split('/').pop() ?? file.name}</b>
-          <small>{message || [pages, inside ? file.name : bytes(file.size), item.from_me ? 'You' : item.sender_name ?? item.chat_name, date(item.ts)].filter(Boolean).join(' · ')}</small></span></div>
+          <small>{[pages, inside ? file.name : bytes(file.size), item.from_me ? 'You' : item.sender_name ?? item.chat_name, date(item.ts)].filter(Boolean).join(' · ')}</small></span></div>
         <Button icon="chat" label="Show in chat" onClick={() => go(`/chat/${item.chat}?at=${item.pos}`)} />
-        {url && <Button icon="share" label="Save or share" onClick={send} />}
+        <ShareButton what={shareable(item)} />
       </header>
       <div class="filebody" key={inside ?? ''}><Body file={file} inside={inside} path={path} onPages={setPages} /></div>
     </section>

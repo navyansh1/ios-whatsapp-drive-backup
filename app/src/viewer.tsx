@@ -4,8 +4,9 @@ import 'photoswipe/style.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { itemById, tabIndexOf, tabItems, tabTotal, type Item } from './db';
 import { player, type Player } from './player';
+import { ShareButton, shareable } from './share';
 import { source, thumb, thumbNow } from './store';
-import { Button, dateTime, describe, go, leave, looksLike, rich, share } from './ui';
+import { Button, dateTime, describe, go, leave, Loading, looksLike, rich } from './ui';
 
 const PAGE = 40;
 type Slide = SlideData & { item?: Item; pending?: boolean };
@@ -17,7 +18,7 @@ export function Viewer({ id, chatId }: { id: number; chatId: number | null }) {
   const [item, setItem] = useState<Item | null>(null);
   const [bare, setBare] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(true);
 
   useEffect(() => {
     let gone = false, quiet = 0;
@@ -100,6 +101,8 @@ export function Viewer({ id, chatId }: { id: number; chatId: number | null }) {
         }
         content.onLoaded();
       });
+      const loading = () => setBusy(!!pswp.currSlide?.content && pswp.currSlide.content.type === 'image' && pswp.currSlide.content.isLoading());
+      for (const name of ['change', 'loadComplete', 'loadError', 'afterInit'] as const) pswp.on(name, () => setTimeout(loading));
       let first = true;
       pswp.on('contentActivate', ({ content }) => { players.get(content)?.start(first); first = false; });
       pswp.on('contentDeactivate', ({ content }) => players.get(content)?.stop());
@@ -113,7 +116,6 @@ export function Viewer({ id, chatId }: { id: number; chatId: number | null }) {
       pswp.on('change', () => {
         const now = held.get(pswp.currIndex) ?? null;
         setItem(now);
-        setMessage('');
         if (!first) setBare(false);
         void around(pswp.currIndex);
       });
@@ -129,18 +131,18 @@ export function Viewer({ id, chatId }: { id: number; chatId: number | null }) {
     return () => { gone = true; stopAll(); swipe.current?.destroy(); swipe.current = null; };
   }, [id, chatId]);
 
-  const save = () => { setMessage('Preparing…'); share(item!).then(() => setMessage(''), e => setMessage(e?.name === 'AbortError' ? '' : 'Could not get this file. Check your connection.')); };
-  const words = message || item?.text;
+  const words = item?.text;
   return (
     <section class={`screen viewer ${bare ? 'bare' : ''} ${closing ? 'leaving' : ''}`}>
       <div class="swipe" ref={holder} />
+      {busy && !closing && <div class="photowait"><Loading label={item ? 'Loading photo' : 'Opening'} /></div>}
       {item && <header class="bar">
         <Button icon="back" label="Close" onClick={() => (swipe.current ? swipe.current.close() : leave())} />
         <div class="title"><span><b>{who(item)}</b><small>{dateTime(item.ts)}</small></span></div>
         <Button icon="chat" label="Show in chat" onClick={() => go(`/chat/${item.chat}?at=${item.pos}`)} />
-        {item.media && <Button icon="share" label="Save or share" onClick={save} />}
+        <ShareButton what={shareable(item)} />
       </header>}
-      {item && words && <footer class={`caption ${looksLike(item) === 'video' && item.kind !== 'gif' ? 'above' : ''}`}><div>{message || rich(item.text)}</div></footer>}
+      {item && words && <footer class={`caption ${looksLike(item) === 'video' && item.kind !== 'gif' ? 'above' : ''}`}><div>{rich(item.text)}</div></footer>}
     </section>
   );
 }
