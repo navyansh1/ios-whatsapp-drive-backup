@@ -222,7 +222,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.top, backup.phase == .ready ? 62 : 20)
+            header.padding(.top, backup.phase == .ready ? 50 : 18)
             Group {
                 if backup.phase == .running { steps } else if let report = backup.report, backup.phase == .done { summary(report) }
             }
@@ -231,9 +231,9 @@ struct ContentView: View {
             buttons
             Spacer(minLength: 16)
             strip
-            footer.padding(.top, 16)
+            footer.padding(.top, 30)
         }
-        .padding(.horizontal, 30).padding(.bottom, 24)
+        .padding(.horizontal, 30).padding(.bottom, 30)
         .frame(width: 460, height: 588)               // the title bar adds the rest; the sky runs behind it
         .foregroundStyle(look.ink)
         .background(alignment: .bottom) { backdrop.frame(width: 460, height: 620).clipped() }
