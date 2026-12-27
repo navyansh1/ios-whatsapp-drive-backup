@@ -1,12 +1,15 @@
 """The guided setup and the Drive sign-in, without touching any account."""
 import base64
 import json
+import sys
+from pathlib import Path
 
 import pytest
 
-import drive_login
-import keychain
-import settings
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import drive_login  # noqa: E402
+import keychain  # noqa: E402
+import settings  # noqa: E402
 
 
 def answer(**extra):
