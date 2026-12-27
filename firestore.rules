@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One record holds the key to the Drive archive. Only the person it belongs to can read it,
+    // signed in with a verified Google account. The apps can never write to it: the Mac tool
+    // does that with the project owner's own credentials.
+    match /private/drive {
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email == resource.data.owner;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

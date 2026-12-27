@@ -1,0 +1,236 @@
+"""Tests for the reader and the add-only archive, using a made-up iPhone backup."""
+import hashlib
+import os
+import plistlib
+import sqlite3
+import struct
+import sys
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.keywrap import aes_key_wrap
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from wa_archive import Archive  # noqa: E402
+from wa_reader import APPLE_EPOCH, DOMAIN, WhatsAppBackup, WrongPassword, find_device_folder, quoted_id  # noqa: E402
+
+FRIEND = "911111111111@s.whatsapp.net"
+GROUP = "120363000000000001@g.us"
+T0 = 1_790_000_000
+
+
+class FakePhone:
+    """A tiny iPhone backup folder that can be changed between runs."""
+
+    def __init__(self, root: Path):
+        self.folder = root / "FAKE-UDID"
+        self.folder.mkdir(parents=True)
+        self.files = {}
+        self.rows = []
+        self.pk = 0
+
+    def add_file(self, relative: str, content: bytes):
+        self.files[relative] = content
+
+    def message(self, chat, mid, text=None, kind=0, me=0, at=0, member=None, media=None, title=None,
+                reply=None, starred=0, seconds=0):
+        self.pk += 1
+        self.rows.append(dict(pk=self.pk, chat=chat, mid=mid, text=text, kind=kind, me=me, at=T0 + at,
+                              member=member, media=media, title=title, reply=reply, starred=starred,
+                              seconds=seconds))
+
+    def write(self) -> Path:
+        for old in self.folder.rglob("*"):
+            if old.is_file():
+                old.unlink()
+        database = self.folder / "build.sqlite"
+        db = sqlite3.connect(database)
+        db.executescript("""
+            CREATE TABLE ZWACHATSESSION(Z_PK INTEGER PRIMARY KEY, ZCONTACTJID, ZPARTNERNAME, ZARCHIVED, ZGROUPINFO);
+            CREATE TABLE ZWAGROUPMEMBER(Z_PK INTEGER PRIMARY KEY, ZMEMBERJID);
+            CREATE TABLE ZWAPROFILEPUSHNAME(ZJID, ZPUSHNAME);
+            CREATE TABLE ZWAMESSAGE(Z_PK INTEGER PRIMARY KEY, ZISFROMME, ZMESSAGETYPE, ZSTARRED, ZSORT,
+              ZMESSAGEDATE, ZTEXT, ZFROMJID, ZSTANZAID, ZPUSHNAME, ZCHATSESSION, ZGROUPMEMBER);
+            CREATE TABLE ZWAMEDIAITEM(Z_PK INTEGER PRIMARY KEY, ZMESSAGE, ZMEDIALOCALPATH, ZTITLE, ZMETADATA,
+              ZVCARDSTRING, ZFILESIZE, ZMOVIEDURATION);
+            CREATE TABLE ZWAMESSAGEINFO(ZMESSAGE, ZRECEIPTINFO);""")
+        db.executemany("INSERT INTO ZWACHATSESSION VALUES(?,?,?,?,?)",
+                       [(1, FRIEND, "Asha", 0, None), (2, GROUP, "Trip", 0, 1)])
+        db.execute("INSERT INTO ZWAGROUPMEMBER VALUES(1, ?)", (FRIEND,))
+        for r in self.rows:
+            db.execute("INSERT INTO ZWAMESSAGE VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (
+                r["pk"], r["me"], r["kind"], r["starred"], r["pk"], r["at"] - APPLE_EPOCH, r["text"],
+                None if r["me"] else r["chat"], r["mid"], None, 1 if r["chat"] == FRIEND else 2, r["member"]))
+            if r["media"] or r["reply"]:
+                quoted = b"\x2a" + bytes([len(r["reply"])]) + r["reply"].encode() if r["reply"] else None
+                db.execute("INSERT INTO ZWAMEDIAITEM VALUES(NULL,?,?,?,?,?,?,?)",
+                           (r["pk"], r["media"], r["title"], quoted, None, 0, r["seconds"]))
+        db.commit()
+        db.close()
+        files = {**self.files, "ChatStorage.sqlite": database.read_bytes()}
+        database.unlink()
+        manifest = sqlite3.connect(self.folder / "Manifest.db")
+        manifest.execute("CREATE TABLE Files(fileID TEXT PRIMARY KEY, domain, relativePath, flags, file)")
+        for relative, content in files.items():
+            file_id = hashlib.sha1(f"{DOMAIN}-{relative}".encode()).hexdigest()
+            (self.folder / file_id[:2]).mkdir(exist_ok=True)
+            (self.folder / file_id[:2] / file_id).write_bytes(content)
+            manifest.execute("INSERT INTO Files VALUES(?,?,?,1,NULL)", (file_id, DOMAIN, relative))
+        manifest.commit()
+        manifest.close()
+        return self.folder.parent
+
+
+@pytest.fixture
+def phone(tmp_path):
+    p = FakePhone(tmp_path / "backup")
+    p.add_file("Message/Media/a/photo.jpg", b"same photo")
+    p.add_file("Message/Media/b/forwarded.jpg", b"same photo")
+    p.add_file("Message/Media/a/voice.opus", b"voice note")
+    p.message(FRIEND, "A1", "Hello")
+    p.message(FRIEND, "A2", "Hi back", me=1, at=5, reply="A1", starred=1)
+    p.message(FRIEND, "A3", kind=1, at=10, media="Media/a/photo.jpg", title="Sunset")
+    p.message(GROUP, "G1", kind=1, at=20, member=1, media="Media/b/forwarded.jpg")
+    p.message(GROUP, "G2", kind=3, at=30, member=1, media="Media/a/voice.opus", seconds=12)
+    p.message(GROUP, None, "admin_add", kind=6, at=40)
+    return p
+
+
+@pytest.fixture
+def archive(tmp_path):
+    a = Archive(tmp_path / "archive")
+    yield a
+    a.close()
+
+
+def run(phone, archive):
+    with WhatsAppBackup(find_device_folder(phone.write())) as backup:
+        return archive.merge(backup)
+
+
+def row(archive, mid):
+    return archive.db.execute("SELECT * FROM messages WHERE mid = ?", (mid,)).fetchone()
+
+
+def test_reads_messages_media_and_replies(phone, archive):
+    report = run(phone, archive)
+    assert report.new_messages == 6
+    assert row(archive, "A2")["reply_to"] == "A1" and row(archive, "A2")["starred"] == 1
+    assert row(archive, "A3")["text"] == "Sunset" and row(archive, "A3")["ts"] == T0 + 10
+    assert row(archive, "G1")["sender"] == FRIEND
+    assert row(archive, "G2")["duration"] == 12
+    assert {r["name"] for r in archive.db.execute("SELECT name FROM chats")} == {"Asha", "Trip"}
+
+
+def test_same_file_is_stored_once(phone, archive):
+    report = run(phone, archive)
+    assert report.new_files == 2
+    assert row(archive, "A3")["media"] == row(archive, "G1")["media"]
+
+
+def test_second_run_adds_nothing(phone, archive):
+    run(phone, archive)
+    again = run(phone, archive)
+    assert (again.new_messages, again.changed_messages, again.new_files) == (0, 0, 0)
+
+
+def test_only_new_things_are_added(phone, archive):
+    run(phone, archive)
+    phone.message(FRIEND, "A4", "New one", at=100)
+    assert run(phone, archive).new_messages == 1
+
+
+def test_media_deleted_on_phone_stays_in_archive(phone, archive):
+    run(phone, archive)
+    sha = row(archive, "A3")["media"]
+    phone.files.clear()                       # user cleared WhatsApp media on the phone
+    again = run(phone, archive)
+    assert again.changed_messages == 0
+    assert row(archive, "A3")["media"] == sha
+    assert archive.media_path(sha, "jpg").read_bytes() == b"same photo"
+
+
+def test_chat_deleted_on_phone_stays_in_archive(phone, archive):
+    run(phone, archive)
+    phone.rows = [r for r in phone.rows if r["chat"] != FRIEND]
+    run(phone, archive)
+    assert row(archive, "A1")["text"] == "Hello"
+
+
+def test_message_deleted_for_everyone_keeps_its_text(phone, archive):
+    run(phone, archive)
+    phone.rows[0].update(kind=14, text=None)
+    assert run(phone, archive).changed_messages == 1
+    assert row(archive, "A1")["text"] == "Hello" and row(archive, "A1")["revoked"] == 1
+    assert run(phone, archive).changed_messages == 0
+
+
+def test_media_downloaded_later_is_filled_in(phone, archive):
+    content = phone.files.pop("Message/Media/a/voice.opus")
+    assert run(phone, archive).media_missing_on_phone == 1
+    phone.add_file("Message/Media/a/voice.opus", content)
+    report = run(phone, archive)
+    assert (report.new_files, report.changed_messages) == (1, 1)
+
+
+def test_bad_metadata_is_ignored():
+    assert quoted_id(b"\xff\xff\xff") == "" and quoted_id(None) == ""
+
+
+def protect(folder: Path, password: str):
+    """Encrypt a fake backup the way an iPhone does."""
+    def seal(key, data):
+        padded = data + bytes([16 - len(data) % 16]) * (16 - len(data) % 16)
+        box = Cipher(algorithms.AES(key), modes.CBC(bytes(16))).encryptor()
+        return box.update(padded) + box.finalize()
+
+    def tag(name, value):
+        value = struct.pack(">I", value) if isinstance(value, int) else value
+        return name + struct.pack(">I", len(value)) + value
+
+    salt, salt2, class_key = os.urandom(20), os.urandom(20), os.urandom(32)
+    inner = hashlib.pbkdf2_hmac("sha256", password.encode(), salt2, 50, 32)
+    master = hashlib.pbkdf2_hmac("sha1", inner, salt, 60, 32)
+    keybag = b"".join([tag(b"VERS", 5), tag(b"TYPE", 1), tag(b"UUID", os.urandom(16)), tag(b"WRAP", 1),
+                       tag(b"SALT", salt), tag(b"ITER", 60), tag(b"DPIC", 50), tag(b"DPSL", salt2),
+                       tag(b"UUID", os.urandom(16)), tag(b"CLAS", 3), tag(b"WRAP", 2), tag(b"KTYP", 0),
+                       tag(b"WPKY", aes_key_wrap(master, class_key))])
+    manifest = folder / "Manifest.db"
+    db = sqlite3.connect(manifest)
+    for (file_id,) in db.execute("SELECT fileID FROM Files").fetchall():
+        path, key = folder / file_id[:2] / file_id, os.urandom(32)
+        plain = path.read_bytes()
+        path.write_bytes(seal(key, plain))
+        details = {"$version": 100000, "$archiver": "NSKeyedArchiver", "$top": {"root": plistlib.UID(1)},
+                   "$objects": ["$null", {"Size": len(plain), "EncryptionKey": plistlib.UID(2)},
+                                {"NS.data": struct.pack("<I", 3) + aes_key_wrap(class_key, key)}]}
+        db.execute("UPDATE Files SET file = ? WHERE fileID = ?",
+                   (plistlib.dumps(details, fmt=plistlib.FMT_BINARY), file_id))
+    db.commit()
+    db.close()
+    key = os.urandom(32)
+    manifest.write_bytes(seal(key, manifest.read_bytes()))
+    (folder / "Manifest.plist").write_bytes(plistlib.dumps({
+        "IsEncrypted": True, "Version": "10.0", "BackupKeyBag": keybag, "Lockdown": {"ProductVersion": "26.5.2"},
+        "ManifestKey": struct.pack("<I", 3) + aes_key_wrap(class_key, key)}))
+
+
+def test_protected_backup_gives_the_same_archive(phone, archive):
+    phone.add_file("Message/Media/a/photo.jpg", b"x" * 3_000_000)      # longer than one read
+    folder = find_device_folder(phone.write())
+    protect(folder, "correct horse")
+    with WhatsAppBackup(folder, "correct horse") as backup:
+        report = archive.merge(backup)
+    assert (report.new_messages, report.new_files) == (6, 3)
+    sha = row(archive, "A3")["media"]
+    assert archive.media_path(sha, "jpg").read_bytes() == b"x" * 3_000_000
+    assert not list(archive.media_folder.glob("*.partial"))
+
+
+@pytest.mark.parametrize("password", ["", "wrong password"])
+def test_protected_backup_needs_the_right_password(phone, password):
+    folder = find_device_folder(phone.write())
+    protect(folder, "correct horse")
+    with pytest.raises(WrongPassword):
+        WhatsAppBackup(folder, password)

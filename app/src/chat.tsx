@@ -1,0 +1,227 @@
+// One conversation: bubbles, day dividers, replies, search inside the chat, jump to date.
+import { signal } from '@preact/signals';
+import { memo } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { itemById, matchPositions, messagesBetween, posAtDate, type Chat, type Item } from './db';
+import { source } from './store';
+import { Avatar, back, Button, bytes, clock, dayKey, dayTitle, describe, go, Icon, iconFor, PlayIcon, rich, time, useThumb } from './ui';
+
+const PAGE = 50;
+
+// --- voice messages: one shared player, so starting one stops the other ---------------------------
+const player = new Audio();
+player.preload = 'none';
+const playing = signal<{ id: number; at: number; length: number; paused: boolean; failed?: boolean } | null>(null);
+const speed = signal(1);
+const sync = () => { if (playing.value) playing.value = { ...playing.value, at: player.currentTime, paused: player.paused, length: Number.isFinite(player.duration) ? player.duration : playing.value.length }; };
+for (const name of ['timeupdate', 'play', 'pause', 'loadedmetadata']) player.addEventListener(name, sync);
+player.addEventListener('ended', () => { playing.value = null; });
+player.addEventListener('error', () => { if (playing.value) playing.value = { ...playing.value, paused: true, failed: true }; });
+
+export function Voice({ item }: { item: Item }) {
+  const now = playing.value?.id === item.id ? playing.value : null;
+  const url = source.mediaUrl(item);
+  const length = now?.length || item.duration || 0;
+  const toggle = () => {
+    if (now && !now.failed) return void (player.paused ? player.play() : player.pause());
+    playing.value = { id: item.id, at: 0, length: item.duration, paused: false };
+    player.src = url!;
+    player.playbackRate = player.defaultPlaybackRate = speed.value;
+    player.play().catch(() => {});
+  };
+  if (!url) return <Missing item={item} />;
+  return (
+    <div class="voice">
+      <button class="play" onClick={toggle} aria-label={now && !now.paused ? 'Pause' : 'Play'}><PlayIcon paused={!now || now.paused} /></button>
+      <div class="track">
+        <input type="range" min={0} max={length || 1} step={0.1} value={now?.at ?? 0} aria-label="Position"
+          disabled={!now} onInput={e => { player.currentTime = Number(e.currentTarget.value); }} />
+        <small>{now?.failed ? 'Could not play this recording' : clock(now ? now.at : length)}</small>
+      </div>
+      {now && <button class="speed" aria-label="Playback speed" onClick={() => {
+        speed.value = speed.value === 1 ? 1.5 : speed.value === 1.5 ? 2 : 1;
+        player.playbackRate = player.defaultPlaybackRate = speed.value;
+      }}>{speed.value}×</button>}
+    </div>
+  );
+}
+
+const Missing = ({ item }: { item: Item }) => (
+  <div class="missing"><Icon name={iconFor(item.kind) ?? 'document'} size={20} />
+    <span>{describe(item.kind, item.media_name ?? '')}<small>Was not on the phone at backup time</small></span></div>
+);
+
+function Picture({ item, base }: { item: Item; base: string }) {
+  const url = useThumb(item);
+  if (!item.media) return <Missing item={item} />;
+  const ratio = item.w && item.h ? Math.min(1.9, Math.max(0.62, item.w / item.h)) : 1;
+  return (
+    <button class={`picture ${item.kind}`} style={{ aspectRatio: String(ratio), width: ratio < 1 ? 220 : 270 }}
+      onClick={() => go(`${base}/view/${item.id}`)} aria-label={describe(item.kind, '')}>
+      {url && <img src={url} alt="" decoding="async" />}
+      {item.kind !== 'image' && item.kind !== 'sticker' && <span class="playbadge"><PlayIcon size={26} /></span>}
+      {item.kind === 'video' && <span class="length">{clock(item.duration)}</span>}
+    </button>
+  );
+}
+
+function Body({ item, base, query }: { item: Item; base: string; query: string }) {
+  switch (item.kind) {
+    case 'image': case 'video': case 'gif': case 'sticker': return <Picture item={item} base={base} />;
+    case 'audio': return <Voice item={item} />;
+    case 'document': return item.media ? (
+      <button class="file" onClick={() => go(`${base}/view/${item.id}`)}>
+        <span class={`fileicon ${item.ext}`}>{(item.ext || 'file').slice(0, 4)}</span>
+        <span><b>{item.media_name || 'Document'}</b><small>{bytes(item.size ?? 0)}</small></span>
+      </button>) : <Missing item={item} />;
+    case 'location': return (
+      <a class="file" href={`https://maps.apple.com/?ll=${item.lat},${item.lon}&q=Location`} target="_blank" rel="noopener noreferrer">
+        <span class="fileicon"><Icon name="pin" /></span><span><b>Location</b><small>{item.lat?.toFixed(4)}, {item.lon?.toFixed(4)}</small></span></a>);
+    case 'text': case 'deleted': case 'system': return null;
+    default: return <div class="missing"><Icon name={iconFor(item.kind) ?? 'document'} size={20} /><span>{describe(item.kind, '')}</span></div>;
+  }
+}
+
+const Bubble = memo(({ item, group, first, base, query, flash }: { item: Item; group: boolean; first: boolean; base: string; query: string; flash: boolean }) => {
+  if (item.kind === 'system') return <div class="system" data-pos={item.pos}>{describe('system', item.text.startsWith('{') ? '' : item.text)}</div>;
+  const deleted = item.kind === 'deleted';
+  return (
+    <div class={`row ${item.from_me ? 'me' : ''} ${first ? 'first' : ''} ${flash ? 'flash' : ''}`} data-pos={item.pos}>
+      <div class={`bubble ${item.kind}`}>
+        {group && first && !item.from_me && <div class="sender" style={{ color: `var(--name-${(item.sender ?? 0) % 6})` }}>{item.sender_name}</div>}
+        {item.reply != null && (
+          <button class="quote" onClick={() => go(`/chat/${item.chat}?id=${item.reply}`)}>
+            <b>{item.reply_from_me ? 'You' : item.reply_sender || 'Reply'}</b><span>{describe(item.reply_kind ?? '', item.reply_text ?? '')}</span>
+          </button>)}
+        <Body item={item} base={base} query={query} />
+        {(item.text || deleted) && <span class={deleted ? 'text gone' : 'text'}>{deleted ? describe('deleted', '') : rich(item.text, query)}</span>}
+        <span class="stamp">{item.revoked && !deleted ? 'Deleted later · ' : ''}{item.edited ? 'Edited · ' : ''}{item.starred ? '★ ' : ''}{time(item.ts)}</span>
+      </div>
+    </div>
+  );
+});
+
+export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Chat; at: number | null; jumpId: number; initialQuery: string; find: boolean }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [flash, setFlash] = useState<number | null>(null);
+  const [searching, setSearching] = useState(!!initialQuery || find);
+  const [query, setQuery] = useState(initialQuery);
+  const [matches, setMatches] = useState<number[]>([]);
+  const [current, setCurrent] = useState(0);
+  const range = useRef({ from: 0, to: 0, busy: false, token: 0 });
+  const adjust = useRef<{ height: number; top: number } | null>(null);
+  const target = useRef<number | null>(null);
+  const base = `/chat/${chat.id}`;
+
+  async function show(pos: number | null) {
+    const token = ++range.current.token;
+    const from = Math.max(0, pos == null ? chat.total - PAGE : pos - PAGE);
+    const to = pos == null ? chat.total : Math.min(chat.total, pos + PAGE);
+    const loaded = await messagesBetween(chat.id, from, to);
+    if (token !== range.current.token) return;
+    range.current = { from, to, busy: false, token };
+    target.current = pos;
+    setItems(loaded);
+    if (pos == null) scroller.current?.scrollTo(0, 0);
+    else { setFlash(pos); setTimeout(() => setFlash(null), 1800); }
+  }
+  useEffect(() => { void show(at); }, [chat.id, at]);
+  useEffect(() => { if (jumpId) void itemById(jumpId).then(item => item && show(item.pos)); }, [jumpId]);
+  useEffect(() => { if (find) setSearching(true); }, [find]);
+
+  async function more(older: boolean) {
+    const r = range.current;
+    if (r.busy || (older ? r.from === 0 : r.to >= chat.total)) return;
+    r.busy = true;
+    const { token } = r;
+    const [from, to] = older ? [Math.max(0, r.from - PAGE), r.from] : [r.to, Math.min(chat.total, r.to + PAGE)];
+    const extra = await messagesBetween(chat.id, from, to);
+    if (token !== range.current.token) return;
+    const box = scroller.current!;
+    if (older) r.from = from;
+    else { r.to = to; adjust.current = { height: box.scrollHeight, top: box.scrollTop }; }
+    setItems(now => (older ? [...extra, ...now] : [...now, ...extra]));
+    r.busy = false;
+  }
+
+  // The list is laid out bottom-up, so loading older messages never moves what you are reading.
+  // Loading newer ones would, so that is corrected before the screen is painted.
+  useLayoutEffect(() => {
+    const box = scroller.current!;
+    if (target.current != null) {
+      box.querySelector(`[data-pos="${target.current}"]`)?.scrollIntoView({ block: 'center' });
+      target.current = null;
+    } else if (adjust.current) {
+      box.scrollTop = adjust.current.top - (box.scrollHeight - adjust.current.height);
+    }
+    adjust.current = null;
+  }, [items]);
+
+  const onScroll = () => {
+    const box = scroller.current!;
+    if (box.scrollHeight - box.clientHeight + box.scrollTop < 1400) void more(true);
+    if (-box.scrollTop < 900) void more(false);
+  };
+
+  useEffect(() => {
+    if (!searching || query.trim().length < 2) { setMatches([]); return; }
+    let live = true;
+    const timer = setTimeout(async () => {
+      const found = (await matchPositions(query, chat.id)).map(m => m.pos);
+      if (!live) return;
+      setMatches(found);
+      const start = at != null ? Math.max(0, found.indexOf(at)) : 0;
+      setCurrent(start);
+      if (found.length) void show(found[start]);
+    }, 160);
+    return () => { live = false; clearTimeout(timer); };
+  }, [query, searching]);
+  const step = (by: number) => {
+    if (!matches.length) return;
+    const next = (current + by + matches.length) % matches.length;
+    setCurrent(next);
+    void show(matches[next]);
+  };
+
+  const rows = [];
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i], before = items[i - 1];
+    const newDay = before ? dayKey(before.ts) !== dayKey(item.ts) : item.pos === 0;
+    const first = newDay || !before || before.sender !== item.sender || before.from_me !== item.from_me || before.kind === 'system';
+    rows.push(<Bubble key={item.id} item={item} group={!!chat.is_group} first={first} base={base}
+      query={searching ? query : ''} flash={flash === item.pos} />);
+    if (newDay) rows.push(<div key={`d${item.id}`} class="day"><span>{dayTitle(item.ts)}</span></div>);
+  }
+
+  return (
+    <section class="screen chat">
+      <header class="bar">
+        <Button icon="back" label="Back" onClick={back} />
+        {searching ? (
+          <input class="field" type="search" autofocus value={query} placeholder="Search in this chat" enterkeyhint="search"
+            onInput={e => setQuery(e.currentTarget.value)} />
+        ) : (
+          <button class="title" onClick={() => go(`${base}/info`)} aria-label="Contact info">
+            <Avatar name={chat.name} picture={chat} size={38} id={chat.id} />
+            <span><b>{chat.name}</b><small>Tap for info and media</small></span>
+          </button>
+        )}
+        <Button icon={searching ? 'close' : 'search'} label={searching ? 'Close search' : 'Search'} onClick={() => { setSearching(!searching); setQuery(''); }} />
+      </header>
+      <div class="messages" ref={scroller} onScroll={onScroll}>{rows}</div>
+      {searching ? (
+        <footer class="findbar">
+          <label class="datejump" title="Jump to date"><Icon name="calendar" />
+            <input type="date" aria-label="Jump to date" onChange={async e => {
+              const day = new Date(`${e.currentTarget.value}T00:00`).getTime() / 1000;
+              if (Number.isFinite(day)) void show(await posAtDate(chat.id, day));
+            }} /></label>
+          <span>{matches.length ? `${current + 1} of ${matches.length}` : query.trim().length > 1 ? 'No matches' : 'Search, or pick a date'}</span>
+          <Button icon="up" label="Older match" onClick={() => step(1)} disabled={!matches.length} />
+          <Button icon="down" label="Newer match" onClick={() => step(-1)} disabled={!matches.length} />
+        </footer>
+      ) : <footer class="readonly">Read-only archive</footer>}
+    </section>
+  );
+}

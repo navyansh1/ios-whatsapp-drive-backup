@@ -1,0 +1,117 @@
+// Small shared pieces: icons, dates, text formatting, avatars, thumbnails, navigation.
+import type { ComponentChildren, JSX } from 'preact';
+import { signal } from '@preact/signals';
+import { useEffect, useState } from 'preact/hooks';
+import { thumb, thumbNow, type Thumbed } from './store';
+
+const PATHS: Record<string, string> = {
+  chat: 'M20 11.5a8 8 0 0 1-8.5 8H4l1.8-4A8 8 0 1 1 20 11.5Z',
+  image: 'M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3ZM8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM3 16l5-5 4 4 4-6 5 7',
+  video: 'M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM16 10l5-3v10l-5-3',
+  audio: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3',
+  document: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8ZM14 3v5h5M9 13h6M9 17h4',
+  link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l5 5',
+  back: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
+  close: 'M6 6l12 12M18 6 6 18', star: 'm12 4 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8Z',
+  settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  calendar: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4',
+  share: 'M12 15V4M8 7l4-4 4 4M6 11H5v9h14v-9h-1', pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11ZM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
+};
+export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
+  <svg class="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name] ?? PATHS.document} /></svg>
+);
+export const PlayIcon = ({ paused = true, size = 22 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d={paused ? 'M8 5v14l11-7Z' : 'M7 5h4v14H7zM13 5h4v14h-4z'} />
+  </svg>
+);
+
+export const Button = ({ icon, label, size, ...rest }: { icon: string; label: string; size?: number } & JSX.IntrinsicElements['button']) => (
+  <button {...rest} class={`iconbutton ${(rest as any).class ?? ''}`} aria-label={label} title={label}><Icon name={icon} size={size} /></button>
+);
+
+// --- navigation: every screen is a real history entry, so the iPhone back swipe works ------------
+export const route = signal(location.hash.slice(1) || '/');
+addEventListener('hashchange', () => { route.value = location.hash.slice(1) || '/'; });
+export const go = (to: string, replace = false) => {
+  if (replace) { history.replaceState(null, '', `#${to}`); route.value = to; } else location.hash = to;
+};
+export const back = () => (history.length > 1 ? history.back() : go('/', true));
+
+// --- dates ---------------------------------------------------------------------------------------
+const f = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', options);
+const timeFormat = f({ hour: 'numeric', minute: '2-digit', hour12: true });
+const dayFormat = f({ day: 'numeric', month: 'short', year: 'numeric' });
+const longDay = f({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const shortDay = f({ day: 'numeric', month: 'short' });
+const monthFormat = f({ month: 'long', year: 'numeric' });
+const weekday = f({ weekday: 'long' });
+const at = (ts: number) => new Date(ts * 1000);
+export const time = (ts: number) => timeFormat.format(at(ts)).toUpperCase();
+export const date = (ts: number) => dayFormat.format(at(ts));
+export const dateTime = (ts: number) => `${date(ts)}, ${time(ts)}`;
+export const tileDate = (ts: number) => `${shortDay.format(at(ts))}, ${time(ts)}`;
+export const month = (key: string) => monthFormat.format(new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1, 1));
+export const dayKey = (ts: number) => at(ts).toDateString();
+const daysAgo = (ts: number) => Math.round((new Date().setHours(0, 0, 0, 0) - at(ts).setHours(0, 0, 0, 0)) / 864e5);
+export function dayTitle(ts: number) {
+  const ago = daysAgo(ts);
+  return ago === 0 ? 'Today' : ago === 1 ? 'Yesterday' : longDay.format(at(ts));
+}
+export function listDate(ts: number) {
+  const ago = daysAgo(ts);
+  return ago === 0 ? time(ts) : ago === 1 ? 'Yesterday' : ago > 1 && ago < 7 ? weekday.format(at(ts)) : date(ts);
+}
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+export const bytes = (n: number) => n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(1)} GB`;
+
+// --- text ----------------------------------------------------------------------------------------
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function mark(text: string, query: string): ComponentChildren {
+  const words = query.normalize('NFC').match(/[\p{L}\p{N}\p{M}]+/gu);
+  if (!words) return text;
+  return text.split(new RegExp(`(${words.map(escapeRegex).join('|')})`, 'giu'))
+    .map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
+}
+/** WhatsApp's own formatting: links, *bold*, _italic_, ~strike~, ```code```. */
+export function rich(text: string, query = ''): ComponentChildren {
+  return text.split(/(https?:\/\/[^\s<>"]+|```[\s\S]+?```|(?<![\p{L}\p{N}])\*[^\s*](?:[^*\n]*[^\s*])?\*(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])_[^\s_](?:[^_\n]*[^\s_])?_(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])~[^\s~](?:[^~\n]*[^\s~])?~(?![\p{L}\p{N}]))/u)
+    .map((part, i) => {
+      if (i % 2 === 0) return part && mark(part, query);
+      if (part.startsWith('http')) return <a key={i} href={part} target="_blank" rel="noopener noreferrer">{mark(part, query)}</a>;
+      if (part.startsWith('```')) return <code key={i}>{part.slice(3, -3)}</code>;
+      const inner = mark(part.slice(1, -1), query);
+      return part[0] === '*' ? <b key={i}>{inner}</b> : part[0] === '_' ? <i key={i}>{inner}</i> : <s key={i}>{inner}</s>;
+    });
+}
+const LABELS: Record<string, string> = { image: 'Photo', video: 'Video', gif: 'GIF', audio: 'Voice message',
+  document: 'Document', sticker: 'Sticker', contact: 'Contact', location: 'Location', poll: 'Poll', call: 'Call',
+  deleted: 'This message was deleted', system: 'Group update', other: 'Unsupported message' };
+export const describe = (kind: string, text: string) => text || LABELS[kind] || '';
+export const iconFor = (kind: string) => ({ image: 'image', gif: 'video', video: 'video', audio: 'audio',
+  document: 'document', location: 'pin', contact: 'person' } as Record<string, string>)[kind];
+
+// --- pictures ------------------------------------------------------------------------------------
+export function useThumb(item: Thumbed): string | undefined {
+  const [url, setUrl] = useState(() => thumbNow(item));
+  useEffect(() => {
+    let live = true;
+    setUrl(thumbNow(item));
+    thumb(item).then(u => { if (live) setUrl(u); }, () => {});
+    return () => { live = false; };
+  }, [item.pack, item.pack_offset]);
+  return url;
+}
+const TINTS = [['#dcece6', '#376f5c'], ['#e6eaf8', '#4c5a93'], ['#f2e7db', '#966341'], ['#f1e2ec', '#905b80'], ['#e9ead8', '#6e793d'], ['#dce9ed', '#3d6470']];
+export function Avatar({ name, picture, size = 50, id = 0 }: { name: string; picture: Thumbed; size?: number; id?: number }) {
+  const url = useThumb(picture);
+  const [background, color] = TINTS[id % TINTS.length];
+  const initials = name.replace(/^[~+]/, '').split(/\s+/).slice(0, 2).map(w => [...w][0] ?? '').join('').toUpperCase();
+  return (
+    <span class="avatar" style={{ width: size, height: size, background, color, fontSize: size * 0.36 }}>
+      {url ? <img src={url} alt="" decoding="async" /> : initials}
+    </span>
+  );
+}

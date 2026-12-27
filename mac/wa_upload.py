@@ -1,0 +1,196 @@
+"""Copy the archive to Google Drive and give the phone app what it needs to read it.
+
+Safe to stop and run again at any time: each file gets its Drive ID before it is sent, so a
+repeated run can never create a second copy. A file only counts as safe once the checksum Drive
+reports matches the one calculated on this Mac.
+"""
+import json
+import subprocess
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+import requests
+
+import drive_login
+import keychain
+import settings
+from wa_archive import Archive
+from wa_export import export
+
+API = "https://www.googleapis.com/drive/v3/files"
+UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
+FOLDER = "application/vnd.google-apps.folder"
+FIELDS = "id,size,md5Checksum"
+CHUNK = 16 * 1024 * 1024
+WORKERS = 6
+
+
+class Drive:
+    def __init__(self, get_token=drive_login.access_token, pause=time.sleep):
+        self._get_token, self._pause = get_token, pause
+        self._token, self._until, self._lock = "", 0.0, threading.Lock()
+        self._local = threading.local()
+
+    def _headers(self, extra=None) -> dict:
+        with self._lock:
+            if time.time() > self._until:
+                self._token, self._until = self._get_token(), time.time() + 45 * 60
+            return {"Authorization": f"Bearer {self._token}", **(extra or {})}
+
+    def call(self, method: str, url: str, accept=(200, 201), headers=None, **more) -> requests.Response:
+        if not hasattr(self._local, "session"):
+            self._local.session = requests.Session()
+        for attempt in range(7):
+            try:
+                answer = self._local.session.request(
+                    method, url, headers=self._headers(headers), timeout=120, **more)
+            except requests.RequestException:
+                if attempt == 6:
+                    raise
+            else:
+                if answer.status_code in accept:
+                    return answer
+                if answer.status_code == 401:
+                    self._until = 0
+                busy = answer.status_code == 403 and "ateLimitExceeded" in answer.text
+                if not (busy or answer.status_code in (401, 429) or answer.status_code >= 500) or attempt == 6:
+                    raise RuntimeError(f"Google Drive answered {answer.status_code}: {answer.text[:300]}")
+            self._pause(min(60, 2 ** attempt))
+        raise AssertionError("unreachable")
+
+    def new_ids(self, count: int) -> list[str]:
+        ids = []
+        while len(ids) < count:
+            step = min(1000, count - len(ids))
+            ids += self.call("GET", f"{API}/generateIds", params={"count": step, "type": "files"}).json()["ids"]
+        return ids
+
+    def folder(self, name: str, parent: str = "") -> str:
+        body = {"name": name, "mimeType": FOLDER, **({"parents": [parent]} if parent else {})}
+        return self.call("POST", API, json=body, params={"fields": "id"}).json()["id"]
+
+    def details(self, file_id: str) -> dict:
+        return self.call("GET", f"{API}/{file_id}", params={"fields": FIELDS}).json()
+
+    def send(self, path: Path, file_id: str, name: str, mime: str, parent: str) -> dict:
+        """Upload a new file under an ID chosen beforehand. Returns what Drive now holds."""
+        size = path.stat().st_size
+        start = self.call("POST", UPLOAD, accept=(200, 409), params={"uploadType": "resumable", "fields": FIELDS},
+                          headers={"X-Upload-Content-Type": mime, "X-Upload-Content-Length": str(size)},
+                          json={"id": file_id, "name": name, "parents": [parent]})
+        if start.status_code == 409:                 # an earlier run already finished this one
+            return self.details(file_id)
+        return self._send_content(start.headers["Location"], path, size, mime)
+
+    def replace(self, path: Path, file_id: str, mime: str) -> dict:
+        size = path.stat().st_size
+        start = self.call("PATCH", f"{UPLOAD}/{file_id}", params={"uploadType": "resumable", "fields": FIELDS},
+                          headers={"X-Upload-Content-Type": mime, "X-Upload-Content-Length": str(size)}, json={})
+        return self._send_content(start.headers["Location"], path, size, mime)
+
+    def _send_content(self, address: str, path: Path, size: int, mime: str) -> dict:
+        if size == 0:
+            return self.call("PUT", address, headers={"Content-Type": mime}, data=b"").json()
+        position = 0
+        with open(path, "rb") as stream:
+            while True:
+                stream.seek(position)
+                chunk = stream.read(CHUNK)
+                answer = self.call("PUT", address, accept=(200, 201, 308), data=chunk, headers={
+                    "Content-Type": mime, "Content-Range": f"bytes {position}-{position + len(chunk) - 1}/{size}"})
+                if answer.status_code != 308:
+                    return answer.json()
+                kept = answer.headers.get("Range")   # Drive may keep less than was sent
+                position = int(kept.rsplit("-", 1)[1]) + 1 if kept else 0
+
+
+def folders(drive: Drive) -> dict:
+    known = settings.load().get("drive_folders")
+    if not known:
+        top = drive.folder("WhatsApp Archive")
+        known = {"top": top, "media": drive.folder("Media", top), "app": drive.folder("Phone app data", top)}
+        settings.save(drive_folders=known)
+    return known
+
+
+def upload_media(archive: Archive, drive: Drive, parent: str, progress=lambda done, total, size: None) -> int:
+    db = archive.db
+    missing = db.execute("SELECT count(*) FROM media WHERE drive_id IS NULL").fetchone()[0]
+    if missing:
+        ids = iter(drive.new_ids(missing))
+        for (sha,) in db.execute("SELECT sha FROM media WHERE drive_id IS NULL").fetchall():
+            db.execute("UPDATE media SET drive_id = ? WHERE sha = ?", (next(ids), sha))
+        db.commit()                                  # remembered before anything is sent
+    todo = db.execute("""
+        SELECT media.*, max(messages.ts) AS ts, chats.name AS chat FROM media
+        LEFT JOIN messages ON messages.media = media.sha LEFT JOIN chats ON chats.jid = messages.chat
+        WHERE verified IS NULL GROUP BY media.sha ORDER BY ts DESC""").fetchall()
+    total, done, sent, wrong = len(todo), 0, 0, []
+
+    def one(row):
+        day = time.strftime("%Y-%m-%d", time.localtime(row["ts"])) if row["ts"] else "Profile photo"
+        chat = "".join(c for c in (row["chat"] or "") if c.isalnum() or c in " -_").strip()[:40]
+        name = " ".join(p for p in (day, chat, row["sha"][:8]) if p) + (f".{row['ext']}" if row["ext"] else "")
+        held = drive.send(archive.media_path(row["sha"], row["ext"]), row["drive_id"], name,
+                          (row["mime"] or "").split(";")[0] or "application/octet-stream", parent)
+        return held.get("md5Checksum") == row["md5"] and int(held.get("size", -1)) == row["size"]
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        jobs = {pool.submit(one, row): row for row in todo}
+        for job in as_completed(jobs):
+            row = jobs[job]
+            if job.result():
+                db.execute("UPDATE media SET verified = ? WHERE sha = ?", (time.time(), row["sha"]))
+                db.commit()
+            else:
+                wrong.append(row["sha"])
+            done, sent = done + 1, sent + row["size"]
+            progress(done, total, sent)
+    if wrong:
+        raise RuntimeError(f"{len(wrong)} files did not match after upload and are not marked safe.")
+    return total
+
+
+def upload_package(archive: Archive, drive: Drive, parent: str, out: Path) -> dict:
+    """Send chats and thumbnails first and the index last, so phones never see a half-finished backup."""
+    index = export(archive, out)
+    held = settings.load().get("drive_package", {})
+    for entry in [index["database"], *index["packs"]]:
+        if entry["file"] not in held:
+            file_id = drive.new_ids(1)[0]
+            answer = drive.send(out / entry["file"], file_id, entry["file"], "application/octet-stream", parent)
+            if int(answer["size"]) != entry["size"]:
+                raise RuntimeError(f"{entry['file']} did not arrive complete")
+            held[entry["file"]] = file_id
+            settings.save(drive_package=held)
+        entry["id"] = held[entry["file"]]
+    index["created"] = time.time()
+    path = out / "index.json"
+    path.write_text(json.dumps(index))
+    if "index.json" in held:
+        drive.replace(path, held["index.json"], "application/json")
+    else:
+        file_id = drive.new_ids(1)[0]
+        drive.send(path, file_id, "index.json", "application/json", parent)
+        held["index.json"] = file_id
+        settings.save(drive_package=held)
+    return index
+
+
+def publish_key() -> None:
+    """Store the Drive key where only the signed-in owner of the archive can read it."""
+    saved = settings.load()
+    project = saved["firebase_project"]
+    client_id, secret = drive_login.app_client()
+    record = {"owner": saved["drive_account"], "client_id": client_id, "client_secret": secret,
+              "refresh_token": keychain.read(keychain.DRIVE_REFRESH_TOKEN),
+              "index_id": saved["drive_package"]["index.json"]}
+    owner = subprocess.run(["gcloud", "auth", "print-access-token"], text=True, capture_output=True, check=True)
+    answer = requests.patch(
+        f"https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents/private/drive",
+        headers={"Authorization": f"Bearer {owner.stdout.strip()}", "X-Goog-User-Project": project},
+        json={"fields": {name: {"stringValue": value} for name, value in record.items()}}, timeout=30)
+    if not answer.ok:
+        raise RuntimeError(f"The phone app could not be given access ({answer.status_code}).")
