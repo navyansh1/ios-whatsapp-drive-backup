@@ -71,7 +71,7 @@ final class Backup: ObservableObject {
         let saved = (try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]
         diskPath = saved?["disk_image"] as? String ?? ""
     }
-    /// For example "Navy2TB" for an external disk, or the folder's name on this Mac.
+    /// For example "Backup Disk" for an external disk, or the folder's name on this Mac.
     var diskName: String {
         let parts = diskPath.split(separator: "/").map(String.init)
         return parts.first == "Volumes" && parts.count > 1 ? parts[1] : parts.dropLast().last ?? "Not chosen"
