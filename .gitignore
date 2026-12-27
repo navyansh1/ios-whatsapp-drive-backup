@@ -10,6 +10,7 @@
 .vercel
 PLAN.md
 __pycache__/
+app/online/
 app/public/sample/
 design/*.png
 dist/

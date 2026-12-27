@@ -51,4 +51,6 @@ rm -rf "$APP"
 mv "$BUILD/My Attic.app" "$APP"
 OLD="$HOME/Applications/WA Backup.app"            # the name before it became My Attic
 [[ -d "$OLD" ]] && rm -rf "$OLD"
+"$ENGINE/.venv/bin/python" -c "import sys; sys.path.insert(0, sys.argv[1]); import settings; settings.save(source=sys.argv[2])" "$ENGINE" "$PWD"
 echo "Done. Open it from $APP"
+[[ -n $(plutil -extract firebase_project raw "$HOME/Library/Application Support/WA Backup/settings.json" 2>/dev/null) ]] || echo "Next, run the guided setup: ./setup.sh"

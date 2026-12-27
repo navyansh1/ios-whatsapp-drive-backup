@@ -68,11 +68,14 @@ def finish(code: str, verifier: str) -> str:
         return "The Google Drive box was not ticked. Open the link again and allow it."
     if "refresh_token" not in answer:
         return "Google did not send a lasting key. Open the link again."
+    if "refresh_token_expires_in" in answer:        # only sent while the project's sign-in is in testing
+        return ("Google would end this access after a week, because the project is still in testing. Open "
+                "console.cloud.google.com/auth/audience, press Publish app, then run the setup again.")
     keychain.save(keychain.DRIVE_REFRESH_TOKEN, answer["refresh_token"])
     return ""
 
 
-def main():
+def main(open_browser: bool = False):
     client_id, _ = app_client()
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
@@ -97,7 +100,7 @@ def main():
                 connected = not text
             message = text or "Google Drive is connected. You can close this page."
             print(message, flush=True)
-            page = f"<!doctype html><meta charset=utf-8><title>WA Backup</title><body style='font:20px -apple-system;margin:15vh auto;max-width:32em;text-align:center'>{message}"
+            page = f"<!doctype html><meta charset=utf-8><title>My Attic</title><body style='font:20px -apple-system;margin:15vh auto;max-width:32em;text-align:center'>{message}"
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
@@ -109,10 +112,13 @@ def main():
     server = HTTPServer(("localhost", 8765), Handler)
     server.timeout = WAIT_SECONDS
     server.handle_timeout = lambda: sys.exit("Nobody signed in, so the link was closed. Run this again for a new one.")
-    print("https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
+    link = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
         "client_id": client_id, "redirect_uri": REDIRECT, "response_type": "code", "scope": SCOPES,
         "access_type": "offline", "prompt": "consent select_account", "state": state,
-        "code_challenge": challenge, "code_challenge_method": "S256"}), flush=True)
+        "code_challenge": challenge, "code_challenge_method": "S256"})
+    print(link, flush=True)
+    if open_browser:
+        subprocess.run(["open", link])
     while not connected:
         server.handle_request()
 

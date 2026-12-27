@@ -24,6 +24,7 @@ final class Backup: ObservableObject {
     @Published var askPassword = false
     @Published var showSettings = false
     @Published var diskPath = ""
+    @Published var appAddress: URL?
     @Published var newPlace: URL?                 // chosen folder without an archive, waiting for a yes
     private var chosen: URL?
     private var process: Process?
@@ -40,6 +41,7 @@ final class Backup: ObservableObject {
 
     /// Looks for the iPhone and the disk every few seconds, away from the main thread.
     func watch() async {
+        if let at = CommandLine.arguments.firstIndex(of: "--demo") { return demo(CommandLine.arguments.dropFirst(at + 1).first ?? "ready") }
         while !Task.isCancelled {
             let script = engine.appending(path: "auto_start.sh").path
             let seen = await Task.detached { Self.shell(script, "look") }.value.split(separator: " ")
@@ -49,6 +51,15 @@ final class Backup: ObservableObject {
             }
             startIfAsked()
             try? await Task.sleep(for: .seconds(3))
+        }
+    }
+    /// Made-up states for screenshots: open with --demo ready, running or done. Starts nothing.
+    private func demo(_ state: String) {
+        phoneHere = true; diskHere = true; diskPath = "/Volumes/Backup Disk/Archive"; lastBackup = .now.addingTimeInterval(-26 * 3600)
+        if state == "running" { phase = .running; step = "phone"; text = "Copying from the iPhone"; percent = 64 }
+        if state == "done" {
+            phase = .done; lastBackup = .now
+            report = try? JSONDecoder().decode(Event.Report.self, from: Data(#"{"messages":184203,"chats":412,"files":21650,"size":18400000000,"never_on_phone":0}"#.utf8))
         }
     }
     var summary: String {
@@ -70,6 +81,7 @@ final class Backup: ObservableObject {
         let file = support.appending(path: "settings.json")
         let saved = (try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]
         diskPath = saved?["disk_image"] as? String ?? ""
+        appAddress = (saved?["app_url"] as? String).flatMap(URL.init(string:))
     }
     /// For example "Backup Disk" for an external disk, or the folder's name on this Mac.
     var diskName: String {
@@ -222,7 +234,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.top, backup.phase == .ready ? 50 : 18)
+            header.padding(.top, backup.phase == .ready ? 50 : 22)
             Group {
                 if backup.phase == .running { steps } else if let report = backup.report, backup.phase == .done { summary(report) }
             }
@@ -231,7 +243,7 @@ struct ContentView: View {
             buttons
             Spacer(minLength: 16)
             strip
-            footer.padding(.top, 30)
+            if backup.phase == .ready { footer.padding(.top, 30) }     // the other screens need the room
         }
         .padding(.horizontal, 30).padding(.bottom, 30)
         .frame(width: 460, height: 588)               // the title bar adds the rest; the sky runs behind it
@@ -253,7 +265,7 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) {}
         } message: { _ in Text("There is no archive in this place yet. The next backup will copy and upload everything again. Your current archive stays where it is.") }
         .onAppear {
-            backup.readAutomatic(); backup.readDisk()
+            if !CommandLine.arguments.contains("--demo") { backup.readAutomatic(); backup.readDisk() }
             if !still { withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) { drifting = true } }
         }
     }
@@ -291,7 +303,8 @@ struct ContentView: View {
                 Text(title).font(.display(40)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).id(title).transition(.opacity)
             }
             Text(detail).font(.system(size: 15)).foregroundStyle(look.muted).multilineTextAlignment(.center)
-                .frame(maxWidth: 350).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 350).fixedSize(horizontal: false, vertical: true).lineSpacing(3)
+                .padding(.top, backup.phase == .ready ? 18 : 0)
         }
     }
     private var symbol: String {
@@ -487,7 +500,7 @@ struct MenuItems: View {
         Divider()
         if backup.phase == .running { Button("Stop") { backup.stop() } } else { Button("Back up now") { show(); backup.start() } }
         Button("Open window") { show() }
-        Button("Read my chats") { if let url = URL(string: "https://myattic.navygeeks.in/app/") { NSWorkspace.shared.open(url) } }
+        if let url = backup.appAddress { Button("Read my chats") { NSWorkspace.shared.open(url) } }
         Divider()
         Button("Quit My Attic") { NSApp.terminate(nil) }
     }

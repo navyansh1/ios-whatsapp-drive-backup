@@ -3,9 +3,10 @@
 Stored in ~/Library/Application Support/WA Backup/settings.json
 """
 import json
+import os
 from pathlib import Path
 
-FOLDER = Path.home() / "Library" / "Application Support" / "WA Backup"
+FOLDER = Path(os.environ.get("WA_SUPPORT") or Path.home() / "Library" / "Application Support" / "WA Backup")
 FILE = FOLDER / "settings.json"
 DEFAULTS = {
     "disk_image": "",                       # encrypted disk image that holds the archive
