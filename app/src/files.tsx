@@ -8,7 +8,7 @@ import { player, sound } from './player';
 import { ShareButton, shareable, type Shareable } from './share';
 import { BASE, guessMime } from './source';
 import { source } from './store';
-import { back, Button, bytes, date, Glide, go, Icon, Loading, typeOf } from './ui';
+import { back, Button, bytes, date, fileName, Glide, go, Icon, Loading, typeOf } from './ui';
 
 interface File { name: string; ext: string; size: number; url: string | null; pdf: string | null; item?: Item }
 const SHEETS = ['xlsx', 'xls', 'xlsm', 'xlsb', 'csv', 'tsv', 'ods', 'numbers'];
@@ -247,7 +247,7 @@ export function FileScreen({ id, inside, path }: { id: number; inside: string | 
   useEffect(() => { setPages(''); }, [inside]);
   if (!item) return <section class="screen filescreen"><Waiting /></section>;
   const ext = (item.ext || endingOf(item.media_name ?? '')).toLowerCase(), url = source.mediaUrl(item);
-  const file: File = { name: item.media_name || 'Document', ext, size: item.size ?? 0, url, pdf: ext === 'pdf' ? url : source.copyUrl(item), item };
+  const file: File = { name: fileName(item), ext, size: item.size ?? 0, url, pdf: ext === 'pdf' ? url : source.copyUrl(item), item };
   return (
     <section class="screen filescreen">
       <header class="bar">

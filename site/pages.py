@@ -90,7 +90,7 @@ APP = {"@type": "SoftwareApplication", "@id": f"{SITE}/#app", "name": "My Attic"
        "description": "Free, open-source app that backs up WhatsApp from an iPhone to your own Google Drive, and a fast app to read and search the archive offline.",
        "featureList": ["Back up WhatsApp from iPhone to Google Drive", "Works without iCloud", "Copies only what is new", "Search all chats offline", "Opens photos, videos, voice notes, PDF, Word, PowerPoint and Excel files"],
        "downloadUrl": f"{REPO}/releases/latest/download/My-Attic-arm64.dmg", "softwareVersion": (HERE.parent / "VERSION").read_text().strip(), "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": f"{REPO}/blob/main/LICENSE", "author": {"@id": PERSON["@id"]}, "creator": {"@id": PERSON["@id"]}}
-VIDEO = {"@type": "VideoObject", "name": "WhatsApp backup with Google Drive on iPhones, in 29 seconds", "description": "My Attic backs up WhatsApp from an iPhone to Google Drive, and shows the chats, photos and documents in a fast app.", "thumbnailUrl": f"{SITE}/demo.webp", "contentUrl": f"{SITE}/demo.mp4", "uploadDate": "2026-12-27", "duration": "PT29S"}
+VIDEO = {"@type": "VideoObject", "name": "WhatsApp backup using Google Drive, in 29 seconds", "description": "My Attic backs up WhatsApp from an iPhone to Google Drive, and shows the chats, photos and documents in a fast app.", "thumbnailUrl": f"{SITE}/demo.webp", "contentUrl": f"{SITE}/demo.mp4", "uploadDate": "2026-12-27", "duration": "PT29S"}
 WEBSITE = {"@type": "WebSite", "@id": f"{SITE}/#website", "name": "My Attic", "url": f"{SITE}/", "inLanguage": "en", "publisher": {"@id": PERSON["@id"]}}
 
 plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text))  # noqa: E731
@@ -122,7 +122,7 @@ def head(title: str, about: str, path: str, structured: str, index: bool = True)
 {f'<link rel="canonical" href="{SITE}{path}">' if index else ''}
 <meta property="og:type" content="website"><meta property="og:site_name" content="My Attic"><meta property="og:locale" content="en_US">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{about}"><meta property="og:url" content="{SITE}{path}">
-<meta property="og:image" content="{SITE}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="My Attic: WhatsApp backup from iPhone to Google Drive">
+<meta property="og:image" content="{SITE}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="My Attic: WhatsApp backup using Google Drive">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{title}"><meta name="twitter:description" content="{about}"><meta name="twitter:image" content="{SITE}/og.jpg">
 <meta name="theme-color" content="#f6faff">
 <link rel="icon" href="/app/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/app/icon-pool.png">
@@ -141,7 +141,7 @@ def page(path: str, title: str, about: str, body: str, structured: str = "", ind
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     # front page
-    title = "WhatsApp Backup from iPhone to Google Drive | My Attic"
+    title = "WhatsApp Backup Using Google Drive for iPhone | My Attic"
     about = "Back up WhatsApp from iPhone to Google Drive without iCloud. Free, open-source Mac app: save chats, photos and videos, free up storage, search offline."
     assert len(title) <= 62 and len(about) <= 160, (len(title), len(about))
     front = (HERE / "index.html").read_text()

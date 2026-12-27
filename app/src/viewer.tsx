@@ -2,7 +2,7 @@
 import PhotoSwipe, { type SlideData } from 'photoswipe';
 import 'photoswipe/style.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { itemById, tabIndexOf, tabItems, tabTotal, type Item } from './db';
+import { itemById, itemsByIds, tabIndexOf, tabItems, tabTotal, type Item } from './db';
 import { player, type Player } from './player';
 import { ShareButton, shareable } from './share';
 import { source, thumb, thumbNow } from './store';
@@ -12,7 +12,7 @@ const PAGE = 40;
 type Slide = SlideData & { item?: Item; pending?: boolean };
 const who = (item: Item) => (item.from_me ? 'You' : item.sender_name ?? item.chat_name ?? '');
 
-export function Viewer({ id, chatId }: { id: number; chatId: number | null }) {
+export function Viewer({ id, chatId, order }: { id: number; chatId: number | null; order?: number[] | null }) {
   const holder = useRef<HTMLDivElement>(null);
   const swipe = useRef<PhotoSwipe | null>(null);
   const [item, setItem] = useState<Item | null>(null);
@@ -30,12 +30,14 @@ export function Viewer({ id, chatId }: { id: number; chatId: number | null }) {
       const opened = await itemById(id);
       if (!opened || gone) return;
       // Sent as photos and videos: swipe through all of them, newest first. Anything else stands alone.
-      const many = ['image', 'video', 'gif'].includes(opened.kind);
-      const [start, total] = many ? await Promise.all([tabIndexOf(opened, chatId), tabTotal(chatId, 'media')]) : [0, 1];
+      // From the storage screens, swipe in the order shown there.
+      const own = order?.includes(id) ? order : null;
+      const many = !!own || ['image', 'video', 'gif'].includes(opened.kind);
+      const [start, total] = own ? [own.indexOf(id), own.length] : many ? await Promise.all([tabIndexOf(opened, chatId), tabTotal(chatId, 'media')]) : [0, 1];
       const load = async (page: number) => {
         if (page < 0 || page * PAGE >= total || asked.has(page)) return;
         asked.add(page);
-        const items = many ? await tabItems(chatId, 'media', page * PAGE, PAGE) : [opened];
+        const items = own ? await itemsByIds(own.slice(page * PAGE, (page + 1) * PAGE)) : many ? await tabItems(chatId, 'media', page * PAGE, PAGE) : [opened];
         items.forEach((it, i) => held.set(page * PAGE + i, it));
         for (const holderSlide of swipe.current?.mainScroll.itemHolders ?? []) {
           const slide = holderSlide.slide;

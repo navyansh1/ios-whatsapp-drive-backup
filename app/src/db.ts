@@ -149,6 +149,22 @@ export const starred = () => query<Item>(`SELECT ${ITEM}, c.name AS chat_name FR
 export const itemById = async (id: number) => (await query<Item>(
   `SELECT ${ITEM}, c.name AS chat_name FROM messages m ${JOINS} JOIN chats c ON c.id = m.chat WHERE m.id = ?`, [id]))[0];
 
+/** One light row for every kept file, for the storage screens. */
+export interface Weight { id: number; chat: number; size: number; ts: number; kind: string; ext: string | null }
+export const weights = () => query<Weight>(`SELECT m.id, m.chat, f.size, m.ts, m.kind, f.ext FROM messages m
+  JOIN media f ON f.id = m.media WHERE m.tab IN ('media', 'docs', 'audio')`);
+export const chatSize = async (chat: number) => (await query<{ n: number | null }>(`SELECT sum(f.size) AS n FROM messages m
+  JOIN media f ON f.id = m.media WHERE m.chat = ? AND m.tab IN ('media', 'docs', 'audio')`, [chat]))[0].n ?? 0;
+/** What the archive really takes up: the same file in several chats is kept once. */
+export const driveSize = async () => (await query<{ n: number | null }>('SELECT sum(size) AS n FROM media'))[0].n ?? 0;
+/** These messages, in the order they were asked for. */
+export async function itemsByIds(ids: number[]): Promise<Item[]> {
+  if (!ids.length) return [];
+  const found = new Map((await query<Item>(`SELECT ${ITEM}, c.name AS chat_name FROM messages m ${JOINS} JOIN chats c ON c.id = m.chat
+    WHERE m.id IN (${ids.map(Number).join(',')})`)).map(item => [item.id, item]));
+  return ids.map(id => found.get(id)!).filter(Boolean);
+}
+
 /** Where an item sits in its gallery, counting from the newest. */
 export const tabIndexOf = async (item: Item, chat: number | null) => (await query<{ n: number }>(
   `SELECT count(*) AS n FROM messages m WHERE ${scope(chat)} AND (m.ts > ? OR (m.ts = ? AND m.id > ?))`,

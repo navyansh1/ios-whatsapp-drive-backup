@@ -8,6 +8,7 @@ import { GalleryScreen, InfoScreen } from './gallery';
 import { chats, phase, problem, progress, rev, start, update, updating } from './store';
 import { Avatar, bytes, describe, Glide, go, Icon, iconFor, leaving, listDate, Loading, mark, route, Skeleton, Spinner } from './ui';
 import { ShareSheet } from './share';
+import { orderFor, SizeGrid, StorageScreen } from './storage';
 import { BASE } from './source';
 import { connect, connected, finishSignIn, signIn, signOut } from './account';
 import { Flow } from './flow';
@@ -114,6 +115,7 @@ function Settings() {
           <button key={key} class={`choice ${look.value.icon === key ? 'on' : ''}`} aria-pressed={look.value.icon === key} onClick={() => change({ icon: key })}><img src={`${BASE}icon-${key}.png`} alt="" />{label}</button>))}</div>
         <p>iPhones only read the icon when a web app is added. To switch it, open My Attic in Safari, choose the icon here, then add it to your Home Screen again.</p></div>
       <div class="card"><div class="option"><Icon name="chat" /><span>{total.toLocaleString()} messages in {chats.value.length} chats</span></div>
+        <button class="option" onClick={() => go('/storage')}><Icon name="disk" /><span>Storage by chat</span><Icon name="right" size={16} /></button>
         <div class="option"><Icon name="document" /><span>Backup number</span><small>{rev}</small></div>
         <div class="option"><Icon name="image" /><span>Stored on this phone</span><small>{used == null ? <Spinner /> : bytes(used)}</small></div></div>
       <div class="card">
@@ -156,24 +158,32 @@ function App() {
   const parts = path.split('/').filter(Boolean);
   const chat = parts[0] === 'chat' ? chats.value.find(c => c.id === Number(parts[1])) : undefined;
   const section = parts[0] === 'chat' ? '' : parts[0] ?? '';
+  const storage = section === 'storage', under = useRef({ section: 'settings', tab: undefined as string | undefined });
   const viewAt = parts.findIndex(part => part === 'view' || part === 'file');
   const photo = parts[viewAt] === 'view', file = parts[viewAt] === 'file';
   const inner = chat ? parts.slice(2, viewAt < 0 ? undefined : viewAt) : [];
-  const tab = (chat ? inner[1] : parts[1]) as Tab | undefined;
-  const deep = !!chat || file;               // photos open over the screen they came from, which stays in view
+  const tab = (chat ? inner[1] : storage ? undefined : parts[1]) as Tab | 'sizes' | undefined;
+  // Storage slides over the screen it was opened from.
+  if (!storage && !chat) under.current = { section, tab };
+  const base = storage ? under.current : { section, tab };
+  const scope = storage && parts[1] && viewAt !== 1 ? parts[1] : tab === 'sizes' ? String(chat?.id) : null;
+  const weighed = scope ? chats.value.find(c => c.id === Number(scope)) ?? null : null;
+  const deep = !!chat || file || storage;               // photos open over the screen they came from, which stays in view
   return (
     <div class={`app ${deep ? 'deep' : ''}`}>
       <div class={`layer base ${deep ? 'behind' : ''}`} inert={deep || photo}><Flow on={!deep && !photo} />
-        <div class="page" key={section}>{section === 'media' ? <GalleryScreen chat={null} tab={tab ?? 'media'} /> : section === 'starred' ? <Starred /> : section === 'settings' ? <Settings /> : <ChatList />}</div>
+        <div class="page" key={base.section}>{base.section === 'media' ? <GalleryScreen chat={null} tab={(base.tab as Tab) ?? 'media'} /> : base.section === 'starred' ? <Starred /> : base.section === 'settings' ? <Settings /> : <ChatList />}</div>
         <Glide class="tabbar" role="navigation" label="Main" onPick={to => go(to, true)}
-          value={NAV.find(([to]) => (to === '/' ? !section : section === to.split('/')[1]))?.[0] ?? '/'}
+          value={NAV.find(([to]) => (to === '/' ? !base.section : base.section === to.split('/')[1]))?.[0] ?? '/'}
           items={NAV.map(([key, label, icon]) => ({ key, body: <><Icon name={icon} size={24} />{label}</> }))} />
       </div>
       <Layer open={!!chat} covered={inner.length > 0 || file}>{chat && <ChatLayer chat={chat} params={params} active={!inner.length && viewAt < 0} />}</Layer>
       <Layer open={!!chat && inner[0] === 'info'} covered={!!tab || file}>{chat && <InfoScreen chat={chat} />}</Layer>
-      <Layer open={!!chat && !!tab} covered={file}>{chat && tab && <GalleryScreen chat={chat} tab={tab} />}</Layer>
+      <Layer open={!!chat && !!tab} covered={file}>{chat && tab && (tab === 'sizes' ? <SizeGrid scope={String(chat.id)} chat={chat} base={`/chat/${chat.id}/info/sizes`} /> : <GalleryScreen chat={chat} tab={tab} />)}</Layer>
+      <Layer open={storage} covered={!!scope || file}><StorageScreen /></Layer>
+      <Layer open={storage && !!scope} covered={file}>{storage && scope && <SizeGrid key={scope} scope={scope} chat={weighed} base={`/storage/${scope}`} />}</Layer>
       <Layer open={file}>{file && (!FileScreen ? <section class="screen"><Loading /></section> : <FileScreen id={Number(parts[viewAt + 1])} inside={params.get('in')} path={path} />)}</Layer>
-      <Layer open={photo} kind="top">{photo && (!Viewer ? <section class="screen viewer early"><Loading label="Opening" /></section> : <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} />)}</Layer>
+      <Layer open={photo} kind="top">{photo && (!Viewer ? <section class="screen viewer early"><Loading label="Opening" /></section> : <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} order={scope ? orderFor(scope) : null} />)}</Layer>
       <ShareSheet />
     </div>
   );

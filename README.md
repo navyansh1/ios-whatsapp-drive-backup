@@ -1,4 +1,4 @@
-<h1 align="center">My Attic: WhatsApp backup with Google Drive on iPhones</h1>
+<h1 align="center">My Attic: WhatsApp backup using Google Drive</h1>
 
 <p align="center">
   Back up WhatsApp from iPhone to Google Drive, without iCloud. Then search and read every chat, photo and document, even offline.<br>
@@ -49,6 +49,7 @@ WhatsApp on iPhone backs up to iCloud only, and you cannot open that backup to r
 - Media, documents, links and voice notes for each person or group, with date and time
 - Photos and videos that swipe, pinch and close like in the Photos app
 - Opens PDF, Word, PowerPoint, Excel, CSV, text, code, notebooks and ZIP files, with the first page as a preview
+- See what takes up the space: chats by size, everything over 5 MB, sorted large to small
 - Share any file, or copy its Google Drive link
 - Replies, reactions, polls, calls and starred messages
 - Opens full-screen from the Home Screen, and chats work without internet

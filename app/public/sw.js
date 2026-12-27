@@ -1,6 +1,6 @@
 // Keeps the app working offline, and streams photos, videos and files from Google Drive.
 const BASE = new URL(self.registration.scope).pathname;      // such as /app/
-const SHELL = 'shell-v13';
+const SHELL = 'shell-v14';
 const LOOKS = ['grain.png', 'skies.webp', 'my-attic-display.woff2', 'icon-192.png', ...['pool', 'home', 'glass'].map(name => `icon-${name}.png`),
   ...['sky', 'water', 'cloud'].flatMap(name => [`look-${name}-light.webp`, `look-${name}-dark.webp`])].map(name => BASE + name);
 const MEDIA = 'media';

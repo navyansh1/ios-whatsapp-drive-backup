@@ -57,9 +57,17 @@ async function unpacked(stream: ReadableStream<Uint8Array>): Promise<ReadableStr
   return zipped ? whole.pipeThrough(new DecompressionStream('gzip') as any) as ReadableStream<Uint8Array> : whole;
 }
 
+let checked = 0;
+const EVERY = 10 * 60e3;
+// An app on the Home Screen can stay open for days, so look again when it is opened from the background.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && phase.value === 'ready' && Date.now() - checked > EVERY) void update();
+});
+
 /** Download the chats if Drive has a newer backup than this phone. Returns true when something changed. */
 export async function update(): Promise<boolean> {
   if (updating.value) return false;
+  checked = Date.now();
   updating.value = true;
   problem.value = '';
   try {

@@ -1,8 +1,8 @@
 // Contact info and the media gallery: months, dates, and a scrubber to jump through years quickly.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { groupPeople, tabCounts, tabItems, tabMonths, type Chat, type Item, type Tab } from './db';
+import { chatSize, groupPeople, tabCounts, tabItems, tabMonths, type Chat, type Item, type Tab } from './db';
 import { Voice } from './chat';
-import { Avatar, back, Button, bytes, clock, date, dateTime, DocIcon, fileName, Glide, go, Icon, month, open, PlayIcon, Skeleton, Spinner, tileDate, useThumb } from './ui';
+import { Avatar, back, Button, bytes, clock, date, dateTime, DocIcon, fileName, gigabytes, Glide, go, Icon, month, open, PlayIcon, Skeleton, Spinner, tileDate, useThumb } from './ui';
 
 const TABS: [Tab, string][] = [['media', 'Media'], ['docs', 'Docs'], ['links', 'Links'], ['audio', 'Audio']];
 const PAGE = 60, HEADER = 44, GAP = 2;
@@ -143,6 +143,7 @@ export function GalleryScreen({ chat, tab }: { chat: Chat | null; tab: Tab }) {
       <header class="bar">
         {chat && <Button icon="back" label="Back" onClick={back} />}
         <div class="title"><span><b>{chat ? chat.name : 'All media'}</b>{chat && <small>Media, docs, links and audio</small>}</span></div>
+        <Button icon="sort" label="Sort by size" onClick={() => go(chat ? `/chat/${chat.id}/info/sizes` : '/storage')} />
       </header>
       <Glide class="tabs" role="tablist" value={tab} items={TABS.map(([key, body]) => ({ key, body }))}
         onPick={key => go(chat ? `/chat/${chat.id}/info/${key}` : `/media/${key}`, true)} />
@@ -155,11 +156,13 @@ export function InfoScreen({ chat }: { chat: Chat }) {
   const [counts, setCounts] = useState<Partial<Record<Tab, number>> | null>(null);
   const [recent, setRecent] = useState<Item[]>([]);
   const [people, setPeople] = useState<{ name: string; n: number }[]>([]);
+  const [size, setSize] = useState<number | null>(null);
   const base = `/chat/${chat.id}/info`;
   useEffect(() => {
     let live = true;
     tabCounts(chat.id).then(rows => { if (live) setCounts(Object.fromEntries(rows.map(r => [r.tab, r.n]))); });
     tabItems(chat.id, 'media', 0, 8).then(items => { if (live) setRecent(items); });
+    chatSize(chat.id).then(n => { if (live) setSize(n); });
     if (chat.is_group) groupPeople(chat.id).then(p => { if (live) setPeople(p); });
     return () => { live = false; };
   }, [chat.id]);
@@ -176,6 +179,7 @@ export function InfoScreen({ chat }: { chat: Chat }) {
         </div>
         <div class="card">{([['docs', 'Documents', 'document'], ['links', 'Links', 'link'], ['audio', 'Voice messages and audio', 'audio']] as const).map(([key, label, icon]) => (
           <button key={key} class="option" onClick={() => go(`${base}/${key}`)}><Icon name={icon} /><span>{label}</span><small>{counts ? (counts[key] ?? 0).toLocaleString() : <Spinner />}</small><Icon name="right" size={16} /></button>))}</div>
+        <div class="card"><button class="option" onClick={() => go(`${base}/sizes`)}><Icon name="disk" /><span>Storage, large to small</span><small>{size == null ? <Spinner /> : gigabytes(size)}</small><Icon name="right" size={16} /></button></div>
         <div class="card"><button class="option" onClick={() => go(`/chat/${chat.id}?find=1`)}><Icon name="search" /><span>Search in this chat, or jump to a date</span><Icon name="right" size={16} /></button></div>
         {!!people.length && <div class="card"><h3>{people.length} people who wrote here</h3>{people.map(p => <div class="option" key={p.name}><Icon name="person" /><span>{p.name}</span><small>{p.n.toLocaleString()}</small></div>)}</div>}
       </div>
