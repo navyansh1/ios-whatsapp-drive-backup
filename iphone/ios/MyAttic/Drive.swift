@@ -59,7 +59,7 @@ actor Drive {
         defer { asking = nil }
         do { return try await job.value } catch let problem as Problem where problem.status == 400 {
             Key.save(nil)
-            throw Problem(401, "Access to Google Drive has ended. Please sign in again.")
+            throw Problem(401, "You were signed out of Google Drive. Please sign in again.")
         }
     }
     private static func form(_ address: String, _ fields: [String: String]) async throws -> [String: Any] {
@@ -87,13 +87,13 @@ actor Drive {
             if status == 200 { return data }
             if status != 401 { throw Problem(status, "Google Drive could not be reached.") }
         }
-        throw Problem(401, "Access to Google Drive has ended. Please sign in again.")
+        throw Problem(401, "You were signed out of Google Drive. Please sign in again.")
     }
     /// The newest list of what the Mac app has put in this person's Drive.
     func index() async throws -> Data {
         let query = "?q=" + "name = 'index.json' and trashed = false".addingPercentEncoding(withAllowedCharacters: .alphanumerics)! + "&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id)"
         let found = (try? JSONSerialization.jsonObject(with: try await data(query))) as? [String: Any], files = found?["files"] as? [[String: Any]]
-        guard let id = files?.first?["id"] as? String else { throw Problem(404, "There is no archive in this Google Drive yet. Make one with the free My Attic app for Mac, then come back.") }
+        guard let id = files?.first?["id"] as? String else { throw Problem(404, "There is no backup in this Google Drive yet. Make one with the free My Attic app for Mac, then come back.") }
         return try await data("/\(id)?alt=media")
     }
     func download(_ id: String, progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
@@ -107,9 +107,12 @@ actor Drive {
             }
             if status != 401 { throw Problem(status, "This file could not be loaded. Check your connection.") }
         }
-        throw Problem(401, "Access to Google Drive has ended. Please sign in again.")
+        throw Problem(401, "You were signed out of Google Drive. Please sign in again.")
     }
     func pieces(_ id: String, _ range: ClosedRange<Int>?) async throws -> AsyncThrowingStream<Part, Error> {
+        #if DEBUG
+        if let slow = Self.slow(id, range) { return slow }
+        #endif
         let request = try await ask("/\(id)?alt=media", range)
         return AsyncThrowingStream { flow in
             let job = URLSession.shared.dataTask(with: request), pipe = Pipe(flow)
@@ -118,6 +121,30 @@ actor Drive {
             job.resume()
         }
     }
+    #if DEBUG
+    /// For tests: "slow-<file>" is one of the sample videos, sent the way Drive sends it on a weak connection.
+    private static func slow(_ id: String, _ range: ClosedRange<Int>?) -> AsyncThrowingStream<Part, Error>? {
+        guard id.hasPrefix("slow-"), let all = try? Data(contentsOf: Files.web.appending(path: "sample/media/" + id.dropFirst(5))) else { return nil }
+        let speed = max(20, UserDefaults.standard.integer(forKey: "speed"))      // kilobytes a second
+        NSLog("SCREENS drive asked for %@", range.map { "\($0.lowerBound)-\($0.upperBound)" } ?? "all")
+        return AsyncThrowingStream { flow in
+            let job = Task {
+                try? await Task.sleep(for: .milliseconds(900))
+                flow.yield(.started)
+                var at = range?.lowerBound ?? 0
+                let end = min(range?.upperBound ?? all.count - 1, all.count - 1)
+                while at <= end, !Task.isCancelled {
+                    let next = min(end + 1, at + 16_000)
+                    flow.yield(.data(all.subdata(in: at..<next)))
+                    at = next
+                    try? await Task.sleep(for: .milliseconds(16_000 / speed))
+                }
+                flow.finish()
+            }
+            flow.onTermination = { _ in job.cancel() }
+        }
+    }
+    #endif
     private final class Pipe: NSObject, URLSessionDataDelegate {
         let flow: AsyncThrowingStream<Part, Error>.Continuation
         init(_ flow: AsyncThrowingStream<Part, Error>.Continuation) { self.flow = flow }
@@ -130,7 +157,7 @@ actor Drive {
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) { flow.yield(.data(data)) }
         func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) { if let error { flow.finish(throwing: error) } else { flow.finish() } }
     }
-    private final class Watcher: NSObject, URLSessionTaskDelegate {
+    private final class Watcher: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         let tell: @Sendable (Double) -> Void
         private var watching: NSKeyValueObservation?
         init(_ tell: @escaping @Sendable (Double) -> Void) { self.tell = tell }

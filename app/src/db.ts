@@ -49,6 +49,7 @@ async function ready(rev: number) {
   const copies = rev && (await query<{ n: number }>(`SELECT ${HAS} AS n`))[0].n;
   ITEM = copies ? `${ITEMS}, k.sha AS copy_sha, k.size AS copy_size, k.drive_id AS copy_drive` : ITEMS;
   JOINS = copies ? `${JOIN} LEFT JOIN media k ON k.id = f.copy` : JOIN;
+  everything = null;
   return rev;
 }
 export const openArchive = () => call<number>({ op: 'open' }).then(ready);
@@ -108,26 +109,41 @@ export const posAtDate = async (chat: number, ts: number) =>
     [chat, ts]))[0]?.pos ?? null;
 
 export const tabCounts = (chat: number) => query<{ tab: Tab; n: number }>(
-  'SELECT tab, count(*) AS n FROM messages WHERE chat = ? AND tab IS NOT NULL GROUP BY tab', [chat]);
+  "SELECT tab, count(*) AS n FROM messages WHERE chat = ? AND tab IS NOT NULL AND (tab <> 'media' OR media IS NOT NULL) GROUP BY tab", [chat]);
 
-export const tabTotal = async (chat: number | null, tab: Tab) => (await query<{ n: number }>(
-  `SELECT count(*) AS n FROM messages m WHERE ${scope(chat)}`, scoped(chat, tab)))[0].n;
+/** All photos and videos of all chats, newest first. A file that was sent to several chats is stored once, so it is shown once. */
+let everything: Promise<{ id: number; media: number; month: string }[]> | null = null;
+const all = () => everything ??= query<{ id: number; media: number; month: string }>(`
+  SELECT id, media, month FROM (SELECT m.id, m.media, m.ts, strftime('%Y-%m', m.ts, 'unixepoch', 'localtime') AS month,
+    row_number() OVER (PARTITION BY m.media ORDER BY m.ts DESC, m.id DESC) AS n FROM messages m WHERE m.tab = 'media' AND m.media IS NOT NULL)
+  WHERE n = 1 ORDER BY ts DESC, id DESC`).catch(error => { everything = null; throw error; });
+/** Photos and videos WhatsApp had not kept on the iPhone. Their messages are there, the files are not. */
+export const missing = async (chat: number | null) => (await query<{ n: number }>(
+  `SELECT count(*) AS n FROM messages m WHERE ${chat == null ? '' : 'm.chat = ? AND '}m.tab = 'media' AND m.media IS NULL`, chat == null ? [] : [chat]))[0].n;
+
+export const tabTotal = async (chat: number | null, tab: Tab) => (chat == null && tab === 'media' ? (await all()).length : (await query<{ n: number }>(
+  `SELECT count(*) AS n FROM messages m WHERE ${scope(chat, tab)}`, scoped(chat, tab)))[0].n);
 
 export const groupPeople = (chat: number) => query<{ name: string; n: number }>(`
   SELECT p.name, count(*) AS n FROM messages m JOIN people p ON p.id = m.sender
   WHERE m.chat = ? GROUP BY p.id ORDER BY n DESC LIMIT 200`, [chat]);
 
-const scope = (chat: number | null) => (chat == null ? 'm.tab = ?' : 'm.chat = ? AND m.tab = ?');
+const scope = (chat: number | null, tab: Tab) => `${chat == null ? 'm.tab = ?' : 'm.chat = ? AND m.tab = ?'}${tab === 'media' ? ' AND m.media IS NOT NULL' : ''}`;
 const scoped = (chat: number | null, tab: Tab) => (chat == null ? [tab] : [chat, tab]);
 
 /** Newest first. Only months and counts, so even a huge gallery lays out instantly. */
-export const tabMonths = (chat: number | null, tab: Tab) => query<{ month: string; n: number }>(`
-  SELECT strftime('%Y-%m', m.ts, 'unixepoch', 'localtime') AS month, count(*) AS n FROM messages m
-  WHERE ${scope(chat)} GROUP BY month ORDER BY month DESC`, scoped(chat, tab));
+export async function tabMonths(chat: number | null, tab: Tab): Promise<{ month: string; n: number }[]> {
+  if (chat != null || tab !== 'media') return query(`SELECT strftime('%Y-%m', m.ts, 'unixepoch', 'localtime') AS month, count(*) AS n FROM messages m
+    WHERE ${scope(chat, tab)} GROUP BY month ORDER BY month DESC`, scoped(chat, tab));
+  const months = new Map<string, number>();
+  for (const { month } of await all()) months.set(month, (months.get(month) ?? 0) + 1);
+  return [...months].map(([month, n]) => ({ month, n }));
+}
 
-export const tabItems = (chat: number | null, tab: Tab, offset: number, limit: number) => query<Item>(`
+export const tabItems = async (chat: number | null, tab: Tab, offset: number, limit: number): Promise<Item[]> => (chat == null && tab === 'media'
+  ? itemsByIds((await all()).slice(offset, offset + limit).map(row => row.id)) : query<Item>(`
   SELECT ${ITEM}, c.name AS chat_name FROM messages m ${JOINS} JOIN chats c ON c.id = m.chat
-  WHERE ${scope(chat)} ORDER BY m.ts DESC, m.id DESC LIMIT ? OFFSET ?`, [...scoped(chat, tab), limit, offset]);
+  WHERE ${scope(chat, tab)} ORDER BY m.ts DESC, m.id DESC LIMIT ? OFFSET ?`, [...scoped(chat, tab), limit, offset]));
 
 /** Every typed word must match; the last one also matches as a beginning, so results appear while typing. */
 export function searchTerms(input: string): string {
@@ -173,6 +189,6 @@ export async function itemsByIds(ids: number[]): Promise<Item[]> {
 }
 
 /** Where an item sits in its gallery, counting from the newest. */
-export const tabIndexOf = async (item: Item, chat: number | null) => (await query<{ n: number }>(
-  `SELECT count(*) AS n FROM messages m WHERE ${scope(chat)} AND (m.ts > ? OR (m.ts = ? AND m.id > ?))`,
-  [...scoped(chat, 'media'), item.ts, item.ts, item.id]))[0].n;
+export const tabIndexOf = async (item: Item, chat: number | null) => (chat == null ? (await all()).findIndex(row => row.media === item.media) : (await query<{ n: number }>(
+  `SELECT count(*) AS n FROM messages m WHERE ${scope(chat, 'media')} AND (m.ts > ? OR (m.ts = ? AND m.id > ?))`,
+  [...scoped(chat, 'media'), item.ts, item.ts, item.id]))[0].n);

@@ -12,7 +12,7 @@ export async function choose(next: Language | null, again = true) {
   if (native) await ask('language', { code: next === 'pt' ? 'pt-BR' : next ?? '' }).catch(() => {});
   if (again) location.reload();
 }
-const files = import.meta.glob<{ default: Record<string, string> }>('./words/*.json');
+const files = import.meta.glob<{ default: Record<string, string> }>('./words/??.json');
 const table = language === 'en' ? {} : await files[`./words/${language}.json`]().then(file => file.default, () => ({}));
 
 /** A text in the current language. {0}, {1} … are filled in. */

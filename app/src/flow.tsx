@@ -23,20 +23,30 @@ function ready() {
 }
 
 export function Flow({ on = true }: { on?: boolean }) {
-  const holder = useRef<HTMLDivElement>(null), id = useRef(0);
+  const holder = useRef<HTMLDivElement>(null), id = useRef(0), shown = useRef(on);
+  shown.current = on;
   useEffect(() => {
     if (!able) return;
-    const box = holder.current!, canvas = document.createElement('canvas'), mine = id.current = ++count, w = ready();
+    const box = holder.current!, w = ready();
     const size = () => ({ width: Math.max(1, Math.round(box.clientWidth * 1.5)), height: Math.max(1, Math.round(box.clientHeight * 1.5)) });
-    const heard = ({ data }: MessageEvent) => { if (data.id === mine) { if (data.failed) canvas.remove(); else canvas.classList.add('on'); } };
+    let canvas: HTMLCanvasElement, first = true, tries = 5, timer = 0;
+    const start = () => {
+      canvas = document.createElement('canvas');
+      box.append(canvas);
+      const off = canvas.transferControlToOffscreen();
+      w.postMessage({ id: id.current = ++count, canvas: off, on: shown.current, ...size() }, [off]);
+    };
+    const heard = ({ data }: MessageEvent) => {
+      if (data.id !== id.current) return;
+      if (!data.failed) return canvas.classList.add('on');
+      canvas.remove();                                   // the still picture behind it stays
+      if (data.again && tries-- > 0) timer = window.setTimeout(start, 1200);
+    };
     w.addEventListener('message', heard);
-    box.append(canvas);
-    const off = canvas.transferControlToOffscreen();
-    w.postMessage({ id: mine, canvas: off, on: true, ...size() }, [off]);
-    let first = true;
-    const watch = new ResizeObserver(() => { if (first) first = false; else w.postMessage({ id: mine, ...size() }); });
+    start();
+    const watch = new ResizeObserver(() => { if (first) first = false; else w.postMessage({ id: id.current, ...size() }); });
     watch.observe(box);
-    return () => { watch.disconnect(); w.removeEventListener('message', heard); w.postMessage({ gone: mine }); canvas.remove(); };
+    return () => { clearTimeout(timer); watch.disconnect(); w.removeEventListener('message', heard); w.postMessage({ gone: id.current }); canvas.remove(); };
   }, []);
   // A covered screen rests, but only once it has slid out of sight.
   useEffect(() => {

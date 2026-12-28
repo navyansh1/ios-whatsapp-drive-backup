@@ -1,3 +1,6 @@
 // Google sign-in needs a client ID of your own: put a line such as "GOOGLE_CLIENT = 123-abc" in Google.xcconfig next to this file.
 GOOGLE_CLIENT = missing
 #include? "Google.xcconfig"
+
+// Only on the build service, which always runs CocoaPods. The app itself uses no pods.
+#include? "Pods/Target Support Files/Pods-MyAttic/Pods-MyAttic.release.xcconfig"

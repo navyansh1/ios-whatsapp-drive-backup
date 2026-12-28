@@ -20,6 +20,9 @@ const PATHS: Record<string, string> = {
   calendar: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4',
   share: 'M12 15V4M8 7l4-4 4 4M6 11H5v9h14v-9h-1', pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11ZM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
   phone: 'M6.5 3h3l1.5 4.5-2 1.5a12 12 0 0 0 6 6l1.5-2 4.5 1.5v3a2.5 2.5 0 0 1-2.7 2.5A17 17 0 0 1 4 5.7 2.5 2.5 0 0 1 6.5 3Z',
+  out: 'M8 16 16.500 7.500M9.500 7H17v7.500',
+  mail: 'M5 5.500h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM3.500 7.500l8.500 6.200 8.500-6.200',
+  help: 'M9 9.500a3 3 0 1 1 4.300 2.700c-.9.45-1.300 1-1.300 2M12 17.500h.01M12 21.500a9.500 9.500 0 1 0 0-19 9.500 9.500 0 0 0 0 19Z',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
 };
 export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
@@ -92,10 +95,12 @@ export function Glide<T extends string>({ items, value, onPick, class: name, rol
 
 // --- dates ---------------------------------------------------------------------------------------
 const f = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options);
-const timeFormat = f({ hour: 'numeric', minute: '2-digit', ...(['en', 'hi'].includes(language) ? { hour12: true } : {}) });
-const dayFormat = f({ day: 'numeric', month: 'short', year: 'numeric' });
+// Hindi speakers write 3:27 PM and whole month names, not the abbreviations a phone would pick.
+const timeFormat = new Intl.DateTimeFormat(language === 'hi' ? 'en-US' : locale, { hour: 'numeric', minute: '2-digit', ...(['en', 'hi'].includes(language) ? { hour12: true } : {}) });
+const brief = language === 'hi' ? 'long' : 'short';
+const dayFormat = f({ day: 'numeric', month: brief, year: 'numeric' });
 const longDay = f({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const shortDay = f({ day: 'numeric', month: 'short' });
+const shortDay = f({ day: 'numeric', month: brief });
 const monthFormat = f({ month: 'long', year: 'numeric' });
 const weekday = f({ weekday: 'long' });
 const at = (ts: number) => new Date(ts * 1000);
@@ -192,7 +197,7 @@ export function release(media: HTMLMediaElement) {
 
 /** The roof of the attic, drawn again and again while something is on its way. */
 export const Loading = ({ label, part }: { label?: string; part?: number }) => (
-  <div class="loading" role="status"><svg viewBox="0 0 60 38" aria-hidden="true"><path d="M7 32 30 9l23 23" /><path class="draw" pathLength={100} d="M7 32 30 9l23 23" /></svg>
+  <div class="loading" role="status"><i class="roof" aria-hidden="true"><b /></i>
     <span>{label ?? t('Loading')}{part ? ` ${Math.round(part * 100)}%` : ''}</span></div>);
 export const Spinner = ({ size = 18, label = t('Loading') }: { size?: number; label?: string }) => <span class="spinner" role="status" aria-label={label} style={{ width: size, height: size }} />;
 /** Grey shapes where rows are about to be. */

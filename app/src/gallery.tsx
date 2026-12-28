@@ -1,7 +1,8 @@
 // Contact info and the media gallery: months, dates, and a scrubber to jump through years quickly.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { chatSize, groupPeople, tabCounts, tabItems, tabMonths, type Chat, type Item, type Tab } from './db';
+import { chatSize, groupPeople, missing, tabCounts, tabItems, tabMonths, type Chat, type Item, type Tab } from './db';
 import { Voice } from './chat';
+import { aid } from './guide';
 import { locale, t } from './words';
 import { Avatar, back, Button, bytes, clock, date, dateTime, DocIcon, fileName, gigabytes, Glide, go, Icon, month, open, PlayIcon, Skeleton, Spinner, tileDate, useThumb } from './ui';
 
@@ -48,6 +49,7 @@ export function Gallery({ chat, tab, base }: { chat: Chat | null; tab: Tab; base
   const [view, setView] = useState({ top: 0, height: 0, width: 0 });
   const [, redraw] = useState(0);
   const [scrub, setScrub] = useState<string | null>(null);
+  const [absent, setAbsent] = useState(0);
   const pages = useRef(new Map<number, Item[] | 'loading'>());
   const chatId = chat?.id ?? null;
 
@@ -57,6 +59,7 @@ export function Gallery({ chat, tab, base }: { chat: Chat | null; tab: Tab; base
     setMonths(null);
     box.current?.scrollTo(0, 0);
     tabMonths(chatId, tab).then(m => { if (live) setMonths(m); });
+    if (tab === 'media') missing(chatId).then(n => { if (live) setAbsent(n); }, () => {});
     return () => { live = false; };
   }, [chatId, tab]);
 
@@ -126,6 +129,7 @@ export function Gallery({ chat, tab, base }: { chat: Chat | null; tab: Tab; base
         <div class="canvas" style={{ height: total }}>{drawn}</div>
         {!months && <Skeleton kind={tab === 'media' ? 'tiles' : 'lines'} count={tab === 'media' ? 18 : 9} />}
         {months && !months.length && <p class="empty">{t('Nothing here.')}</p>}
+        {months && !!absent && <button class="absent" onClick={() => { aid.value = 'missing'; }}>{t('{0} photos and videos are missing', absent.toLocaleString(locale))}<b>{t('Why?')}</b></button>}
       </div>
       {total > view.height * 2.5 && (
         <div class="scrubber" role="slider" aria-label={t('Jump through dates')} aria-valuenow={Math.round((view.top / span) * 100)}

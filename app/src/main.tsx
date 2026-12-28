@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { ask, GUIDE, native, news, ownBar, PRIVACY, sample, SUPPORT, type Facts } from './native';
+import { ask, EMAIL, MAKER, native, news, ownBar, RATE, sample, SITE, SUPPORT, type Facts } from './native';
 import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -14,6 +14,8 @@ import { BASE } from './source';
 import { choose, chosen, LANGUAGES, language, locale, t, type Language } from './words';
 import { connect, connected, finishSignIn, signIn, signOut } from './account';
 import { Flow } from './flow';
+import { Aid, aid, Guide, prepare, send } from './guide';
+import { PrivacyScreen } from './privacy';
 import { change, ICONS, look, MODES, THEMES } from './look';
 import './screen';
 import './style.css';
@@ -107,6 +109,14 @@ function Settings() {
   useEffect(() => { if (native) void ask<Facts>('facts').then(setFacts); }, []);
   useEffect(() => { void measure(); }, []);
   const total = chats.value.reduce((sum, c) => sum + c.total, 0);
+  // Opens a new email. A phone without a mail app gets the address copied instead.
+  const write = async () => {
+    const link = `mailto:${EMAIL}?subject=${encodeURIComponent(`My Attic ${facts?.version ?? ''}`.trim())}`;
+    if (!native) { location.href = link; return; }
+    if (await ask<boolean>('openurl', { url: link })) return;
+    await ask('copy', { text: EMAIL });
+    setNote(t('Write to {0}. The address was copied.', EMAIL));
+  };
   return (
     <section class="screen root"><header class="bar big"><h1>{t('Settings')}</h1></header><div class="scroll">
       <div class="card look"><h3>{t('Theme')}</h3>
@@ -126,17 +136,24 @@ function Settings() {
         <div class="option"><Icon name="image" /><span>{t('Stored on this phone')}</span><small>{used == null ? <Spinner /> : bytes(used)}</small></div></div>
       <div class="card">
         <button class="option" disabled={updating.value} onClick={async () => setNote(await update() ? t('Updated to the newest backup.') : problem.value || t('You already have the newest backup.'))}>{updating.value ? <Spinner size={22} /> : <Icon name="down" />}<span>{updating.value ? (progress.value ? t('Getting new messages, {0}%', Math.round(progress.value * 100)) : t('Checking…')) : t('Check for a newer backup')}</span></button>
-        <button class="option" onClick={async () => { await (native ? ask('clearmedia') : caches.delete('media')); await measure(); setNote(t('Opened photos and videos were cleared from this phone. They are still in your archive.')); }}><Icon name="close" /><span>{t('Free up space on this phone')}</span></button></div>
+        <button class="option" onClick={async () => { await (native ? ask('clearmedia') : caches.delete('media')); await measure(); setNote(t('Opened photos and videos were removed from this phone. They are still in your backup.')); }}><Icon name="close" /><span>{t('Free up space on this phone')}</span></button></div>
       {facts && <div class="card"><button class="option" role="switch" aria-checked={facts.lock} onClick={async () => { const lock = await ask<boolean>('lock', { on: !facts.lock }); setFacts({ ...facts, lock }); }}>
         <Icon name="lock" /><span>{t('Lock with Face ID')}</span><i class={`switch ${facts.lock ? 'on' : ''}`} /></button></div>}
       {native && sample.on && <div class="card"><button class="option" onClick={() => void signOut()}><Icon name="close" /><span>{t('Leave the sample chats')}</span></button></div>}
-      {!LOCAL && !(native && sample.on) && <div class="card"><button class="option" onClick={() => { if (confirm(native ? t('Sign out, end this app’s access to Google Drive, and delete all chats and media from this iPhone? Your archive in Google Drive stays as it is.') : t('Remove all chats and media from this phone? Your archive in Google Drive stays as it is.'))) void signOut(); }}><Icon name="person" /><span>{native ? t('Sign out and delete everything here') : t('Sign out and clear this phone')}</span></button></div>}
-      {native && <div class="card">
-        <a class="option" href={GUIDE} target="_blank" rel="noopener noreferrer"><Icon name="document" /><span>{t('How to make an archive')}</span><Icon name="right" size={16} /></a>
+      {!LOCAL && !(native && sample.on) && <div class="card"><button class="option" onClick={() => { if (confirm(native ? t('Sign out and delete all chats, photos and videos from this iPhone? Your backup in Google Drive stays safe.') : t('Remove all chats, photos and videos from this phone? Your backup in Google Drive stays safe.'))) void signOut(); }}><Icon name="person" /><span>{native ? t('Sign out and delete everything here') : t('Sign out and clear this phone')}</span></button></div>}
+      <div class="card">
+        <button class="option" onClick={() => { aid.value = 'guide'; }}><Icon name="help" /><span>{t('How to make a backup')}</span><Icon name="right" size={16} /></button>
         <a class="option" href={SUPPORT} target="_blank" rel="noopener noreferrer"><Icon name="chat" /><span>{t('Help and support')}</span><Icon name="right" size={16} /></a>
-        <a class="option" href={PRIVACY} target="_blank" rel="noopener noreferrer"><Icon name="lock" /><span>{t('Privacy policy')}</span><Icon name="right" size={16} /></a>
-        <div class="option"><Icon name="star" /><span>{t('Version')}</span><small>{facts?.version}</small></div></div>}
+        <button class="option" onClick={() => go('/privacy')}><Icon name="lock" /><span>{t('Privacy policy')}</span><Icon name="right" size={16} /></button>
+        </div>
+      <div class="card">
+        {native && <button class="option" onClick={() => void ask('openurl', { url: RATE })}><Icon name="star" /><span>{t('Rate My Attic')}</span><Icon name="right" size={16} /></button>}
+        <button class="option" onClick={() => void write()}><Icon name="mail" /><span>{t('Send feedback')}</span><Icon name="right" size={16} /></button>
+        <button class="option" onClick={() => void send()}><Icon name="share" /><span>{t('Share the app')}</span><Icon name="right" size={16} /></button>
+        <a class="option" href={SITE} target="_blank" rel="noopener noreferrer"><Icon name="link" /><span>{t('Website')}</span><Icon name="right" size={16} /></a>
+        {native && <div class="option"><Icon name="check" /><span>{t('Version')}</span><small>{facts?.version}</small></div>}</div>
       {note && <p class="empty">{note}</p>}
+      <a class="maker" href={MAKER} target="_blank" rel="noopener noreferrer">{t('Made by {0}', 'NavyGeeks')}<Icon name="out" size={16} /></a>
     </div></section>
   );
 }
@@ -146,7 +163,16 @@ const LOCAL = import.meta.env.DEV;                 // development uses the made-
 function Welcome() {
   const p = phase.value;
   const [busy, setBusy] = useState(false);
-  const [greeting, setGreeting] = useState(!chosen);           // the very first screen asks for the language
+  // The very first start: the language, then three pictures of how it works, then signing in.
+  const after = () => (localStorage.getItem('guided') ? 'in' : 'guide');
+  const [step, setStep] = useState<'language' | 'guide' | 'in'>(chosen ? after : 'language');
+  useEffect(() => { if (step === 'language' || step === 'guide') prepare(); }, []);
+  // Where the phone can do it, the icon travels from one page into the next. Elsewhere the new page rises in.
+  const turn = (to: typeof step) => {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return setStep(to);
+    document.startViewTransition(async () => { setStep(to); await new Promise(resolve => setTimeout(resolve)); });
+  };
+  const guided = () => { localStorage.setItem('guided', '1'); turn('in'); };
   const begin = () => {
     if (LOCAL || connected()) return void update();
     setBusy(true);
@@ -155,18 +181,22 @@ function Welcome() {
   };
   // Lets anyone look around before they have an archive of their own.
   const look_around = async () => { sample.set(true); problem.value = ''; await connect(); await update(); };
-  if (p === 'empty' && greeting) return <section class="screen welcome"><Flow /><img class="logo small" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
-    <h1>{t('Choose your language')}</h1>
-    <div class="languages">{[...LANGUAGES].sort((a, b) => Number(b[0] === language) - Number(a[0] === language)).map(([key, name]) =>
-      <button key={key} lang={key} class={key === language ? 'on' : ''} onClick={() => { void choose(key, key !== language); if (key === language) setGreeting(false); }}>{name}{key === language && <Icon name="check" size={18} />}</button>)}</div>
-    <small>{t('You can change it later in Settings.')}</small></section>;
+  if (p === 'empty') return <><section class="screen welcome first"><Flow /><div class="stage" key={step}>
+    {step === 'language' && <><div class="head"><img class="logo small" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" /><h1>{t('Choose your language')}</h1></div>
+      <div class="languages">{[...LANGUAGES].sort((a, b) => Number(b[0] === language) - Number(a[0] === language)).map(([key, name]) =>
+        <button key={key} lang={key} class={key === language ? 'on' : ''} onClick={() => { void choose(key, key !== language); if (key === language) turn(after()); }}>{name}{key === language && <Icon name="check" size={18} />}</button>)}</div></>}
+    {step === 'guide' && <><button class="skip" onClick={guided}>{t('Skip')}</button><Guide end={t('Start')} onDone={guided} /></>}
+    {step === 'in' && <><button class="iconbutton tongue left" aria-label={t('How to make a backup')} onClick={() => turn('guide')}><Icon name="help" /></button>
+      <button class="iconbutton tongue" aria-label={t('Language')} onClick={() => turn('language')}><Icon name="globe" /></button>
+      <div class="head"><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" /><p>{t('Sign in to read your chats')}</p></div>
+      <div class="deeds">{problem.value && <p class="error">{problem}</p>}
+        <button class="primary wide" disabled={busy} onClick={begin}>{LOCAL || connected() ? t('Get my chats') : busy ? <><Spinner /> {t('Opening Google')}</> : t('Sign in with Google')}</button>
+        {native && <button class="quiet" onClick={() => void look_around()}>{t('Look around with sample chats')}</button>}
+        <button class="tiny" onClick={() => go('/privacy')}>{t('Privacy policy')}</button></div></>}</div></section>
+    <Layer open={route.value === '/privacy'}><PrivacyScreen /></Layer></>;
   return <section class="screen welcome"><Flow /><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
-    {p === 'starting' && <Loading label={t('Opening your attic')} />}
-    {p === 'empty' && <><button class="iconbutton tongue" aria-label={t('Language')} onClick={() => setGreeting(true)}><Icon name="globe" /></button><p>{native ? t('Read and search the chat archive you keep in your own Google Drive, even without internet.') : t('Your chats are downloaded once and then open instantly, even without internet.')}</p>{problem.value && <p class="error">{problem}</p>}
-      <button class="primary" disabled={busy} onClick={begin}>{LOCAL || connected() ? t('Get my chats') : busy ? <><Spinner /> {t('Opening Google')}</> : t('Sign in with Google')}</button>
-      {native && <><button class="quiet" onClick={() => void look_around()}>{t('Look around with sample chats')}</button>
-        <small class="legal"><a href={GUIDE} target="_blank" rel="noopener noreferrer">{t('How to make an archive')}</a> · <a href={PRIVACY} target="_blank" rel="noopener noreferrer">{t('Privacy')}</a></small></>}</>}
-    {p === 'downloading' && <><Loading label={progress.value > 0.98 ? t('Putting your chats in place') : t('Getting your chats')} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
+    {p === 'starting' && <Loading label={t('Opening My Attic')} />}
+    {p === 'downloading' && <><Loading label={progress.value > 0.98 ? t('Almost ready') : t('Getting your chats')} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
     {p === 'failed' && <><p class="error">{problem}</p><button class="primary" onClick={() => location.reload()}>{t('Try again')}</button></>}
   </section>;
 }
@@ -183,18 +213,18 @@ function App() {
   const parts = path.split('/').filter(Boolean);
   const chat = parts[0] === 'chat' ? chats.value.find(c => c.id === Number(parts[1])) : undefined;
   const section = parts[0] === 'chat' ? '' : parts[0] ?? '';
-  const storage = section === 'storage', under = useRef({ section: 'settings', tab: undefined as string | undefined });
+  const storage = section === 'storage', privacy = section === 'privacy', under = useRef({ section: 'settings', tab: undefined as string | undefined });
   const viewAt = parts.findIndex(part => part === 'view' || part === 'file');
   const photo = parts[viewAt] === 'view', file = parts[viewAt] === 'file';
   const inner = chat ? parts.slice(2, viewAt < 0 ? undefined : viewAt) : [];
   const tab = (chat ? inner[1] : storage ? undefined : parts[1]) as Tab | 'sizes' | undefined;
   // Storage slides over the screen it was opened from.
-  if (!storage && !chat) under.current = { section, tab };
-  const base = storage ? under.current : { section, tab };
+  if (!storage && !privacy && !chat) under.current = { section, tab };
+  const base = storage || privacy ? under.current : { section, tab };
   const scope = storage && parts[1] && viewAt !== 1 ? parts[1] : tab === 'sizes' ? String(chat?.id) : null;
   const weighed = scope ? chats.value.find(c => c.id === Number(scope)) ?? null : null;
   const here = Math.max(0, NAV.findIndex(([to]) => base.section === to.split('/')[1]));
-  const deep = !!chat || file || storage;               // photos open over the screen they came from, which stays in view
+  const deep = !!chat || file || storage || privacy;               // photos open over the screen they came from, which stays in view
   return (
     <div class={`app ${deep ? 'deep' : ''}`}>
       <div class={`layer base ${deep ? 'behind' : ''}`} inert={deep || photo}><Flow on={!deep && !photo} />
@@ -207,10 +237,11 @@ function App() {
       <Layer open={!!chat && !!tab} covered={file}>{chat && tab && (tab === 'sizes' ? <SizeGrid scope={String(chat.id)} chat={chat} base={`/chat/${chat.id}/info/sizes`} /> : <GalleryScreen chat={chat} tab={tab} />)}</Layer>
       <Layer open={storage} covered={!!scope || file}><StorageScreen /></Layer>
       <Layer open={storage && !!scope} covered={file}>{storage && scope && <SizeGrid key={scope} scope={scope} chat={weighed} base={`/storage/${scope}`} />}</Layer>
+      <Layer open={privacy}><PrivacyScreen /></Layer>
       <Layer open={file}>{file && (!FileScreen ? <section class="screen"><Loading /></section> : <FileScreen id={Number(parts[viewAt + 1])} inside={params.get('in')} path={path} />)}</Layer>
       <Layer open={photo} kind="top">{photo && (!Viewer ? <section class="screen viewer early"><Loading label={t('Opening')} /></section> : <Viewer id={Number(parts[viewAt + 1])} chatId={chat?.id ?? null} order={scope ? orderFor(scope) : null} />)}</Layer>
-      <ShareSheet />
-      {ownBar && <OwnBar at={here} shown={!deep && !photo} />}
+      <ShareSheet /><Aid />
+      {ownBar && <OwnBar at={here} shown={!deep && !photo && !aid.value} />}
     </div>
   );
 }

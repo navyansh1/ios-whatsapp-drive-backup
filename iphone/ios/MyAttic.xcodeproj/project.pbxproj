@@ -1,22 +1,273 @@
 // !$*UTF8*$!
-{ archiveVersion = 1; classes = {}; objectVersion = 77; objects = {
-D517B2729E14EEE23A5CFABB = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist); target = 42AEFBAE01D2DFD981F7DA7D; };
-25D902C24283AB8CFBAC54DF = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (D517B2729E14EEE23A5CFABB); path = MyAttic; sourceTree = "<group>"; };
-2567A5EC9705EB7AC2C98403 = {isa = PBXFileReference; lastKnownFileType = folder; path = web; sourceTree = "<group>"; };
-CEA6D33D7BE3204333DD1ECA = {isa = PBXBuildFile; fileRef = 2567A5EC9705EB7AC2C98403; };
-D2A57DC1D883FD21FB995169 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyAttic.app; sourceTree = BUILT_PRODUCTS_DIR; };
-86024CAD1E83101D97359D73 = {isa = PBXGroup; children = (D2A57DC1D883FD21FB995169); name = Products; sourceTree = "<group>"; };
-FAD58DE7366495DB4650CFEF = {isa = PBXGroup; children = (A77C0F1600000000000000A1, 25D902C24283AB8CFBAC54DF, 2567A5EC9705EB7AC2C98403, 86024CAD1E83101D97359D73); sourceTree = "<group>"; };
-03C7C0ACE395D80182DB07AE = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-8FA14CDD754F91CC6554C9E7 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-4B43B0AEE35624CD95B91018 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (CEA6D33D7BE3204333DD1ECA); runOnlyForDeploymentPostprocessing = 0; };
-42AEFBAE01D2DFD981F7DA7D = {isa = PBXNativeTarget; buildConfigurationList = 313A21D5BADC6F5632238EBF; buildPhases = (03C7C0ACE395D80182DB07AE, 8FA14CDD754F91CC6554C9E7, 4B43B0AEE35624CD95B91018); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (25D902C24283AB8CFBAC54DF); name = MyAttic; productName = MyAttic; productReference = D2A57DC1D883FD21FB995169; productType = "com.apple.product-type.application"; };
-A77C0F1600000000000000A1 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
-46F86FAA6BBF9AC94A7E4595 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; }; buildConfigurationList = 288404204E3D452229308317; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, es, "pt-BR", de, it, fr, tr, hi); mainGroup = FAD58DE7366495DB4650CFEF; productRefGroup = 86024CAD1E83101D97359D73; projectDirPath = ""; projectRoot = ""; targets = (42AEFBAE01D2DFD981F7DA7D); };
-B69466B536F8CE43B6356EC1 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.4; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; DEBUG_INFORMATION_FORMAT = dwarf; ONLY_ACTIVE_ARCH = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
-64E1E1CBE1CA8E88EF3A838A = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.4; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; MARKETING_VERSION = 1.0; CURRENT_PROJECT_VERSION = 1; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; VALIDATE_PRODUCT = YES; }; name = Release; };
-626726E60BD1215F36719A30 = {isa = XCBuildConfiguration; baseConfigurationReference = A77C0F1600000000000000A1; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "home glass"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Accent; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MyAttic/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); PRODUCT_BUNDLE_IDENTIFIER = in.navygeeks.myattic; PRODUCT_NAME = MyAttic; TARGETED_DEVICE_FAMILY = 1; SUPPORTS_MACCATALYST = NO; }; name = Debug; };
-E7D707A26E7F7B6FF52C489C = {isa = XCBuildConfiguration; baseConfigurationReference = A77C0F1600000000000000A1; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "home glass"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Accent; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MyAttic/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); PRODUCT_BUNDLE_IDENTIFIER = in.navygeeks.myattic; PRODUCT_NAME = MyAttic; TARGETED_DEVICE_FAMILY = 1; SUPPORTS_MACCATALYST = NO; }; name = Release; };
-288404204E3D452229308317 = {isa = XCConfigurationList; buildConfigurations = (B69466B536F8CE43B6356EC1, 64E1E1CBE1CA8E88EF3A838A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-313A21D5BADC6F5632238EBF = {isa = XCConfigurationList; buildConfigurations = (626726E60BD1215F36719A30, E7D707A26E7F7B6FF52C489C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-}; rootObject = 46F86FAA6BBF9AC94A7E4595; }
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		CEA6D33D7BE3204333DD1ECA /* web in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 2567A5EC9705EB7AC2C98403 /* web */;
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A77C0F1600000000000000A1 /* App.xcconfig */ = {
+			isa = PBXFileReference;
+			path = App.xcconfig;
+			lastKnownFileType = text.xcconfig;
+			sourceTree = "<group>";
+		};
+		D2A57DC1D883FD21FB995169 /* MyAttic.app */ = {
+			isa = PBXFileReference;
+			path = MyAttic.app;
+			includeInIndex = 0;
+			explicitFileType = wrapper.application;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		2567A5EC9705EB7AC2C98403 /* web */ = {
+			isa = PBXFileReference;
+			path = web;
+			lastKnownFileType = folder;
+			sourceTree = "<group>";
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D517B2729E14EEE23A5CFABB /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 42AEFBAE01D2DFD981F7DA7D /* MyAttic */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		25D902C24283AB8CFBAC54DF /* MyAttic */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MyAttic;
+			exceptions = (
+				D517B2729E14EEE23A5CFABB /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8FA14CDD754F91CC6554C9E7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FAD58DE7366495DB4650CFEF = {
+			isa = PBXGroup;
+			sourceTree = "<group>";
+			children = (
+				A77C0F1600000000000000A1 /* App.xcconfig */,
+				25D902C24283AB8CFBAC54DF /* MyAttic */,
+				2567A5EC9705EB7AC2C98403 /* web */,
+				86024CAD1E83101D97359D73 /* Products */,
+			);
+		};
+		86024CAD1E83101D97359D73 /* Products */ = {
+			isa = PBXGroup;
+			name = Products;
+			children = (
+				D2A57DC1D883FD21FB995169 /* MyAttic.app */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* MyAttic */ = {
+			isa = PBXNativeTarget;
+			dependencies = (
+			);
+			buildConfigurationList = 313A21D5BADC6F5632238EBF /* Build configuration list for PBXNativeTarget "MyAttic" */;
+			productReference = D2A57DC1D883FD21FB995169 /* MyAttic.app */;
+			productType = "com.apple.product-type.application";
+			productName = MyAttic;
+			fileSystemSynchronizedGroups = (
+				25D902C24283AB8CFBAC54DF /* MyAttic */,
+			);
+			buildPhases = (
+				03C7C0ACE395D80182DB07AE /* Sources */,
+				8FA14CDD754F91CC6554C9E7 /* Frameworks */,
+				4B43B0AEE35624CD95B91018 /* Resources */,
+			);
+			name = MyAttic;
+			buildRules = (
+			);
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = 288404204E3D452229308317 /* Build configuration list for PBXProject "MyAttic" */;
+			projectDirPath = "";
+			hasScannedForEncodings = 0;
+			projectRoot = "";
+			knownRegions = (
+				en,
+				Base,
+				es,
+				"pt-BR",
+				de,
+				it,
+				fr,
+				tr,
+				hi,
+			);
+			productRefGroup = 86024CAD1E83101D97359D73 /* Products */;
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* MyAttic */,
+			);
+			attributes = {
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					42AEFBAE01D2DFD981F7DA7D = {
+						CreatedOnToolsVersion = 27.0;
+					};
+				};
+				BuildIndependentTargetsInParallel = 1;
+			};
+			developmentRegion = en;
+			mainGroup = FAD58DE7366495DB4650CFEF;
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4B43B0AEE35624CD95B91018 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CEA6D33D7BE3204333DD1ECA /* web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		03C7C0ACE395D80182DB07AE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		64E1E1CBE1CA8E88EF3A838A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MARKETING_VERSION = 1.0;
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
+				VALIDATE_PRODUCT = YES;
+				CURRENT_PROJECT_VERSION = 1;
+			};
+			name = Release;
+		};
+		626726E60BD1215F36719A30 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A77C0F1600000000000000A1 /* App.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = NO;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "home glass";
+				INFOPLIST_FILE = MyAttic/Info.plist;
+				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Accent;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = in.navygeeks.myattic;
+				PRODUCT_NAME = MyAttic;
+			};
+			name = Debug;
+		};
+		B69466B536F8CE43B6356EC1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ONLY_ACTIVE_ARCH = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				MARKETING_VERSION = 1.0;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
+				CURRENT_PROJECT_VERSION = 1;
+			};
+			name = Debug;
+		};
+		E7D707A26E7F7B6FF52C489C /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A77C0F1600000000000000A1 /* App.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = NO;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "home glass";
+				INFOPLIST_FILE = MyAttic/Info.plist;
+				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Accent;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = in.navygeeks.myattic;
+				PRODUCT_NAME = MyAttic;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		288404204E3D452229308317 /* Build configuration list for PBXProject "MyAttic" */ = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				B69466B536F8CE43B6356EC1 /* Debug */,
+				64E1E1CBE1CA8E88EF3A838A /* Release */,
+			);
+		};
+		313A21D5BADC6F5632238EBF /* Build configuration list for PBXNativeTarget "MyAttic" */ = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				626726E60BD1215F36719A30 /* Debug */,
+				E7D707A26E7F7B6FF52C489C /* Release */,
+			);
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

@@ -24,7 +24,7 @@ export function driveToken(fresh = false): Promise<string> {
     });
     const body = await answer.json();
     if (!answer.ok) {
-      if (body.error === 'invalid_grant') { forget(); throw new Error(t('Access to Google Drive has ended. Please sign in again.')); }
+      if (body.error === 'invalid_grant') { forget(); throw new Error(t('You were signed out of Google Drive. Please sign in again.')); }
       throw new Error(t('Google Drive could not be reached.'));
     }
     pass = { token: body.access_token, until: Date.now() + (body.expires_in - 300) * 1000 };
@@ -86,8 +86,8 @@ export async function finishSignIn(): Promise<boolean> {
     `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/private/drive`,
     { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
   await auth.signOut(instance);                                 // only needed for that one read
-  if (answer.status === 403) throw new Error(t('This Google account does not own this archive.'));
-  if (!answer.ok) throw new Error(t('The archive is not ready yet. Run a backup on your Mac first.'));
+  if (answer.status === 403) throw new Error(t('This backup belongs to another Google account.'));
+  if (!answer.ok) throw new Error(t('There is no backup yet. Make one on your Mac first.'));
   const { fields } = await answer.json();
   key = Object.fromEntries(['client_id', 'client_secret', 'refresh_token', 'index_id']
     .map(name => [name, fields[name].stringValue])) as unknown as Key;
@@ -99,8 +99,10 @@ export async function finishSignIn(): Promise<boolean> {
 /** Remove the chats, media and Drive key from this phone. The archive in Drive is not touched. */
 export async function signOut() {
   if (native) {
+    const keep = sample.on ? ['language', 'guided', 'look'].map(name => [name, localStorage.getItem(name)] as const) : [];      // only looking around: no need to ask everything again
     await ask('signout');                  // also ends the access at Google
     localStorage.clear();
+    for (const [name, value] of keep) if (value) localStorage.setItem(name, value);
     return location.reload();
   }
   forget();

@@ -56,7 +56,7 @@ export function StorageScreen() {
       <div class="scroll">
         {!list ? <Skeleton kind="rows" count={10} /> : <>
           <div class="card total"><b>{gigabytes(sum(list))}</b><p>{t('{0} files in {1} chats', list.length.toLocaleString(locale), sizes.size.toLocaleString(locale))}</p>
-            {kept != null && kept < sum(list) * 0.99 && <small>{t('They take up {0} in your Google Drive, because a file sent to several chats is kept once.', gigabytes(kept))}</small>}</div>
+            {kept != null && kept < sum(list) * 0.99 && <small>{t('They use {0} in your Google Drive. A file sent to many chats is saved only once.', gigabytes(kept))}</small>}</div>
           {!!large.length && <button class="card big" onClick={() => go('/storage/large')}>
             <span class="option"><span>{t('Larger than 5 MB')}</span><small>{gigabytes(sum(large))}</small><Icon name="right" size={16} /></span>
             <span class="four">{biggest.map(item => <Small key={item.id} item={item} />)}</span></button>}
@@ -116,7 +116,7 @@ export function SizeGrid({ scope, chat, base }: { scope: string; chat: Chat | nu
   return (
     <section class="screen sizes">
       <header class="bar"><Button icon="back" label={t('Back')} onClick={back} />
-        <div class="title"><span><b>{chat ? chat.name : t('Larger than 5 MB')}</b><small>{list ? `${rows.length === 1 ? t('1 file') : t('{0} files', rows.length.toLocaleString(locale))} · ${t(SORTS.find(([k]) => k === sort.value)![1])}` : t('Adding up the sizes')}</small></span></div></header>
+        <div class="title"><span><b>{chat ? chat.name : t('Larger than 5 MB')}</b><small>{list ? `${rows.length === 1 ? t('1 file') : t('{0} files', rows.length.toLocaleString(locale))} · ${t(SORTS.find(([k]) => k === sort.value)![1])}` : t('Checking the sizes')}</small></span></div></header>
       <div class="gallerywrap">
         <div class="gallery" ref={box} onScroll={event => { const top = event.currentTarget.scrollTop; setView(v => ({ ...v, top })); }}>
           {!list ? <Skeleton kind="tiles" count={18} /> : <div class="canvas" style={{ height: Math.ceil(rows.length / columns) * step + 96 }}>{tiles}</div>}

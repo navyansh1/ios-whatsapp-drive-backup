@@ -4,6 +4,12 @@ import WebKit
 
 struct Screens: UIViewRepresentable {
     static let scheme = "attic"
+    static var now: Date {
+        #if DEBUG
+        if let clock = UserDefaults.standard.string(forKey: "clock").flatMap({ ISO8601DateFormatter().date(from: $0) }) { return clock }    // for pictures
+        #endif
+        return Date()
+    }
 
     func makeCoordinator() -> Bridge { Bridge() }
     func makeUIView(context: Context) -> Stage {
@@ -27,6 +33,9 @@ struct Screens: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         #if DEBUG
+        if UserDefaults.standard.string(forKey: "clock") != nil {
+            view.configuration.userContentController.addUserScript(WKUserScript(source: "{ const D = Date, gap = \(Self.now.timeIntervalSince1970 * 1000) - D.now(); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + gap); } static now() { return D.now() + gap; } }; }", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         if UserDefaults.standard.bool(forKey: "frames") {
             view.configuration.userContentController.addUserScript(WKUserScript(source: "let atticFrames = 0, atticLate = 0, atticAt = performance.now(); (function tick(now) { atticFrames++; atticLate = Math.max(atticLate, now - atticAt); atticAt = now; requestAnimationFrame(tick); })(atticAt); setInterval(() => { webkit.messageHandlers.attic.postMessage({ op: 'log', text: atticFrames / 2 + ' frames a second, longest wait ' + Math.round(atticLate) + ' ms' }); atticFrames = atticLate = 0; }, 2000)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }

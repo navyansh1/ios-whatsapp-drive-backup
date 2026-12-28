@@ -92,11 +92,12 @@ final class Archive: @unchecked Sendable {
     }
 
     /// Unpacks a newer set of chats and puts it in place only when it is whole.
-    func install(_ packed: URL) async throws -> Int {
+    func install(_ packed: URL, asIfToday now: Date? = nil) async throws -> Int {
         try await work {
             let fresh = Self.folder.appending(path: "chats.new")
             try? FileManager.default.removeItem(at: fresh)
             try Self.unpack(packed, to: fresh)
+            if let now { Self.move(fresh, to: now) }
             var check: OpaquePointer?
             let edition = sqlite3_open_v2(fresh.path, &check, SQLITE_OPEN_READONLY, nil) == SQLITE_OK ? Self.edition(check) : 0
             sqlite3_close(check)
@@ -106,6 +107,13 @@ final class Archive: @unchecked Sendable {
             _ = try FileManager.default.replaceItemAt(Self.file, withItemAt: fresh)
             return self.reopen()
         }
+    }
+    /// The sample chats were made once; this moves them so the newest message is a few minutes old.
+    private static func move(_ file: URL, to now: Date) {
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        guard sqlite3_open_v2(file.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { return }
+        sqlite3_exec(db, "CREATE TEMP TABLE gap AS SELECT \(now.timeIntervalSince1970 - 360) - max(last_ts) AS s FROM chats; UPDATE messages SET ts = ts + (SELECT s FROM gap); UPDATE chats SET last_ts = last_ts + (SELECT s FROM gap), first_ts = first_ts + (SELECT s FROM gap);", nil, nil, nil)
     }
     private static func unpack(_ packed: URL, to target: URL) throws {
         let source = try FileHandle(forReadingFrom: packed)

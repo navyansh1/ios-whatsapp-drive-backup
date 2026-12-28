@@ -151,7 +151,7 @@ export function ShareSheet() {
           <div class="progress"><span style={{ width: `${Math.max(3, job.part.value * 100)}%` }} /></div><button class="quiet" onClick={close}>{t('Cancel')}</button></>}
         {kind === 'ready' && <><small>{t('It’s here.')}</small><button class="primary" onClick={() => send(job)}><Icon name="share" size={18} /> {t('Share')}</button><button class="quiet" onClick={close}>{t('Not now')}</button></>}
         {kind === 'failed' && <><small>{t('It could not be loaded. Check your connection.')}</small><button class="primary" onClick={() => give(what)}>{t('Try again')}</button><button class="quiet" onClick={close}>{t('Close')}</button></>}
-        {kind === 'other' && <><small>{t('Your iPhone does not share this kind of file from here.')}</small>{what.drive && <a class="primary" href={driveLink(what)} target="_blank" rel="noopener noreferrer">Open it in Google Drive</a>}<button class="quiet" onClick={close}>{t('Close')}</button></>}
+        {kind === 'other' && <><small>{t('Your iPhone does not share this kind of file from here.')}</small>{what.drive && <a class="primary" href={driveLink(what)} target="_blank" rel="noopener noreferrer">{t('Open in Google Drive')}</a>}<button class="quiet" onClick={close}>{t('Close')}</button></>}
       </div>
     </div>
   );

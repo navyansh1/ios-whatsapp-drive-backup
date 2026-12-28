@@ -20,6 +20,8 @@ export const ownBar: boolean = native && !!(window as any).atticBar;
 const SAMPLE = 'sample-chats';
 export const sample = { on: native && localStorage.getItem(SAMPLE) === '1', set(on: boolean) { sample.on = on; if (on) localStorage.setItem(SAMPLE, '1'); else localStorage.removeItem(SAMPLE); } };
 export interface Facts { lock: boolean; icon: string; version: string }
-export const GUIDE = 'https://myattic.navygeeks.in/backup-whatsapp-iphone-to-google-drive/';
-export const PRIVACY = 'https://myattic.navygeeks.in/privacy/';
-export const SUPPORT = 'https://myattic.navygeeks.in/support/';
+export const SITE = 'https://myattic.navygeeks.in', MAKER = 'https://navygeeks.in', EMAIL = 'navygeeks@gmail.com';
+/** Opens the App Store right where a rating is written. */
+export const RATE = 'https://apps.apple.com/app/id6852869037?action=write-review';
+export const PRIVACY = `${SITE}/privacy/`;
+export const SUPPORT = `${SITE}/support/`;

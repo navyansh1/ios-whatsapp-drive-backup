@@ -60,49 +60,49 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guarda una foto o un vídeo de tu archivo cuando eliges Guardar en el menú de compartir."
+            "value": "Guarda una foto o un vídeo de tu copia cuando eliges Guardar."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salva uma foto ou um vídeo do seu arquivo quando você escolhe Salvar no menu de compartilhamento."
+            "value": "Salva uma foto ou um vídeo do seu backup quando você escolhe Salvar."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sichert ein Foto oder Video aus deinem Archiv, wenn du beim Teilen „Sichern“ wählst."
+            "value": "Sichert ein Foto oder Video aus deinem Backup, wenn du „Sichern“ wählst."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salva una foto o un video dal tuo archivio quando scegli Salva nel menu di condivisione."
+            "value": "Salva una foto o un video dal tuo backup quando scegli Salva."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistre une photo ou une vidéo de vos archives quand vous choisissez Enregistrer dans le menu de partage."
+            "value": "Enregistre une photo ou une vidéo de votre sauvegarde quand vous choisissez Enregistrer."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paylaşım menüsünde Kaydet’i seçtiğinizde arşivinizden fotoğraf veya video kaydeder."
+            "value": "Kaydet’i seçtiğinizde yedeğinizden fotoğraf veya video kaydeder."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "शेयर मेन्यू में सेव चुनने पर आपके आर्काइव से फ़ोटो या वीडियो सेव करता है।"
+            "value": "सेव चुनने पर आपके बैकअप से फ़ोटो या वीडियो सेव करता है।"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saves a photo or video from your archive when you choose Save in the share sheet."
+            "value": "Saves a photo or video from your backup when you choose Save."
           }
         }
       }

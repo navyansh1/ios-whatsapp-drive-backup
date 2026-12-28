@@ -1,0 +1,5 @@
+# The app uses no pods. The build service expects this file.
+platform :ios, '17.4'
+
+target 'MyAttic' do
+end

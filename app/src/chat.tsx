@@ -62,7 +62,7 @@ export function Voice({ item }: { item: Item }) {
 
 const Missing = ({ item }: { item: Item }) => (
   <div class="missing"><Icon name={iconFor(item.kind) ?? 'document'} size={20} />
-    <span>{describe(item.kind, item.media_name ?? '')}<small>{t('Was not on the phone at backup time')}</small></span></div>
+    <span>{describe(item.kind, item.media_name ?? '')}<small>{t('Was not on the phone during the backup')}</small></span></div>
 );
 
 function Picture({ item, base }: { item: Item; base: string }) {
@@ -279,7 +279,7 @@ export function ChatScreen({ chat, at, jumpId, initialQuery, find }: { chat: Cha
           <Button icon="up" label={t('Older match')} onClick={() => step(1)} disabled={!matches.length} />
           <Button icon="down" label={t('Newer match')} onClick={() => step(-1)} disabled={!matches.length} />
         </footer>
-      ) : <footer class="readonly">{t('Read-only archive')}</footer>}
+      ) : <footer class="readonly">{t('You can read and search here, not write')}</footer>}
     </section>
   );
 }

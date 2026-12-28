@@ -17,56 +17,37 @@ TODAY = time.strftime("%Y-%m-%d")
 GUIDE = "/backup-whatsapp-iphone-to-google-drive/"
 
 # --- questions, worded the way people search for them ------------------------------------------------
+# A " • " starts the next bullet point.
 FAQ = [
     ("Backing up", [
-        ("Can I back up WhatsApp from iPhone to Google Drive?",
-         "WhatsApp itself cannot do it: on an iPhone, its built-in backup goes to iCloud only. My Attic is a free Mac app that can. It reads WhatsApp from a normal local backup of your iPhone and saves your chats, photos, videos, voice notes and documents to your own Google Drive."),
-        ("How do I back up WhatsApp on iPhone without iCloud?",
-         f'Connect your iPhone to a Mac with a cable, open My Attic and press Back up now. It does not use iCloud at all, so it also works when your iCloud storage is full. The <a href="{GUIDE}">step-by-step guide</a> shows the setup.'),
-        ("How long does a WhatsApp backup take?",
-         "The first one is long, because everything is copied. On an iPhone 15 with 56 GB of data, copying took 38 minutes and uploading 34.5 GB took about 4 hours. The next backup took about 5 minutes on the phone, because only what is new is copied."),
-        ("Does the backup start by itself?",
-         "It can. Switch on automatic start, and a backup begins when your iPhone and your archive disk are both connected to the Mac. Apple still asks for your passcode on the iPhone each time."),
-        ("Do I need to jailbreak my iPhone?",
-         "No. My Attic uses Apple’s own local backup, the same kind Finder makes. It only reads from the iPhone and has no function that deletes or restores anything on it."),
-        ("Does it work with WhatsApp Business, Windows or Android?",
-         "Not at the moment. My Attic backs up the regular WhatsApp app from an iPhone, using a Mac with macOS 14 or later."),
+        ("Can I back up WhatsApp from iPhone to Google Drive?", "Yes, with My Attic, a free Mac app • On an iPhone, WhatsApp itself only backs up to iCloud • It saves chats, photos, videos, voice notes and documents"),
+        ("How do I back up WhatsApp on iPhone without iCloud?", f'Connect your iPhone to a Mac with a cable • Open My Attic and press Back up now • It works even when iCloud is full • See the <a href="{GUIDE}">guide</a>'),
+        ("How long does a WhatsApp backup take?", "First time: a few hours, because everything is copied • Later: a few minutes, only what is new • Example, iPhone 15 with 56 GB: 38 minutes to copy and 4 hours to upload"),
+        ("Does the backup start by itself?", "Yes, if you switch on automatic start • It begins when your iPhone and backup disk are connected to the Mac • Apple still asks for your passcode each time"),
+        ("Do I need to jailbreak my iPhone?", "No • My Attic uses Apple’s own local backup, the kind Finder makes • It only reads, and never deletes anything on the iPhone"),
+        ("Does it work with WhatsApp Business, Windows or Android?", "Not yet • It works with the regular WhatsApp app on an iPhone • You need a Mac with macOS 14 or later"),
     ]),
     ("Storage", [
-        ("How do I free up WhatsApp storage on iPhone without losing photos?",
-         "Back up first and wait until My Attic says every file was checked. Open a few old photos in the My Attic app to be sure. Then clear media in WhatsApp under Settings, Storage and data, Manage storage. The photos and videos stay in your Google Drive."),
-        ("If I delete a photo in WhatsApp, does it disappear from my archive?",
-         "No. The archive only grows. Photos, videos and messages you delete later stay in it."),
-        ("In what format is my WhatsApp backup saved in Google Drive?",
-         "Photos, videos, voice notes and documents are saved as ordinary files, such as JPG, MP4 and PDF, so you can open them directly in Google Drive. Your messages are saved as one compressed SQLite database, which the My Attic app opens and searches."),
-        ("How much Google Drive space do I need?",
-         "About as much as WhatsApp uses on your iPhone for media. The same photo forwarded to several chats is stored only once, so it is often less. You can see WhatsApp’s size under Settings, Storage and data."),
+        ("How do I free up WhatsApp storage on iPhone without losing photos?", "Back up, and wait until My Attic says all files were checked • Open a few old photos in My Attic to be sure • In WhatsApp: Settings, Storage and data, Manage storage • Clear photos and videos, not whole chats"),
+        ("If I delete a photo in WhatsApp, does it disappear from my backup?", "No • The backup only grows • What you delete later stays in it"),
+        ("In what format is my WhatsApp backup saved in Google Drive?", "Photos, videos and documents: normal files, such as JPG, MP4 and PDF • They open directly in Google Drive • Messages: one database file (SQLite) that My Attic opens and searches"),
+        ("How much Google Drive space do I need?", "About as much as WhatsApp’s media uses on your iPhone • Often less: a photo sent to several chats is saved once • See the size in WhatsApp: Settings, Storage and data"),
     ]),
     ("Reading and searching", [
-        ("How can I read a WhatsApp backup without WhatsApp?",
-         "With My Attic on your iPhone. It shows your chats like a messenger, searches every message as you type, and works offline once the chats are downloaded."),
-        ("Which files can I open in the WhatsApp chat viewer?",
-         "Photos, videos, voice notes, PDF, Word, PowerPoint, Excel, CSV, text, code and ZIP files open inside the app. Anything else can be handed to another app."),
-        ("Can I restore the backup into WhatsApp or move it to Android?",
-         "No. My Attic is an archive for reading, searching and keeping. To move chats to a new phone, use WhatsApp’s own transfer or its iCloud backup."),
-        ("Can I export a WhatsApp chat to PDF?",
-         "Not yet. You can save or share any photo, video or document from a chat."),
+        ("How can I read a WhatsApp backup without WhatsApp?", "Open My Attic on your iPhone • Your chats look like in a messenger • Search every message as you type • Works offline"),
+        ("Which files can I open in the WhatsApp chat viewer?", "Photos, videos and voice notes • PDF, Word, PowerPoint, Excel and CSV • Text, code and ZIP • Anything else opens in another app"),
+        ("Can I restore the backup into WhatsApp or move it to Android?", "No, My Attic is for reading, searching and keeping • For a new phone, use WhatsApp’s own transfer or its iCloud backup"),
+        ("Can I export a WhatsApp chat to PDF?", "Not yet • You can save or share any photo, video or document"),
     ]),
     ("Privacy and cost", [
-        ("Is My Attic really free?",
-         f'Yes. It is free and <a href="{REPO}">open source</a>, with no subscription and no ads. You only need enough Google Drive space for your media.'),
-        ("Is it safe? Who can see my chats?",
-         'Only you. Your files go from your Mac straight to your own Google Drive, and the copy on your disk is encrypted. No My Attic server sits in between. More on the <a href="/privacy/">privacy page</a>.'),
-        ("Does it ask for my WhatsApp login or verification code?",
-         "Never. My Attic does not log in to WhatsApp. It reads the backup that your own iPhone makes."),
-        ("Is My Attic an alternative to iMazing?",
-         "For keeping and reading WhatsApp chats, yes, and it is free and open source. iMazing is a paid app that does much more with an iPhone, such as moving WhatsApp to a new one."),
+        ("Is My Attic really free?", f'Yes: no subscription, no ads, <a href="{REPO}">open source</a> • You only need enough space in Google Drive'),
+        ("Is it safe? Who can see my chats?", 'Only you • Files go from your Mac straight to your Google Drive • The copy on your disk is encrypted • No server of ours sits in between • More on the <a href="/privacy/">privacy page</a>'),
+        ("Does it ask for my WhatsApp login or verification code?", "Never • It does not log in to WhatsApp • It reads the backup that your own iPhone makes"),
+        ("Is My Attic an alternative to iMazing?", "Yes, for keeping and reading WhatsApp chats • My Attic is free and open source • iMazing is paid and does more, such as moving WhatsApp to a new iPhone"),
     ]),
     ("About", [
-        ("Who made My Attic?",
-         'My Attic was made by Navyansh Kothari, also known as <a href="https://www.navygeeks.in/">NavyGeeks</a>.'),
-        ("Is My Attic made by WhatsApp?",
-         "No. It is an independent project and is not affiliated with WhatsApp, Meta, Apple or Google. Use it only for your own account and phone."),
+        ("Who made My Attic?", 'Navyansh Kothari, also known as <a href="https://www.navygeeks.in/">NavyGeeks</a>'),
+        ("Is My Attic made by WhatsApp?", "No, it is independent • Not affiliated with WhatsApp, Meta, Apple or Google • Use it only for your own account and phone"),
     ]),
 ]
 HOME_QUESTIONS = [0, 1, 6, 10, 14, 15]           # the ones shown on the front page
@@ -124,11 +105,24 @@ APP = {"@type": "SoftwareApplication", "@id": f"{SITE}/#app", "name": "My Attic"
 VIDEO = {"@type": "VideoObject", "name": "WhatsApp backup using Google Drive, in 29 seconds", "description": "My Attic backs up WhatsApp from an iPhone to Google Drive, and shows the chats, photos and documents in a fast app.", "thumbnailUrl": f"{SITE}/demo.webp", "contentUrl": f"{SITE}/demo.mp4", "uploadDate": "2026-12-27", "duration": "PT29S"}
 WEBSITE = {"@type": "WebSite", "@id": f"{SITE}/#website", "name": "My Attic", "url": f"{SITE}/", "inLanguage": [facts[1] for facts in LANGUAGES.values()], "publisher": {"@id": PERSON["@id"]}}
 
-plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text))  # noqa: E731
+plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text)).replace(" • ", ". ")  # noqa: E731
+
+
+def bullets(text: str, kind: str = "dots") -> str:
+    """Short points instead of a paragraph."""
+    points = text.split(" • ")
+    return f"<ul class=\"{kind}\">{''.join(f'<li>{point}</li>' for point in points)}</ul>" if len(points) > 1 else f"<p>{text}</p>"
+
+
+def sentences(text: str) -> str:
+    """The privacy policy is one text for the website and both apps. Here each of its sentences becomes a point."""
+    return " • ".join(part.strip().rstrip(".।") for part in re.split(r"(?<=[^\d][.।])\s+(?=[^a-zğışçöü\d])", text) if part.strip())
+
+
 data = lambda *parts: '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": list(parts)}, ensure_ascii=False).replace("</", "<\\/") + "</script>"  # noqa: E731
 questions = lambda pairs: {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": plain(a)}} for q, a in pairs]}  # noqa: E731
 trail = lambda name, path: {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "My Attic", "item": f"{SITE}/"}, {"@type": "ListItem", "position": 2, "name": name, "item": SITE + path}]}  # noqa: E731
-details = lambda pairs: '<div class="faq">' + "".join(f"<details><summary><h3>{q}</h3></summary><p>{a}</p></details>" for q, a in pairs) + "</div>"  # noqa: E731
+details = lambda pairs: '<div class="faq">' + "".join(f"<details><summary><h3>{q}</h3></summary>{bullets(a)}</details>" for q, a in pairs) + "</div>"  # noqa: E731
 
 def picker(kind: str, code: str) -> str:
     links = "".join(f'<a href="{address(kind, other)}" hreflang="{facts[1]}" lang="{facts[1]}"{" aria-current=page" if other == code else ""}>{facts[0]}</a>' for other, facts in LANGUAGES.items())
@@ -142,16 +136,11 @@ def header(kind: str, code: str) -> str:
 
 
 def footer(kind: str, code: str) -> str:
+    """Small on purpose. The languages are in the menu at the top of every page."""
     home, guide, faq, app, support, privacy = parts(code, "nav")
-    tongues = "".join(f'<a href="{address(kind, other)}" hreflang="{facts[1]}" lang="{facts[1]}">{facts[0]}</a>' for other, facts in LANGUAGES.items() if other != code)
     return f'''<footer>
-  <nav aria-label="{home}"><a href="{address("home", code)}">{home}</a><a href="{address("guide", code)}">{guide}</a><a href="{address("faq", code)}">{faq}</a><a href="/app/" rel="nofollow">{app}</a><a href="{address("support", code)}">{support}</a><a href="{address("privacy", code)}">{privacy}</a><a href="{REPO}">GitHub</a></nav>
-  <nav class="tongue" aria-label="Languages">{tongues}</nav>
-  <div class="made">
-    <img src="/app/icon-pool.png" width="42" height="42" alt="">
-    <div><b>{say(code, "made")} <a href="https://www.navygeeks.in/" rel="author">Navyansh Kothari</a></b><small>NavyGeeks · © 2026 My Attic</small></div>
-    <div class="reach"><a class="glass" href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a><a class="glass" href="https://www.linkedin.com/in/navyansh/">LinkedIn</a><a class="glass" href="https://www.youtube.com/@navygeeks">YouTube</a></div>
-  </div>
+  <nav aria-label="{home}"><a href="{address("guide", code)}">{guide}</a><a href="{address("faq", code)}">{faq}</a><a href="{address("support", code)}">{support}</a><a href="{address("privacy", code)}">{privacy}</a><a href="{REPO}">GitHub</a></nav>
+  <p class="made"><b>{say(code, "made")} <a href="https://www.navygeeks.in/" rel="author">NavyGeeks</a></b><span>Navyansh Kothari</span></p>
   <p class="note">{say(code, "note")}</p>
 </footer>'''
 
@@ -194,8 +183,8 @@ def home(code: str) -> None:
             "SECOND": f'<a class="glass" href="{APP_STORE or address("guide", code)}">{"App Store" if APP_STORE else parts(code, "menu")[0]}</a>',       # the web app is only for people with their own Google project
             "THEMES": "".join(f'<button data-theme="{name}" aria-pressed="{"true" if name == "sky" else "false"}">{label}</button>' for name, label in zip(("sky", "water", "cloud"), themes)),
             "DEMO": html.escape(say(code, "demo")), "ALT1": html.escape(alts[0]), "ALT2": html.escape(alts[1]), "ALT3": html.escape(alts[2]), "SHOTS": shots,
-            "FACTS": "".join(f"<div><h2>{name}</h2><p>{text}</p></div>" for name, text in (parts(code, f"f{n}") for n in (1, 2, 3))),
-            "FREEH": parts(code, "free")[0], "FREEP": parts(code, "free")[1], "TICKS": "".join(f"<li>{tick}</li>" for tick in parts(code, "ticks")),
+            "FACTS": "".join(f"<div><h2>{name}</h2>{bullets(text)}</div>" for name, text in (parts(code, f"f{n}") for n in (1, 2, 3))),
+            "FREEH": say(code, "free"), "TICKS": "".join(f"<li>{tick}</li>" for tick in parts(code, "ticks")),
             "GUIDE": address("guide", code), "SEE": say(code, "see"), "QUESTIONS": say(code, "questions"), "FAQ": details(chosen), "FAQPAGE": address("faq", code), "ALLQ": say(code, "allq")}
     for mark, text in body.items():
         assert f"<!--{mark}-->" in front, mark
@@ -206,26 +195,35 @@ def home(code: str) -> None:
 
 def faq(code: str) -> None:
     groups = "".join(f"<section><h2>{name}</h2>{details(group)}</section>" for name, group in FAQ) if code == "en" else details(asked(code))
-    save("faq", code, say(code, "q.title"), say(code, "q.about"), f'<main class="words wide"><h1>{say(code, "q.h1")}</h1><p class="lead">{say(code, "q.lead")}</p>{groups}<p class="more">{say(code, "q.more")}</p></main>',
+    save("faq", code, say(code, "q.title"), say(code, "q.about"), f'<main class="words wide"><h1>{say(code, "q.h1")}</h1>{groups}<p class="more">{say(code, "q.more")}</p></main>',
          data(questions(asked(code)), trail(say(code, "q.h1"), address("faq", code)), PERSON))
+
+
+# Dragging the app into the Applications folder, drawn, because the first step has no window of its own.
+INSTALL = '''<span class="install" aria-hidden="true"><img src="/app/icon-pool.png" width="86" height="86" alt=""><svg viewBox="0 0 40 24" width="40" height="24"><path d="M3 12h32M26 4l9 8-9 8"/></svg><svg class="folder" viewBox="0 0 96 80" width="92" height="77"><path d="M6 14a8 8 0 0 1 8-8h20l9 10h39a8 8 0 0 1 8 8v42a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8Z"/><path d="M36 58 48 34l12 24M40 51h16"/></svg></span>'''
 
 
 def guide(code: str) -> None:
     now, where = time.localtime(), address("guide", code)
     day = MONTHS[code].format(d=now.tm_mday, m=MONTH[code].split()[now.tm_mon - 1], y=now.tm_year)
-    steps = [parts(code, f"s{n}") for n in range(1, 7)]
+    steps = [parts(code, f"s{n}") for n in range(1, 6)]
     if not APP_STORE:
-        steps[4][1] += " " + say(code, "soon")
+        steps[3][1] += " • " + say(code, "soon").rstrip(".।")
     by, updated = parts(code, "g.by")
+    need, things = parts(code, "g.need")
     compare, versus = parts(code, "g.cmp")
-    rows = "".join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in (parts(code, f"c{n}") for n in range(1, 7)))
+    rows = "".join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in (parts(code, f"c{n}") for n in (2, 4, 5, 6)))
+    window = lambda name, title: f'<img src="/guide/{code}-{name}.webp" width="460" height="620" loading="lazy" alt="{html.escape(plain(title))}">'  # noqa: E731
+    shots = [INSTALL, window("setup", steps[1][0]), window("ready", steps[2][0]),
+             f'<img class="tall" src="/shots/{"" if code == "en" else code + "/"}sky-chat.webp" width="393" height="852" loading="lazy" alt="{html.escape(parts(code, "alts")[0])}">', window("done", steps[4][0])]
     save("guide", code, say(code, "g.title"), say(code, "g.about"),
          f'''<main class="words wide"><h1>{say(code, "g.h1")}</h1>
 <p class="lead">{say(code, "g.lead")}</p>
 <p class="by">{by} <a href="https://www.navygeeks.in/" rel="author">Navyansh Kothari</a> · {updated} <time datetime="{TODAY}">{day}</time></p>
-<h2>{say(code, "g.steps")}</h2><ol class="guide">{"".join(f'<li id="step-{n}"><h3>{name}</h3><p>{text}</p></li>' for n, (name, text) in enumerate(steps, 1))}</ol>
+<section class="need"><h2>{need}</h2>{bullets(things, "ticks")}</section>
+<ol class="steps">{"".join(f'<li id="step-{n}"><figure>{shots[n - 1]}</figure><div><h2>{name}</h2>{bullets(text)}</div></li>' for n, (name, text) in enumerate(steps, 1))}</ol>
 <h2>{compare}</h2>
-<p>{versus}</p>
+{bullets(versus)}
 <div class="tablewrap"><table class="compare"><thead><tr><th scope="col"></th><th scope="col">My Attic</th><th scope="col">{say(code, "g.icloud")}</th></tr></thead><tbody>{rows}</tbody></table></div>
 <h2>{say(code, "g.common")}</h2>{details(some(code, [2, 6, 8, 12]))}<p class="more"><a href="{address("faq", code)}">{say(code, "allq")}</a></p></main>''',
          data({"@type": "TechArticle", "headline": say(code, "g.h1"), "inLanguage": LANGUAGES[code][1], "datePublished": "2026-12-27", "dateModified": TODAY, "image": f"{SITE}/og.jpg", "mainEntityOfPage": SITE + where, "author": {"@id": PERSON["@id"]}, "publisher": {"@id": PERSON["@id"]}, "about": {"@id": f"{SITE}/#app"}},
@@ -236,8 +234,8 @@ def guide(code: str) -> None:
 def words(kind: str, code: str) -> None:
     """The privacy and support pages: a heading, and short sections."""
     k = kind[0] if kind == "privacy" else "u"
-    sections = "".join(f"<h2>{name}</h2><p>{text}</p>" for name, text in (parts(code, f"{k}{n}") for n in range(1, 20) if f"{k}{n}" in TEXTS[code]))
-    lead = f'<p class="lead">{say(code, f"{k}.lead")}</p>' if f"{k}.lead" in TEXTS[code] else ""
+    sections = "".join(f"<h2>{name}</h2>{bullets(sentences(text) if k == 'p' else text)}" for name, text in (parts(code, f"{k}{n}") for n in range(1, 20) if f"{k}{n}" in TEXTS[code]))
+    lead = bullets(sentences(say(code, f"{k}.lead"))) if f"{k}.lead" in TEXTS[code] else ""
     save(kind, code, say(code, f"{k}.title"), say(code, f"{k}.about"), f'<main class="words"><h1>{say(code, f"{k}.h1")}</h1>{lead}{sections}</main>', data(trail(say(code, f"{k}.h1"), address(kind, code)), PERSON))
 
 

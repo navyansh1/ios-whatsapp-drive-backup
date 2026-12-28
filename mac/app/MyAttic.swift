@@ -67,9 +67,9 @@ final class Backup: ObservableObject {
     private func snapshot(to file: String) {
         Task {
             try? await Task.sleep(for: .seconds(2))
-            guard let view = NSApp.windows.first(where: { $0.frame.width == 460 })?.contentView, let sheet = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { print("no window"); exit(1) }
+            guard let view = NSApp.windows.first(where: { $0.isVisible && Int($0.frame.width) == Int(ProcessInfo.processInfo.environment["WIDTH"] ?? "460") })?.contentView, let sheet = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { print("no window"); exit(1) }
             view.cacheDisplay(in: view.bounds, to: sheet)
-            if let chip = Flow.chip {
+            if ProcessInfo.processInfo.environment["FLOWS"] != nil, let chip = Flow.chip {
                 let painter = Flow.Painter(), screen = MTKView(frame: .zero, device: chip)
                 screen.colorPixelFormat = .bgra8Unorm
                 painter.prepare(screen)
@@ -88,6 +88,9 @@ final class Backup: ObservableObject {
     private func demo(_ state: String) {
         #if SNAPSHOT
         if let file = ProcessInfo.processInfo.environment["SNAPSHOT"] { snapshot(to: file) }
+        #endif
+        #if SNAPSHOT
+        if ProcessInfo.processInfo.environment["SHEET"] == "settings" { showSettings = true }
         #endif
         phoneHere = true; diskHere = true; looked = true; diskPath = "/Volumes/Backup Disk/Archive"; lastBackup = .now.addingTimeInterval(-26 * 3600)
         if state == "setup" { needsSetup = true; phoneHere = false; diskHere = false; diskPath = ""; lastBackup = nil }
@@ -153,6 +156,12 @@ final class Backup: ObservableObject {
         guard (try? Data(text.utf8).write(to: note)) != nil else { return fail("The setup could not be opened.", "") }
         try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: note.path)
         NSWorkspace.shared.open(note)
+    }
+    /// A hard drive is optional: the backup can also stay on this Mac, in your home folder, which iCloud leaves alone.
+    func keepHere() {
+        let place = FileManager.default.homeDirectoryForCurrentUser.appending(path: "My Attic Backup")
+        try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        start(["disk", place.path, "--create"])
     }
     func createArchive(at url: URL) { newPlace = nil; start(["disk", url.path, "--create"]) }
     func readAutomatic() { automatic = helper("status") == "on" }
@@ -286,6 +295,8 @@ struct ContentView: View {
     @EnvironmentObject private var backup: Backup
     @AppStorage("theme") private var theme = "sky"
     @AppStorage("language") private var language = ""
+    @AppStorage("guided") private var guided = false             // the three pictures were seen
+    @State private var showPrivacy = false
     @Environment(\.colorScheme) private var scheme
     @State private var password = ""
     @State private var again = ""
@@ -319,8 +330,11 @@ struct ContentView: View {
             .padding(.trailing, 16).offset(y: -18)
         }
         .id(language)                                 // a new language redraws every text
+        .overlay { if !guided && !language.isEmpty { Guide(look: look, theme: theme, end: t("Start")) { guided = true }.frame(maxWidth: .infinity, maxHeight: .infinity).background(alignment: .bottom) { backdrop.frame(width: 460, height: 620).clipped() }.transition(.opacity) } }
         .overlay { if language.isEmpty { LanguagePicker(look: look) { language = $0 }.frame(maxWidth: .infinity, maxHeight: .infinity).background(alignment: .bottom) { backdrop.frame(width: 460, height: 620).clipped() }.transition(.opacity) } }
         .animation(.easeInOut(duration: 0.4), value: language)
+        .animation(.easeInOut(duration: 0.4), value: guided)
+        .sheet(isPresented: $showPrivacy) { Privacy(look: look) { showPrivacy = false } }
         .sheet(isPresented: $backup.askPassword) { passwordSheet }
         .sheet(isPresented: $backup.showSettings) { settingsSheet }
         .alert(t("Start a new backup here?"), isPresented: Binding(get: { backup.newPlace != nil }, set: { if !$0 { backup.newPlace = nil } }), presenting: backup.newPlace) { url in
@@ -328,14 +342,24 @@ struct ContentView: View {
             Button(t("Cancel"), role: .cancel) {}
         } message: { _ in Text(t("There is no backup here yet. The next one will copy and upload everything again. Your current backup stays where it is.")) }
         .onAppear {
+            #if SNAPSHOT
+            showPrivacy = ProcessInfo.processInfo.environment["SHEET"] == "privacy"
+            #endif
             if !CommandLine.arguments.contains("--demo") { backup.readAutomatic(); backup.readDisk() }
         }
     }
 
+    private static let photographed: Bool = {
+        #if SNAPSHOT
+        true                                          // a photo of the window cannot see the graphics chip's drawing
+        #else
+        false
+        #endif
+    }()
     private var backdrop: some View {
         ZStack(alignment: .top) {
             look.paper
-            if Flow.chip != nil {
+            if Flow.chip != nil && !Self.photographed {
                 Flow(name: "look-\(theme)-\(scheme == .dark ? "dark" : "light")", paper: look.paperParts, still: still).frame(width: 460, height: 531)
             } else {
                 picture("look-\(theme)-\(scheme == .dark ? "dark" : "light")", "webp").resizable().aspectRatio(contentMode: .fit).frame(width: 460)
@@ -442,13 +466,16 @@ struct ContentView: View {
         } else {
             Button(backup.needsSetup ? (backup.signingIn ? t("Opening Google") : backup.account.isEmpty ? t("Sign in with Google") : t("Choose a disk")) : backup.phase == .problem ? t("Try again") : backup.phase == .done ? t("Back up again") : t("Back up now")) { backup.needsSetup ? backup.setUp() : backup.start() }
                 .buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction)
+            if backup.needsSetup && !backup.account.isEmpty && backup.diskPath.isEmpty && Google.client != nil {
+                Button(t("Keep it on this Mac")) { backup.keepHere() }.buttonStyle(.plain).font(.system(size: 14, weight: .semibold)).foregroundStyle(look.accent).padding(.top, 14)
+            }
         }
     }
     /// The two things a first backup needs. Each turns into a tick once it is done.
     private var setupSteps: some View {
         VStack(alignment: .leading, spacing: 15) {
             todo("person.crop.circle", backup.account.isEmpty ? "Google Drive" : backup.account, t("Your files go into your own Google Drive."), !backup.account.isEmpty)
-            todo("externaldrive.fill", backup.diskPath.isEmpty ? t("Backup disk") : backup.diskName, t("An external disk with room for your whole iPhone."), !backup.diskPath.isEmpty)
+            todo("externaldrive.fill", backup.diskPath.isEmpty ? t("Backup disk") : backup.diskName, t("A hard drive, or a folder on this Mac, with room for your whole iPhone."), !backup.diskPath.isEmpty)
             if !backup.note.isEmpty { Text(backup.note).font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).modifier(Glass(look: look)).animation(.spring(duration: 0.4), value: backup.account)
@@ -505,9 +532,20 @@ struct ContentView: View {
                 setting("bolt.fill", t("Start by itself"), t("When iPhone and disk are connected")) {
                     Toggle(t("Start by itself"), isOn: Binding(get: { backup.automatic }, set: { backup.setAutomatic($0) })).labelsHidden().toggleStyle(.switch).tint(look.accent)
                 }
+                line
+                setting("questionmark.circle.fill", t("How it works"), t("Three small pictures")) {
+                    Button(t("Show")) { backup.showSettings = false; guided = false }.buttonStyle(Small(look: look))
+                }
+                line
+                setting("hand.raised.fill", t("Privacy policy"), t("My Attic collects nothing")) {
+                    Button(t("Show")) { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showPrivacy = true } }.buttonStyle(Small(look: look))
+                }
             }
             .modifier(Glass(look: look))
-            HStack { Spacer(); Button(t("Done")) { backup.showSettings = false }.buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction) }
+            HStack {
+                Button { NSWorkspace.shared.open(URL(string: "https://navygeeks.in")!) } label: { HStack(spacing: 5) { Text(t("Made by {0}", "NavyGeeks")); Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)).foregroundStyle(look.accent) } }
+                    .buttonStyle(.plain).font(.system(size: 13, weight: .semibold)).foregroundStyle(look.muted)
+                Spacer(); Button(t("Done")) { backup.showSettings = false }.buttonStyle(Pill(look: look)).keyboardShortcut(.defaultAction) }
         }
         .padding(26).frame(width: 440).foregroundStyle(look.ink).background(look.paper)
     }

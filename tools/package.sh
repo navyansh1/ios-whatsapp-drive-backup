@@ -33,7 +33,8 @@ cp firestore.rules firebase.json firebase.hosting.json "$E/share/"
 echo "Mac app"
 swiftc -O -parse-as-library -target "$CHIP-apple-macos14" -o "$C/MacOS/MyAttic" mac/app/*.swift
 /usr/bin/strip -x "$C/MacOS/MyAttic" "$E/papers"
-cp app/public/look-*.webp app/public/grain.png mac/app/MyAtticDisplay.ttf mac/app/words.tsv "$C/Resources/"
+cp app/public/look-*.webp app/public/grain.png app/public/google-drive.png mac/app/MyAtticDisplay.ttf mac/app/words.tsv "$C/Resources/"
+for L in en es pt de it fr tr hi; do sed -n "s/^p[1-68]: /$L|/p" site/texts/$L.txt; done > "$C/Resources/privacy.txt"      # the website's privacy policy, for reading inside the app
 cp app/public/icon-512.png "$C/Resources/icon-app.png"
 mkdir -p "$B/icon.iconset"
 for size in 16 32 128 256 512; do sips -z $size $size app/public/icon-512.png --out "$B/icon.iconset/icon_${size}x${size}.png" >/dev/null; done

@@ -1,6 +1,7 @@
 // Where the archive comes from: made-up sample files during development, Google Drive for real use.
 import type { Item } from './db';
 import { ask } from './native';
+import { language } from './words';
 
 /** The folder this app is served from, such as /app/. */
 export const BASE = import.meta.env.BASE_URL;
@@ -19,12 +20,15 @@ export interface Source {
 }
 
 async function ok(response: Response): Promise<Response> {
-  if (!response.ok) throw new Error(`The archive could not be reached (${response.status}).`);
+  if (!response.ok) throw new Error('Google Drive could not be reached.');
   return response;
 }
 
 export const sampleSource: Source = {
-  index: async () => (await ok(await fetch(`${BASE}sample/index.json`, { cache: 'no-store' }))).json(),
+  index: async () => {                    // the made-up chats exist in every language of the app
+    const own = language === 'en' ? null : await fetch(`${BASE}sample/index-${language}.json`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    return own ?? (await ok(await fetch(`${BASE}sample/index.json`, { cache: 'no-store' }))).json();
+  },
   open: async ({ file }) => ok(await fetch(`${BASE}sample/${file}`)),
   mediaUrl: item => (item.sha ? `${BASE}sample/media/${item.sha}.${item.ext}` : null),
   copyUrl: item => (item.copy_sha ? `${BASE}sample/media/${item.copy_sha}.pdf` : null),

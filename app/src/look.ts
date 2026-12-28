@@ -2,7 +2,7 @@
 import { effect, signal } from '@preact/signals';
 import { ask, native } from './native';
 
-export const THEMES = [['sky', 'Blue sky'], ['water', 'Clear water'], ['cloud', 'Iridescent']] as const;
+export const THEMES = [['sky', 'Blue sky'], ['water', 'Clear water'], ['cloud', 'Pastel']] as const;
 export const MODES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']] as const;
 export const ICONS = [['pool', 'Pool'], ['home', 'Home bubble'], ['glass', 'Glass home']] as const;
 type Key<T extends readonly (readonly [string, string])[]> = T[number][0];
@@ -39,7 +39,7 @@ effect(() => {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.mode = mode === 'auto' ? (night.value ? 'dark' : 'light') : mode;
-  if (native) void ask('look', { mode }).catch(() => {});
+  if (native) void ask('look', { mode, theme }).catch(() => {});
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper').trim());
   document.querySelector('link[rel=apple-touch-icon]')?.setAttribute('href', `${import.meta.env.BASE_URL}icon-${icon}.png`);
 });

@@ -33,7 +33,7 @@ export function Viewer({ id, chatId, order }: { id: number; chatId: number | nul
       // Sent as photos and videos: swipe through all of them, newest first. Anything else stands alone.
       // From the storage screens, swipe in the order shown there.
       const own = order?.includes(id) ? order : null;
-      const many = !!own || ['image', 'video', 'gif'].includes(opened.kind);
+      const many = !!own || (['image', 'video', 'gif'].includes(opened.kind) && opened.media != null);
       const [start, total] = own ? [own.indexOf(id), own.length] : many ? await Promise.all([tabIndexOf(opened, chatId), tabTotal(chatId, 'media')]) : [0, 1];
       const load = async (page: number) => {
         if (page < 0 || page * PAGE >= total || asked.has(page)) return;
@@ -93,14 +93,15 @@ export function Viewer({ id, chatId, order }: { id: number; chatId: number | nul
         event.preventDefault();
         if (content.type === 'video') {
           const made = player({ url: source.mediaUrl(data.item!)!, poster: data.msrc, gif: data.item!.kind === 'gif', title: t('Video from {0}', who(data.item!)) });
-          made.video.addEventListener('playing', () => { clearTimeout(quiet); quiet = window.setTimeout(() => setBare(true), 2200); });
+          made.video.addEventListener('moving', () => { clearTimeout(quiet); quiet = window.setTimeout(() => setBare(true), 2200); });
+          made.video.addEventListener('stuck', () => clearTimeout(quiet));
           for (const name of ['pause', 'ended']) made.video.addEventListener(name, () => { clearTimeout(quiet); if (made.video.hasAttribute('src')) setBare(false); });
           players.set(content, made);
           content.element = made.element as HTMLDivElement;
         } else {
           content.element = document.createElement('div');
           content.element.innerHTML = content.type === 'pending' ? '<span class="waiting"></span>' : '<p class="notice"></p>';
-          if (content.type === 'missing') content.element.firstElementChild!.textContent = t('This was not on your iPhone when it was backed up.');
+          if (content.type === 'missing') content.element.firstElementChild!.textContent = t('This was not on your iPhone during the backup.');
         }
         content.onLoaded();
       });

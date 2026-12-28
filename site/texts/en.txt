@@ -1,16 +1,16 @@
 title: WhatsApp Backup Using Google Drive for iPhone | My Attic
 about: Back up WhatsApp from iPhone to Google Drive without iCloud. Free, open-source Mac app: save chats, photos and videos, free up storage, search offline.
 h1: WhatsApp backup|using Google Drive
-lead: Save every chat, photo and video to your own Google Drive, without iCloud. Read it anywhere, even offline.
+lead: Every chat, photo and video in your own Google Drive. No iCloud. Read it anywhere, even offline.
 download: Download for Mac
 open: Open My Attic
 themes: Blue sky|Clear water|Pastel
 demo: My Attic in 29 seconds: back up WhatsApp from iPhone to Google Drive, then search chats, photos and documents
-f1: One click|Plug in your iPhone and press one button on your Mac. Only what’s new is copied.
-f2: Yours alone|Your own Google Drive. No server in between, no subscription, open source.
-f3: Found fast|Years of WhatsApp messages, photos and documents, searched as you type.
-free: Free up iPhone storage, keep every photo|WhatsApp photos and videos can fill up an iPhone. My Attic copies them to your Google Drive and checks every file. Then you can delete them from WhatsApp and still open them in seconds.
-ticks: Chats, groups, photos, videos, voice notes, documents and links|No iCloud and no jailbreak needed|Photos and videos stay normal files that open in Google Drive|PDF, Word, PowerPoint and Excel open right inside the chat|What you delete later stays in your backup
+f1: One click|Plug in your iPhone • Press one button on your Mac • Only what’s new is copied
+f2: Yours alone|Your own Google Drive • No server in between • No subscription, open source
+f3: Found fast|Search years of messages • Photos and documents too • Results as you type
+free: Free up iPhone storage, keep every photo
+ticks: Copies chats, photos, videos, voice notes|Then clear the photos from WhatsApp|What you delete stays in your Google Drive|Opens PDF, Word and Excel
 see: See how to back up WhatsApp
 questions: Questions
 allq: All questions about WhatsApp backup on iPhone
@@ -23,21 +23,19 @@ g.slug: backup-whatsapp-iphone-to-google-drive
 g.title: How to Back Up WhatsApp from iPhone to Google Drive (Free)
 g.about: Step-by-step guide to back up WhatsApp from iPhone to Google Drive without iCloud, using a Mac and the free, open-source app My Attic.
 g.h1: Back up WhatsApp from iPhone to Google Drive
-g.lead: On an iPhone, WhatsApp backs up to iCloud only. This guide shows how to save your chats, photos, videos, voice notes and documents to your own Google Drive instead, for free, with a Mac.
+g.lead: Five short steps. Free, and without iCloud.
+g.need: You need|A Mac with Apple silicon and macOS 14 or later • Your iPhone and its cable • Free space in Google Drive • Room for twice your iPhone, on the Mac or a hard drive
 g.by: By|Updated
 g.steps: Step by step
-s1: Check what you need|A Mac with Apple silicon and macOS 14 or later, your iPhone with its cable, an external disk with room for your whole iPhone twice, and a Google account with enough free space.
-s2: Download My Attic|<a href="DOWNLOAD">Download the app</a>, open the file and drag My Attic to Applications. macOS stops it the first time: open System Settings, Privacy and Security, and choose Open Anyway.
-s3: Set it up in two steps|Open My Attic and choose your language. Sign in with Google and tick the Google Drive box. Then choose your disk. That’s it.
-s4: Back up WhatsApp|Connect your iPhone and press Back up now. Enter your passcode on the iPhone when it asks. Photos and videos may take a few hours the first time; later backups take minutes.
-s5: Read it on your iPhone|Open My Attic on your iPhone and sign in with the same Google account. Your chats are downloaded once and then work offline.
-s6: Free up space, if you want to|When My Attic says every file was checked, clear large media in WhatsApp under Settings, Storage and data, Manage storage. Delete media only, not whole chats.
+s1: Get the Mac app|<a href="DOWNLOAD">Download My Attic</a> • Drag it to Applications • Stopped by macOS? System Settings, Privacy and Security, Open Anyway
+s2: Sign in with Google|Tick the Google Drive box • Choose where to keep the backup
+s3: Press Back up now|Connect your iPhone • Enter its passcode when asked • First time: a few hours. Later: minutes
+s4: Read it on your iPhone|Open My Attic on the iPhone • Sign in with the same Google account • Works offline too
+s5: Make space, if you like|Wait until My Attic says all files were checked • In WhatsApp: Settings, Storage and data, Manage storage • Clear photos and videos, not whole chats
 soon: The iPhone app is on its way to the App Store.
-g.cmp: My Attic or the iCloud backup?|They do different jobs, and you can use both. The iCloud backup is for moving to a new iPhone. My Attic is for keeping, reading and searching.
+g.cmp: My Attic or the iCloud backup?|iCloud: for moving to a new iPhone • My Attic: for keeping, reading and searching • You can use both
 g.icloud: WhatsApp’s iCloud backup
-c1: Saved in|Your Google Drive and your own disk|iCloud
 c2: Read it without WhatsApp|Yes, with search|No
-c3: Open photos and videos directly|Yes, in Google Drive|No
 c4: Keeps what you delete later|Yes|No, a new backup replaces the old one
 c5: Restore into WhatsApp|No|Yes
 c6: Needs a computer|Yes, a Mac|No
@@ -62,9 +60,9 @@ u.title: Help and Support for My Attic
 u.about: Help with My Attic: making a backup on your Mac, signing in with Google on your iPhone, missing photos, signing out and deleting your data.
 u.h1: Help
 u.lead: Write to <a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a>, or <a href="ISSUES">open an issue on GitHub</a>. A person answers.
-u1: The iPhone app finds no backup|Make a backup first with the free My Attic app for Mac: <a href="GUIDE">here is how</a>. Then sign in on the iPhone with the same Google account. When Google asks, tick the box for Google Drive.
-u2: I only want to look around|Choose “Look around with sample chats” on the first screen. You need no account for that.
-u3: A photo or video is missing|If WhatsApp had already removed it from your iPhone before the backup, it cannot be saved. My Attic then shows the message without the file.
-u4: Sign out and delete my data|In the iPhone app: Settings, “Sign out and delete everything here”. This removes all chats from the iPhone and ends the app’s access to Google Drive. Your backup in Google Drive stays until you delete it.
-u5: Change the language|Settings, Language, in the iPhone app and in the Mac app.
+u1: The iPhone app finds no backup|Make a backup with the free Mac app first: <a href="GUIDE">see how</a> • Use the same Google account on both • Tick the Google Drive box when Google asks
+u2: I only want to look around|Choose “Look around with sample chats” on the first screen • No account needed
+u3: A photo or video is missing|WhatsApp had already removed it from the iPhone before the backup • My Attic still shows the message
+u4: Sign out and delete my data|iPhone app: Settings, “Sign out and delete everything here” • All chats leave the iPhone • The app can no longer open your Google Drive • Your backup in Google Drive stays until you delete it
+u5: Change the language|Settings, Language • On the iPhone and on the Mac
 404: Not here|This page does not exist.

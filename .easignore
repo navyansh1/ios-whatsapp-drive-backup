@@ -1,0 +1,8 @@
+# What the build service gets: only the iPhone app, with its screens (iphone/ios/web) and Google.xcconfig, which git leaves out.
+/*
+!/iphone
+/iphone/build
+/iphone/store
+/iphone/ios/Pods
+.DS_Store
+node_modules

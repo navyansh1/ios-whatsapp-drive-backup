@@ -1,16 +1,16 @@
 title: iPhone için Google Drive’a WhatsApp Yedekleme | My Attic
 about: iPhone’daki WhatsApp’ı iCloud olmadan Google Drive’a yedekleyin. Ücretsiz, açık kaynak Mac uygulaması: sohbet, fotoğraf ve videoları saklayın, yer açın.
 h1: WhatsApp yedeği|Google Drive’da
-lead: Tüm sohbet, fotoğraf ve videolarınızı iCloud olmadan kendi Google Drive’ınıza kaydedin. İstediğiniz yerde, internetsiz de okuyun.
+lead: Tüm sohbet, fotoğraf ve videolarınız kendi Google Drive’ınızda. iCloud yok. Her yerde okuyun, internetsiz de.
 download: Mac için indir
 open: My Attic’i aç
 themes: Mavi gökyüzü|Berrak su|Pastel
 demo: 29 saniyede My Attic: iPhone’daki WhatsApp’ı Google Drive’a yedekleyin; sohbet, fotoğraf ve belgelerde arayın
-f1: Tek tık|iPhone’unuzu takın, Mac’te bir düğmeye basın. Yalnızca yeni olanlar kopyalanır.
-f2: Yalnızca sizin|Kendi Google Drive’ınız. Arada sunucu yok, abonelik yok, açık kaynak.
-f3: Hemen bulun|Yılların WhatsApp mesajları, fotoğrafları ve belgeleri. Yazın, çıksın.
-free: iPhone’da yer açın, hiçbir fotoğrafı kaybetmeyin|WhatsApp fotoğraf ve videoları iPhone’u doldurabilir. My Attic bunları Google Drive’ınıza kopyalar ve her dosyayı kontrol eder. Sonra WhatsApp’tan silseniz bile saniyeler içinde açarsınız.
-ticks: Sohbetler, gruplar, fotoğraflar, videolar, sesli mesajlar, belgeler ve bağlantılar|iCloud da jailbreak de gerekmez|Fotoğraf ve videolar Google Drive’da açılan normal dosyalardır|PDF, Word, PowerPoint ve Excel sohbetin içinde açılır|Sonradan sildikleriniz yedeğinizde kalır
+f1: Tek tık|iPhone’unuzu takın • Mac’te bir düğmeye basın • Yalnızca yeniler kopyalanır
+f2: Yalnızca sizin|Kendi Google Drive’ınız • Arada sunucu yok • Abonelik yok, açık kaynak
+f3: Hemen bulun|Yılların mesajlarında arayın • Fotoğraf ve belgelerde de • Siz yazarken çıkar
+free: iPhone’da yer açın, hiçbir fotoğrafı kaybetmeyin
+ticks: Sohbet, fotoğraf, video ve sesli mesajları kopyalar|Sonra fotoğrafları WhatsApp’tan silin|Sildikleriniz Google Drive’ınızda kalır|PDF, Word ve Excel açar
 see: WhatsApp nasıl yedeklenir
 questions: Sorular
 allq: iPhone’da WhatsApp yedekleme hakkında tüm sorular
@@ -23,21 +23,19 @@ g.slug: tr/iphone-whatsapp-google-drive-yedekleme
 g.title: iPhone’dan Google Drive’a WhatsApp Yedekleme Rehberi
 g.about: iPhone’daki WhatsApp’ı iCloud olmadan Google Drive’a yedeklemek için adım adım rehber: bir Mac ve ücretsiz, açık kaynak My Attic yeterli.
 g.h1: iPhone’daki WhatsApp’ı Google Drive’a yedekleyin
-g.lead: iPhone’da WhatsApp yalnızca iCloud’a yedeklenir. Bu rehber; sohbetlerinizi, fotoğraf, video, sesli mesaj ve belgelerinizi bir Mac ile ücretsiz olarak kendi Google Drive’ınıza nasıl kaydedeceğinizi gösterir.
+g.lead: Beş kısa adım. Ücretsiz ve iCloud olmadan.
+g.need: Gerekenler|Apple çipli, macOS 14 veya daha yeni bir Mac • iPhone’unuz ve kablosu • Google Drive’da boş alan • Mac’te ya da harici diskte iPhone’unuzun iki katı yer
 g.by: Yazan|Güncelleme
 g.steps: Adım adım
-s1: Size gerekenler|Apple çipli ve macOS 14 veya daha yeni bir Mac, kablosuyla iPhone’unuz, iPhone’unuzun iki katı yeri olan harici bir disk ve boş alanı olan bir Google hesabı.
-s2: My Attic’i indirin|<a href="DOWNLOAD">Uygulamayı indirin</a>, dosyayı açın ve My Attic’i Uygulamalar’a sürükleyin. macOS ilk seferde durdurur: Sistem Ayarları, Gizlilik ve Güvenlik’i açıp Yine de Aç’ı seçin.
-s3: İki adımda hazır|My Attic’i açın ve dilinizi seçin. Google ile giriş yapın ve Google Drive kutusunu işaretleyin. Sonra diskinizi seçin. Hepsi bu.
-s4: WhatsApp’ı yedekleyin|iPhone’unuzu bağlayın ve Şimdi yedekle’ye basın. Sorunca iPhone’da parolanızı girin. İlk sefer birkaç saat sürebilir, sonrakiler birkaç dakika.
-s5: iPhone’unuzda okuyun|iPhone’da My Attic’i açın ve aynı Google hesabıyla giriş yapın. Sohbetleriniz bir kez iner, sonra internetsiz çalışır.
-s6: İsterseniz yer açın|My Attic tüm dosyaları kontrol ettiğini söyleyince WhatsApp’ta büyük dosyaları silin: Ayarlar, Depolama ve veriler, Depolamayı yönet. Fotoğraf ve videoları silin, sohbetin tamamını değil.
+s1: Mac uygulamasını indirin|<a href="DOWNLOAD">My Attic’i indirin</a> • Uygulamalar’a sürükleyin • macOS durdurdu mu? Sistem Ayarları, Gizlilik ve Güvenlik, Yine de Aç
+s2: Google ile giriş yapın|Google Drive kutusunu işaretleyin • Yedeğin duracağı yeri seçin
+s3: Şimdi yedekle’ye basın|iPhone’unuzu bağlayın • Sorunca parolanızı girin • İlk sefer: birkaç saat. Sonra: dakikalar
+s4: iPhone’unuzda okuyun|iPhone’da My Attic’i açın • Aynı Google hesabıyla giriş yapın • İnternetsiz de çalışır
+s5: İsterseniz yer açın|My Attic’in tüm dosyaları kontrol ettiğini söylemesini bekleyin • WhatsApp’ta: Ayarlar, Depolama ve veriler, Depolamayı yönet • Fotoğraf ve videoları silin, sohbetin tamamını değil
 soon: iPhone uygulaması yakında App Store’da.
-g.cmp: My Attic mi, iCloud yedeği mi?|İşleri farklıdır, ikisini birlikte kullanabilirsiniz. iCloud yedeği yeni bir iPhone’a geçmek içindir. My Attic saklamak, okumak ve aramak içindir.
+g.cmp: My Attic mi, iCloud yedeği mi?|iCloud: yeni bir iPhone’a geçmek için • My Attic: saklamak, okumak ve aramak için • İkisini birlikte kullanabilirsiniz
 g.icloud: WhatsApp’ın iCloud yedeği
-c1: Kaydedildiği yer|Google Drive’ınız ve kendi diskiniz|iCloud
 c2: WhatsApp olmadan okunur|Evet, aramayla|Hayır
-c3: Fotoğraf ve videoları doğrudan açar|Evet, Google Drive’da|Hayır
 c4: Sonradan sildiklerinizi saklar|Evet|Hayır, yeni yedek eskisinin yerine geçer
 c5: WhatsApp’a geri konabilir|Hayır|Evet
 c6: Bilgisayar gerekir|Evet, bir Mac|Hayır
@@ -47,15 +45,15 @@ q.about: iPhone’daki WhatsApp’ı iCloud’suz yedekleme, yer açma, yedeği 
 q.h1: Sorular
 q.lead: iPhone’daki WhatsApp’ı Google Drive’a yedekleme, yedeği okuma ve gizli tutma hakkında.
 q.more: Başka bir şey mi var? <a href="mailto:navygeeks@gmail.com">Navyansh’a yazın</a> veya <a href="ISSUES">GitHub’da bildirin</a>.
-qa1: iPhone’daki WhatsApp’ı Google Drive’a yedekleyebilir miyim?|WhatsApp tek başına yapamaz: iPhone’da yedek yalnızca iCloud’a gider. My Attic bunu yapan ücretsiz bir Mac uygulamasıdır. Sohbet, fotoğraf, video, sesli mesaj ve belgelerinizi kendi Google Drive’ınıza kaydeder.
-qa2: iCloud olmadan iPhone’da WhatsApp nasıl yedeklenir?|iPhone’unuzu kabloyla bir Mac’e bağlayın, My Attic’i açın ve Şimdi yedekle’ye basın. iCloud hiç kullanılmaz, bu yüzden iCloud alanınız doluyken de çalışır. Kurulum <a href="GUIDE">adım adım rehberde</a>.
-qa3: WhatsApp yedeği ne kadar sürer?|İlki uzundur, çünkü her şey kopyalanır. 56 GB verili bir iPhone 15’te kopyalama 38 dakika, 34,5 GB yükleme yaklaşık 4 saat sürdü. Sonraki yedek telefonda yaklaşık 5 dakika sürdü, çünkü yalnızca yeniler kopyalanır.
-qa4: Fotoğraf kaybetmeden WhatsApp’ta nasıl yer açarım?|Önce yedek alın ve My Attic’in tüm dosyaları kontrol etmesini bekleyin. Emin olmak için My Attic’te birkaç eski fotoğraf açın. Sonra WhatsApp’ta fotoğraf ve videoları silin: Ayarlar, Depolama ve veriler, Depolamayı yönet. Google Drive’ınızda kalırlar.
-qa5: Yedek Google Drive’da nasıl görünür?|Fotoğraf, video, sesli mesaj ve belgeler JPG, MP4 ve PDF gibi normal dosyalardır ve Google Drive’da açılır. Mesajlar, My Attic’in açtığı tek bir dosyada durur.
-qa6: WhatsApp yedeğini WhatsApp olmadan nasıl okurum?|iPhone’unuzdaki My Attic ile. Sohbetlerinizi WhatsApp’taki gibi görür, tüm mesajlarda ararsınız. İnternetsiz de çalışır.
-qa7: Yedeği WhatsApp’a geri koyabilir veya Android’e taşıyabilir miyim?|Hayır. My Attic okumak, aramak ve saklamak içindir. Yeni telefon için WhatsApp’ın kendi aktarımını veya iCloud yedeğini kullanın.
-qa8: My Attic gerçekten ücretsiz mi?|Evet. Ücretsiz ve <a href="REPO">açık kaynak</a>; abonelik ve reklam yok. Yalnızca Google Drive’da yeterli alan gerekir.
-qa9: Güvenli mi? Sohbetlerimi kim görebilir?|Yalnızca siz. Dosyalarınız Mac’ten doğrudan Google Drive’ınıza gider, diskteki kopya şifrelidir. Hiçbir şey bizim sunucumuzdan geçmez. Ayrıntılar <a href="PRIVACY">gizlilik sayfasında</a>.
+qa1: iPhone’daki WhatsApp’ı Google Drive’a yedekleyebilir miyim?|Evet, ücretsiz Mac uygulaması My Attic ile • iPhone’da WhatsApp tek başına yalnızca iCloud’a yedekler • Sohbet, fotoğraf, video, sesli mesaj ve belgeleri kaydeder
+qa2: iCloud olmadan iPhone’da WhatsApp nasıl yedeklenir?|iPhone’unuzu kabloyla bir Mac’e bağlayın • My Attic’i açın ve Şimdi yedekle’ye basın • iCloud doluyken de çalışır • <a href="GUIDE">Rehbere</a> bakın
+qa3: WhatsApp yedeği ne kadar sürer?|İlk sefer: birkaç saat, çünkü her şey kopyalanır • Sonra: birkaç dakika, yalnızca yeniler • Örnek, 56 GB’lık iPhone 15: 38 dakika kopyalama, 4 saat yükleme
+qa4: Fotoğraf kaybetmeden WhatsApp’ta nasıl yer açarım?|Yedek alın ve My Attic’in tüm dosyaları kontrol etmesini bekleyin • Emin olmak için My Attic’te birkaç eski fotoğraf açın • WhatsApp’ta: Ayarlar, Depolama ve veriler, Depolamayı yönet • Fotoğraf ve videoları silin, sohbetin tamamını değil
+qa5: Yedek Google Drive’da nasıl görünür?|Fotoğraf, video ve belgeler: JPG, MP4 ve PDF gibi normal dosyalar • Doğrudan Google Drive’da açılır • Mesajlar: My Attic’in açtığı tek bir dosya
+qa6: WhatsApp yedeğini WhatsApp olmadan nasıl okurum?|iPhone’unuzda My Attic’i açın • Sohbetleriniz WhatsApp’taki gibi görünür • Tüm mesajlarda arayın • İnternetsiz çalışır
+qa7: Yedeği WhatsApp’a geri koyabilir veya Android’e taşıyabilir miyim?|Hayır, My Attic okumak, aramak ve saklamak içindir • Yeni telefon için WhatsApp’ın aktarımını veya iCloud yedeğini kullanın
+qa8: My Attic gerçekten ücretsiz mi?|Evet: abonelik yok, reklam yok, <a href="REPO">açık kaynak</a> • Yalnızca Google Drive’da yer gerekir
+qa9: Güvenli mi? Sohbetlerimi kim görebilir?|Yalnızca siz • Dosyalar Mac’ten doğrudan Google Drive’ınıza gider • Diskteki kopya şifrelidir • Hiçbir şey bizim sunucumuzdan geçmez • Ayrıntılar <a href="PRIVACY">gizlilik sayfasında</a>
 p.title: Gizlilik: WhatsApp yedeğiniz nerede durur | My Attic
 p.about: My Attic WhatsApp sohbetlerinizle ne yapar: cihazlarınızda ve kendi Google Drive’ınızda kalırlar. Reklam yok, izleme yok, sunucu yok.
 p.h1: Gizlilik
@@ -71,9 +69,9 @@ u.title: My Attic yardım ve destek
 u.about: My Attic için yardım: Mac’te yedek alma, iPhone’da Google ile giriş, eksik fotoğraflar, çıkış yapma ve verilerinizi silme.
 u.h1: Yardım
 u.lead: <a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a> adresine yazın veya <a href="ISSUES">GitHub’da bildirin</a>. Bir insan yanıtlar.
-u1: iPhone uygulaması yedek bulamıyor|Önce ücretsiz My Attic Mac uygulamasıyla yedek alın: <a href="GUIDE">nasıl yapılır</a>. Sonra iPhone’da aynı Google hesabıyla giriş yapın. Google sorunca Google Drive kutusunu işaretleyin.
-u2: Yalnızca denemek istiyorum|İlk ekranda “Örnek sohbetlerle dene”yi seçin. Hesap gerekmez.
-u3: Bir fotoğraf veya video eksik|WhatsApp onu yedekten önce iPhone’dan kaldırmışsa kaydedilemez. My Attic o zaman mesajı dosyasız gösterir.
-u4: Çıkış yapıp verilerimi silmek|iPhone uygulamasında: Ayarlar, “Çıkış yap ve buradaki her şeyi sil”. Tüm sohbetler iPhone’dan silinir ve uygulama artık Google Drive’ınıza giremez. Google Drive’daki yedeğiniz siz silene kadar kalır.
-u5: Dili değiştirmek|iPhone ve Mac uygulamasında Ayarlar, Dil.
+u1: iPhone uygulaması yedek bulamıyor|Önce ücretsiz Mac uygulamasıyla yedek alın: <a href="GUIDE">nasıl yapılır</a> • İkisinde de aynı Google hesabını kullanın • Google sorunca Google Drive kutusunu işaretleyin
+u2: Yalnızca denemek istiyorum|İlk ekranda “Örnek sohbetlerle dene”yi seçin • Hesap gerekmez
+u3: Bir fotoğraf veya video eksik|WhatsApp onu yedekten önce iPhone’dan kaldırmış • My Attic yine de mesajı gösterir
+u4: Çıkış yapıp verilerimi silmek|iPhone uygulaması: Ayarlar, “Çıkış yap ve buradaki her şeyi sil” • Tüm sohbetler iPhone’dan silinir • Uygulama artık Google Drive’ınıza giremez • Google Drive’daki yedeğiniz siz silene kadar kalır
+u5: Dili değiştirmek|Ayarlar, Dil • iPhone’da ve Mac’te
 404: Burada değil|Bu sayfa yok.

@@ -34,8 +34,9 @@ import WebKit
             if ask["sample"] as? Bool == true { packed = Files.web.appending(path: "sample/" + text("file")) } else {
                 packed = try await Drive.shared.download(text("id"), progress: { part in Task { @MainActor in self.tell(["progress": part]) } })
             }
-            let edition = try await Archive.shared.install(packed)
-            if ask["sample"] as? Bool != true { try? FileManager.default.removeItem(at: packed) }
+            let sample = ask["sample"] as? Bool == true
+            let edition = try await Archive.shared.install(packed, asIfToday: sample ? Screens.now : nil)
+            if !sample { try? FileManager.default.removeItem(at: packed) }
             return edition
         // Google
         case "connected": return Drive.shared.connected
@@ -47,6 +48,12 @@ import WebKit
             return true
         // the iPhone
         case "share": try await share(ask); return true
+        case "sendlink":
+            guard let url = URL(string: text("url")), url.scheme == "https" else { return false }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = view
+            top?.present(sheet, animated: true)
+            return true
         case "stop": sharing?.cancel(); return true
         case "preview":
             previewed = try await copy(ask)
@@ -78,6 +85,7 @@ import WebKit
             if text("code").isEmpty { UserDefaults.standard.removeObject(forKey: "AppleLanguages") } else { UserDefaults.standard.set([text("code")], forKey: "AppleLanguages") }
             return true
         case "look":
+            UserDefaults.standard.set(text("theme"), forKey: "theme")          // for the unlock page, which is not one of the screens
             view?.window?.overrideUserInterfaceStyle = text("mode") == "dark" ? .dark : text("mode") == "light" ? .light : .unspecified
             return true
         case "touch": UISelectionFeedbackGenerator().selectionChanged(); return true

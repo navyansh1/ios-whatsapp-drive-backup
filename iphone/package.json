@@ -1,0 +1,6 @@
+{
+  "name": "my-attic-iphone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lets Expo's build service sign and upload the native iPhone app. The app itself is Swift, in ios/."
+}

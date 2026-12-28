@@ -18,10 +18,11 @@ void main() {
   gl_FragColor = vec4(mix(c, paper, smoothstep(.72, 1., u.y)), 1.);
 }`;
 
-export interface Flow { size(width: number, height: number): void; picture(image: TexImageSource, paper: number[], at: number): void; draw(at: number): void }
+export interface Flow { size(width: number, height: number): void; picture(image: TexImageSource, paper: number[], at: number): void; draw(at: number): void; well(): boolean }
 
 export function createFlow(canvas: HTMLCanvasElement | OffscreenCanvas, speed = 1): Flow | null {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }) as WebGLRenderingContext | null;
+  // See-through, so the still picture behind shows if the phone takes the graphics memory back. An opaque canvas would turn black.
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }) as WebGLRenderingContext | null;
   if (!gl) return null;
   const program = gl.createProgram()!;
   for (const [type, code] of [[gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, SHADER]] as const) {
@@ -67,6 +68,12 @@ export function createFlow(canvas: HTMLCanvasElement | OffscreenCanvas, speed = 
       gl.uniform1f(at.mixing, smooth);
       gl.uniform3fv(at.paper, shown.paper.map((v, i) => v + (to[i] - v) * smooth));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    /** Right after drawing: is there really a picture? A lost one, or one that never arrived, reads as pure black. */
+    well() {
+      if (gl.isContextLost()) return false;
+      const dot = new Uint8Array(4), { width, height } = canvas;
+      return [.35, .6, .9].some(up => { gl.readPixels(width >> 1, Math.floor(height * up), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); return dot[0] + dot[1] + dot[2] > 0; });
     },
   };
 }

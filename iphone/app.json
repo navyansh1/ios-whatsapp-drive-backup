@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "My Attic",
+    "slug": "my-attic",
+    "version": "1.0",
+    "platforms": [
+      "ios"
+    ],
+    "ios": {
+      "bundleIdentifier": "in.navygeeks.myattic",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "8d8098ad-04a7-4ed4-a85b-ee060da51594"
+      }
+    }
+  }
+}

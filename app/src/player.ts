@@ -39,6 +39,7 @@ export function player({ url, poster, gif = false, title }: { url: string; poste
   const video = element.querySelector('video')!, notice = element.querySelector<HTMLElement>('.notice');
   if (poster) video.poster = poster;
   video.addEventListener('error', () => { if (video.hasAttribute('src') && notice) { notice.hidden = false; element.classList.add('broken'); } });
+  const watch = honest(video);
   // Dragging along the time bar must not turn the page.
   const bar = element.querySelector('.playbar');
   for (const name of ['pointerdown', 'touchstart', 'mousedown', 'click']) bar?.addEventListener(name, event => event.stopPropagation(), { passive: true });
@@ -54,8 +55,47 @@ export function player({ url, poster, gif = false, title }: { url: string; poste
       if (!gif && navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'My Attic' });
       video.play().catch(() => {});                    // when the phone refuses, the play button is there
     },
-    stop() { at = video.ended ? 0 : video.currentTime; release(video); },
+    stop() { at = video.ended ? 0 : video.currentTime; watch.stop(); release(video); },
   };
+}
+
+/** An iPhone can say that a video plays while it still waits for data: a pause button at 0:00 and nothing moving. So the clock decides.
+    While it stands still the video counts as loading, and a video that stays stuck gets a push. Tells 'moving' and 'stuck'. */
+function honest(video: HTMLVideoElement) {
+  const own = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'readyState')!.get!;
+  let still = true, last = -1, since = 0, ready = 0, pushes = 0, timer = 0;
+  Object.defineProperty(video, 'readyState', { configurable: true, get: () => (still && !video.paused ? Math.min(2, own.call(video)) : own.call(video)) });
+  const say = (now: boolean) => {
+    still = now;
+    video.dispatchEvent(new Event(now ? 'waiting' : 'playing'));       // the controls listen for these two
+    video.dispatchEvent(new Event(now ? 'stuck' : 'moving'));
+  };
+  const look = () => {
+    const now = performance.now();
+    if (video.paused || video.ended || video.seeking) { last = video.currentTime; since = now; ready = 0; return; }
+    if (video.currentTime !== last) {
+      last = video.currentTime; since = now; ready = 0; pushes = 0;
+      if (still && last > 0) say(false);
+      return;
+    }
+    const waited = now - since;
+    if (own.call(video) < 3) ready = 0; else ready ||= now;
+    if (!still && waited > 350) say(true);
+    // It has what it needs and still does not move: pause and play again. After longer, load it once more from the same place.
+    if (pushes === 0 && ready && now - ready > 900) { pushes = 1; video.pause(); void video.play().catch(() => {}); }
+    else if (pushes < 2 && waited > 9000 && !video.error) {
+      pushes = 2; since = now;
+      const back = last;
+      video.addEventListener('loadedmetadata', () => { if (back > 0) video.currentTime = back; }, { once: true });
+      video.load();
+      void video.play().catch(() => {});
+    }
+  };
+  const start = () => { since = performance.now(); last = video.currentTime; still = own.call(video) < 3 || !last; clearInterval(timer); timer = window.setInterval(look, 120); };
+  const stop = () => { clearInterval(timer); still = true; pushes = 0; };
+  video.addEventListener('play', start);
+  for (const name of ['pause', 'ended']) video.addEventListener(name, () => { clearInterval(timer); });
+  return { stop };
 }
 
 /** The same controls for a sound file. */

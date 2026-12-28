@@ -27,7 +27,8 @@ swiftc -O -parse-as-library -target "$(uname -m)-apple-macos14" -o "$BUNDLE/MacO
 for size in 16 32 128 256 512; do
   sips -z $size $size app/public/icon-512.png --out "$BUILD/icon.iconset/icon_${size}x${size}.png" >/dev/null
 done
-cp app/public/look-*.webp app/public/grain.png mac/app/MyAtticDisplay.ttf mac/app/words.tsv "$BUNDLE/Resources/"
+cp app/public/look-*.webp app/public/grain.png app/public/google-drive.png mac/app/MyAtticDisplay.ttf mac/app/words.tsv "$BUNDLE/Resources/"
+for L in en es pt de it fr tr hi; do sed -n "s/^p[1-68]: /$L|/p" site/texts/$L.txt; done > "$BUNDLE/Resources/privacy.txt"      # the website's privacy policy, for reading inside the app
 cp app/public/icon-512.png "$BUNDLE/Resources/icon-app.png"
 iconutil -c icns "$BUILD/icon.iconset" -o "$BUNDLE/Resources/icon.icns"
 CLIENT=$(sed -n 's/^GOOGLE_CLIENT *= *//p' iphone/ios/Google.xcconfig 2>/dev/null || true)      # sign-in in the app's own window; without it the guided setup asks in Terminal

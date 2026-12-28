@@ -67,30 +67,17 @@ Connect the iPhone and your disk, press **Back up now**, and enter your passcode
 
 ## Install
 
-**You need** a Mac with Apple silicon and macOS 14 or later, your iPhone and its cable, an external disk with room for your whole iPhone twice, and a Google account with enough Drive space for your WhatsApp media.
+**You need** a Mac with Apple silicon and macOS 14 or later, your iPhone and its cable, a Google account with enough Drive space for your WhatsApp media, and room for your whole iPhone twice, on a hard drive or on the Mac itself.
 
 1. **[Download My Attic](https://github.com/navyansh1/ios-whatsapp-drive-backup/releases/latest/download/My-Attic-arm64.dmg)**, open the file and drag the app to Applications.
 2. **Open it.** The app is not registered with Apple yet, so macOS stops it the first time. Go to System Settings, Privacy & Security, and choose **Open Anyway**.
-3. **Two steps:** sign in with Google and tick the Google Drive box, then choose your disk. No accounts to make, nothing else to install.
+3. **Two steps:** sign in with Google and tick the Google Drive box, then choose a hard drive, or keep the backup on this Mac. No accounts to make, nothing else to install.
 4. **Press Back up now**, and enter your passcode on the iPhone.
 5. **On your iPhone**, open My Attic and sign in with the same Google account. The iPhone app is on its way to the App Store. Until it is there, your photos, videos and documents already open in Google Drive.
 
 > This is an early version. If a step fails, please [open an issue](https://github.com/navyansh1/ios-whatsapp-drive-backup/issues).
 
-<details><summary><b>Build it from source, with your own Google project</b> (also for Macs with an Intel chip)</summary>
-
-```bash
-brew install uv node && brew install --cask gcloud-cli && npm install -g firebase-tools
-```
-
-```bash
-git clone https://github.com/navyansh1/ios-whatsapp-drive-backup.git my-attic && cd my-attic && ./setup.sh
-```
-
-This way uses a free Firebase project of your own for signing in, and puts the phone app at your own web address. `./setup.sh --dry-run` shows what the setup would do online without doing it. `tools/package.sh` makes the downloadable app.
-
-The iPhone app is in `iphone/`: run `iphone/build-web.sh`, put your Google client for iPhone apps in `iphone/ios/Google.xcconfig`, and open `iphone/ios/MyAttic.xcodeproj` in Xcode.
-</details>
+No Terminal needed. Programmers can also [build it themselves](docs/BUILD.md).
 
 ## How it works
 

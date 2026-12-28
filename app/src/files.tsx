@@ -192,14 +192,14 @@ function Zip({ file, inside, path, children }: { file: File; inside: string | nu
     } catch { setOpen({ name: inside, ext: '', size: 0, url: null, pdf: null }); }
     return () => { if (url) setTimeout(() => URL.revokeObjectURL(url), 2000); };
   }, [value, inside]);
-  if (failed) return <Other file={file} note={file.size > ZIP_LIMIT ? t('This archive is too large to open on a phone.') : t('This archive could not be opened. It may have a password.')} />;
+  if (failed) return <Other file={file} note={file.size > ZIP_LIMIT ? t('This ZIP file is too big to open on a phone.') : t('This ZIP file could not be opened. It may have a password.')} />;
   if (!value || (inside && !open)) return <Waiting part={part} />;
   if (open) return <>{children(open)}</>;
   return <div class="scroll"><div class="card">{value.list.map(entry => (
     <button key={entry.name} class="option" onClick={() => go(`${path}?in=${encodeURIComponent(entry.name)}`)}>
       <span class={`fileicon small type-${typeOf(endingOf(entry.name))}`}>{endingOf(entry.name).slice(0, 4) || 'file'}</span>
       <span class="grow"><b>{entry.name.split('/').pop()}</b>{entry.name.includes('/') && <small>{entry.name.split('/').slice(0, -1).join(' / ')}</small>}</span><small>{bytes(entry.size)}</small></button>))}
-    {!value.list.length && <p class="empty">{t('This archive is empty.')}</p>}</div></div>;
+    {!value.list.length && <p class="empty">{t('This ZIP file is empty.')}</p>}</div></div>;
 }
 
 // --- the rest ------------------------------------------------------------------------------------
@@ -230,7 +230,7 @@ function Other({ file, note }: { file: File; note?: string }) {
 
 function Body({ file, inside, path, onPages }: { file: File; inside: string | null; path: string; onPages: (text: string) => void }) {
   const { ext, url } = file;
-  if (!url) return <Other file={file} note="This file was not on your iPhone when it was backed up." />;
+  if (!url) return <Other file={file} note="{t('This was not on your iPhone during the backup.')}" />;
   if (file.pdf) return <Pdf url={file.pdf} onPages={onPages} />;
   if (SHEETS.includes(ext)) return <Sheet url={url} onPages={onPages} />;
   if (ext === 'ipynb') return <Notebook url={url} />;
