@@ -131,4 +131,4 @@ main { overflow-x: clip; }
 /* longer words need smaller headings than English */
 html:not([lang=en]) h1 { font-size: clamp(38px, 8.6vw, 96px); } html:not([lang=en]) .words h1 { font-size: clamp(38px, 6.4vw, 64px); } html:not([lang=en]) .block h2 { font-size: clamp(32px, 4.6vw, 50px); }
 html[lang=hi] :is(h1, h2) { font-family: "Kohinoor Devanagari", "Noto Sans Devanagari", system-ui, sans-serif; font-weight: 800; line-height: 1.22; } html[lang=hi] h1 { font-size: clamp(34px, 7vw, 78px); }
-@media (max-width: 520px) { .menu > a.glass { display: none; } }
+@media (max-width: 639px) { .menu > a.glass { display: none; } }
