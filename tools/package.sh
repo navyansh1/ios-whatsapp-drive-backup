@@ -42,7 +42,12 @@ CLIENT=$(sed -n 's/^GOOGLE_CLIENT *= *//p' iphone/ios/Google.xcconfig 2>/dev/nul
 sed "s/VERSION/$VERSION/g; s/GOOGLE_CLIENT/${CLIENT:-missing}/g" mac/app/Info.plist > "$C/Info.plist"
 
 WORDS="$HOME/Library/Application Support/WA Backup/private-words.txt"
-if [[ -s "$WORDS" ]] && grep -rliaFf "$WORDS" "$B/dmg"; then echo "Stopped: the files above mention something private"; exit 1; fi
+# One exception, chosen by the owner: the Google sign-in ID in Info.plist. It is public by design, and nothing else in that file may match.
+if [[ -s "$WORDS" ]]; then
+  FOUND=$(grep -rliaFf "$WORDS" "$B/dmg" | grep -vFx "$C/Info.plist" || true)
+  [[ -n "$CLIENT" ]] && sed "s/${CLIENT//./\\.}//g" "$C/Info.plist" | grep -qiaFf "$WORDS" && FOUND+=$'\n'"$C/Info.plist"
+  if [[ -n "${FOUND//[$'\n']/}" ]]; then echo "$FOUND"; echo "Stopped: the files above mention something private"; exit 1; fi
+fi
 
 echo "Signing"
 SIGN=(--force --sign "${DEVELOPER_ID:--}"); [[ -n "${DEVELOPER_ID:-}" ]] && SIGN+=(--options runtime --timestamp)

@@ -73,6 +73,16 @@ class Drive:
         body = {"name": name, "mimeType": FOLDER, **({"parents": [parent]} if parent else {})}
         return self.call("POST", API, json=body, params={"fields": "id"}).json()["id"]
 
+    def find(self, name: str, parent: str = "root") -> str:
+        """The newest file or folder of that name that My Attic made there, or an empty string."""
+        found = self.call("GET", API, params={"q": f"name = '{name}' and '{parent}' in parents and trashed = false",
+                                              "orderBy": "modifiedTime desc", "pageSize": 1, "fields": "files(id)"}).json().get("files")
+        return found[0]["id"] if found else ""
+
+    def exists(self, file_id: str) -> bool:
+        answer = self.call("GET", f"{API}/{file_id}", accept=(200, 404), params={"fields": "id,trashed"})
+        return answer.status_code == 200 and not answer.json().get("trashed")
+
     def details(self, file_id: str) -> dict:
         return self.call("GET", f"{API}/{file_id}", params={"fields": FIELDS}).json()
 
@@ -119,13 +129,26 @@ class Drive:
                 position = int(kept.rsplit("-", 1)[1]) + 1 if kept else 0
 
 
-def folders(drive: Drive) -> dict:
+def folders(drive: Drive, archive: Archive | None = None) -> dict:
     known = settings.load().get("drive_folders")
-    if not known:
-        top = drive.folder("WhatsApp Archive")
-        known = {"top": top, "media": drive.folder("Media", top), "app": drive.folder("Phone app data", top)}
-        settings.save(drive_folders=known)
+    if known:
+        return known
+    # New on this Mac. The same Google account may have a backup from an earlier Mac, which is then continued.
+    top = drive.find("WhatsApp Archive") or drive.folder("WhatsApp Archive")
+    known = {"top": top, **{key: drive.find(name, top) or drive.folder(name, top) for key, name in (("media", "Media"), ("app", "Phone app data"))}}
+    index = drive.find("index.json", known["app"])
+    if archive:
+        start_over_elsewhere(archive, drive)
+    settings.save(drive_folders=known, drive_package={"index.json": index} if index else {})
     return known
+
+
+def start_over_elsewhere(archive: Archive, drive: Drive) -> None:
+    """A disk that was backed up to another Google account: nothing of it is in this Drive, so everything has to be sent again."""
+    some = archive.db.execute("SELECT drive_id FROM media WHERE verified IS NOT NULL ORDER BY random() LIMIT 5").fetchall()
+    if some and not any(drive.exists(row["drive_id"]) for row in some):
+        archive.db.execute("UPDATE media SET drive_id = NULL, verified = NULL")
+        archive.db.commit()
 
 
 class Uploader:

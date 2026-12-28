@@ -57,14 +57,14 @@ def open_archive() -> Path:
     if not volume.is_dir():
         image = Path(config["disk_image"])
         if not config["disk_image"]:
-            raise Problem("No archive disk has been set up yet.", "setup")
+            raise Problem("No backup disk has been chosen yet.", "setup")
         if not image.exists():
-            raise Problem("Connect the hard disk that holds your archive, then try again.", "disk")
+            raise Problem("Connect the disk with your backup, then try again.", "disk")
         password = keychain.read(config["keychain_item"])
         done = subprocess.run(["hdiutil", "attach", "-stdinpass", "-nobrowse", str(image)],
                               input=password, text=True, capture_output=True)
         if done.returncode or not volume.is_dir():
-            raise Problem("The archive disk could not be opened. Unplug the hard disk, connect it again and retry.", "disk")
+            raise Problem("The backup disk did not open. Unplug it, connect it again and retry.", "disk")
     return volume
 
 
@@ -92,7 +92,7 @@ def use_disk(folder: Path, create: bool) -> str:
     if not image.exists():
         free = shutil.disk_usage(folder).free
         if free < phone_backup.MIN_FREE_GB * 1e9:
-            raise Problem(f"This place has only {human(free)} free. An archive needs at least {phone_backup.MIN_FREE_GB} GB.")
+            raise Problem(f"Only {human(free)} is free here. A backup needs at least {phone_backup.MIN_FREE_GB} GB.")
         if not password:
             password = secrets.token_urlsafe(30)
             keychain.save(config["keychain_item"], password)
@@ -100,11 +100,11 @@ def use_disk(folder: Path, create: bool) -> str:
                                "-encryption", "AES-256", "-volname", "WA Archive", "-stdinpass", str(image)],
                               input=password, text=True, capture_output=True)
         if done.returncode:
-            raise Problem("The archive could not be created here. Is the disk write-protected?")
+            raise Problem("The backup could not be started here. Maybe this disk is read-only.")
     volume = Path(config["archive_volume"])
     if volume.is_dir() and Path(config["disk_image"] or "/") != image:
         if subprocess.run(["hdiutil", "detach", str(volume)], capture_output=True).returncode:
-            raise Problem("The current archive is still in use. Close anything that is using it and try again.")
+            raise Problem("The current backup is still in use. Close other apps that use it and try again.")
     settings.save(disk_image=str(image))
     try:
         open_archive()
@@ -131,7 +131,7 @@ def report(archive: Archive) -> dict:
 
 def run(events: Events, use_phone: bool) -> None:
     import wa_upload
-    events.send("disk", "Opening the archive disk")
+    events.send("disk", "Opening the backup disk")
     volume = open_archive()
 
     if use_phone:
@@ -148,7 +148,7 @@ def run(events: Events, use_phone: bool) -> None:
     uploader = None
     try:
         drive = wa_upload.Drive()
-        places = wa_upload.folders(drive)
+        places = wa_upload.folders(drive, archive)
         uploader = wa_upload.Uploader(archive, drive, places["media"])
         with WhatsAppBackup(find_device_folder(volume / phone_backup.FOLDER), keychain.read(keychain.IPHONE_PASSWORD)) as backup:
             added = archive.merge(backup, on_save=uploader.queue_new, progress=lambda done, total: events.send(
@@ -201,7 +201,7 @@ def main() -> int:
             events.send("settings", "Google Drive is connected.")
         elif options.action == "disk":
             lock = only_one()  # noqa: F841
-            events.send("disk", "Opening the archive")
+            events.send("disk", "Opening the backup")
             events.send("settings", use_disk(Path(options.folder or ""), options.create))
         else:
             lock = only_one()  # noqa: F841  held until the program ends

@@ -29,3 +29,4 @@ iphone/ios/Pods/
 iphone/build/
 iphone/ios/Google.xcconfig
 app/src/words/*.json
+design/green-icon/

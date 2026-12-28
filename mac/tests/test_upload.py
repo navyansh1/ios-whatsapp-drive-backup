@@ -22,6 +22,7 @@ class FakeDrive(ThreadingHTTPServer):
         self.files, self.sessions, self.fail_next, self.next_id, self.damage = {}, {}, [], 0, False
         self.lock = threading.Lock()
         self.creations = 0
+        self.folders, self.only_known = {}, False      # name -> id of folders that exist already
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -75,7 +76,14 @@ class Handler(BaseHTTPRequestHandler):
                 drive.creations += self.command == "POST"
                 drive.sessions[wanted] = {"data": b""}
                 return self.reply(200, headers={"Location": f"http://127.0.0.1:{drive.server_port}/session/{wanted}"})
-            return self.reply(200, self.facts(self.path.split("?")[0].rsplit("/", 1)[1]))
+            if self.command == "GET" and self.path.startswith("/files?"):
+                name = re.search(r"name\+%3D\+%27(.+?)%27", self.path)[1].replace("+", " ")
+                return self.reply(200, {"files": [{"id": drive.folders[name]}] if name in drive.folders else []})
+            if self.command == "POST" and self.path.startswith("/files"):
+                drive.creations += 1
+                return self.reply(200, {"id": f"new{drive.creations}"})
+            wanted = self.path.split("?")[0].rsplit("/", 1)[1]
+            return self.reply(404) if drive.only_known and wanted not in drive.files else self.reply(200, self.facts(wanted))
 
     do_GET = do_POST = do_PUT = do_PATCH = handle_any
 
@@ -170,3 +178,29 @@ def test_file_that_keeps_failing_is_reported_but_the_rest_arrive(archive, drive,
     with pytest.raises(RuntimeError, match="1 files .*offline"):
         wa_upload.upload_media(archive, drive, "folder")
     assert verified(archive) == 2
+
+
+@pytest.fixture
+def fresh_mac(tmp_path, monkeypatch):
+    monkeypatch.setattr(wa_upload.settings, "FOLDER", tmp_path / "support")
+    monkeypatch.setattr(wa_upload.settings, "FILE", tmp_path / "support" / "settings.json")
+
+
+def test_a_new_mac_continues_in_the_same_drive_folders(archive, drive, server, fresh_mac):
+    server.folders = {"WhatsApp Archive": "top", "Media": "media", "Phone app data": "app", "index.json": "index"}
+    wa_upload.upload_media(archive, drive, "media")
+    server.only_known = True
+    before = server.creations
+    assert wa_upload.folders(drive, archive) == {"top": "top", "media": "media", "app": "app"}
+    assert server.creations == before and verified(archive) == 3
+    assert wa_upload.settings.load()["drive_package"] == {"index.json": "index"}
+
+
+def test_another_google_account_gets_everything_again(archive, drive, server, fresh_mac):
+    wa_upload.upload_media(archive, drive, "media")
+    server.files.clear()                             # the other account sees none of these files
+    server.only_known = True
+    places = wa_upload.folders(drive, archive)
+    assert len(set(places.values())) == 3 and verified(archive) == 0
+    server.only_known = False
+    assert wa_upload.upload_media(archive, drive, places["media"]) == 3 and verified(archive) == 3

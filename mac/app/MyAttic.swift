@@ -128,7 +128,7 @@ final class Backup: ObservableObject {
     func chooseDisk() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = true; panel.treatsFilePackagesAsDirectories = false
-        panel.message = t("Choose the disk or folder for your archive"); panel.prompt = t("Use this")
+        panel.message = t("Choose the disk or folder for your backup"); panel.prompt = t("Use this")
         panel.directoryURL = URL(filePath: "/Volumes")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         chosen = url; start(["disk", url.path])
@@ -229,7 +229,7 @@ struct Look {
     let dark: Bool
     let paperParts: SIMD3<Float>
 
-    static let names = [("sky", "Blue sky"), ("water", "Clear water"), ("cloud", "Iridescent")]
+    static let names = [("sky", "Blue sky"), ("water", "Clear water"), ("cloud", "Pastel")]
     static func named(_ name: String, dark: Bool) -> Look {
         func c(_ hex: UInt32) -> Color { Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
         let v: (UInt32, UInt32, UInt32, UInt32, UInt32) = switch (name, dark) {
@@ -323,10 +323,10 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.4), value: language)
         .sheet(isPresented: $backup.askPassword) { passwordSheet }
         .sheet(isPresented: $backup.showSettings) { settingsSheet }
-        .alert(t("Create a new archive here?"), isPresented: Binding(get: { backup.newPlace != nil }, set: { if !$0 { backup.newPlace = nil } }), presenting: backup.newPlace) { url in
+        .alert(t("Start a new backup here?"), isPresented: Binding(get: { backup.newPlace != nil }, set: { if !$0 { backup.newPlace = nil } }), presenting: backup.newPlace) { url in
             Button(t("Create")) { backup.createArchive(at: url) }
             Button(t("Cancel"), role: .cancel) {}
-        } message: { _ in Text(t("There is no archive in this place yet. The next backup will copy and upload everything again. Your current archive stays where it is.")) }
+        } message: { _ in Text(t("There is no backup here yet. The next one will copy and upload everything again. Your current backup stays where it is.")) }
         .onAppear {
             if !CommandLine.arguments.contains("--demo") { backup.readAutomatic(); backup.readDisk() }
         }
@@ -448,7 +448,7 @@ struct ContentView: View {
     private var setupSteps: some View {
         VStack(alignment: .leading, spacing: 15) {
             todo("person.crop.circle", backup.account.isEmpty ? "Google Drive" : backup.account, t("Your files go into your own Google Drive."), !backup.account.isEmpty)
-            todo("externaldrive.fill", backup.diskPath.isEmpty ? t("Archive disk") : backup.diskName, t("An external disk with room for your whole iPhone."), !backup.diskPath.isEmpty)
+            todo("externaldrive.fill", backup.diskPath.isEmpty ? t("Backup disk") : backup.diskName, t("An external disk with room for your whole iPhone."), !backup.diskPath.isEmpty)
             if !backup.note.isEmpty { Text(backup.note).font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).modifier(Glass(look: look)).animation(.spring(duration: 0.4), value: backup.account)
@@ -490,7 +490,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(t("Settings")).font(.display(30))
             VStack(spacing: 0) {
-                setting("externaldrive.fill", t("Archive disk"), backup.diskPath.isEmpty ? t("Not chosen") : (backup.diskPath as NSString).deletingLastPathComponent) {
+                setting("externaldrive.fill", t("Backup disk"), backup.diskPath.isEmpty ? t("Not chosen") : (backup.diskPath as NSString).deletingLastPathComponent) {
                     Button(t("Change…")) { backup.showSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { backup.chooseDisk() } }.buttonStyle(Small(look: look))
                 }
                 line

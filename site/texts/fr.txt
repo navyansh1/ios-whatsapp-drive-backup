@@ -1,0 +1,79 @@
+title: Sauvegarde WhatsApp sur Google Drive pour iPhone | My Attic
+about: Sauvegardez WhatsApp de l’iPhone sur Google Drive sans iCloud. App Mac gratuite et open source : gardez discussions, photos et vidéos, libérez de l’espace.
+h1: Sauvegarde WhatsApp|avec Google Drive
+lead: Gardez toutes vos discussions, photos et vidéos dans votre propre Google Drive, sans iCloud. Lisez-les partout, même sans internet.
+download: Télécharger pour Mac
+open: Ouvrir My Attic
+themes: Ciel bleu|Eau claire|Pastel
+demo: My Attic en 29 secondes : sauvegarder WhatsApp de l’iPhone sur Google Drive, puis chercher discussions, photos et documents
+f1: Un clic|Branchez l’iPhone et appuyez sur un bouton du Mac. Seules les nouveautés sont copiées.
+f2: Rien qu’à vous|Votre propre Google Drive. Pas de serveur au milieu, pas d’abonnement, open source.
+f3: Vite trouvé|Des années de messages, photos et documents WhatsApp. Tapez, c’est là.
+free: Plus de place sur l’iPhone, aucune photo perdue|Les photos et vidéos WhatsApp peuvent remplir un iPhone. My Attic les copie dans votre Google Drive et vérifie chaque fichier. Vous pouvez ensuite les effacer de WhatsApp et les ouvrir quand même en quelques secondes.
+ticks: Discussions, groupes, photos, vidéos, messages vocaux, documents et liens|Sans iCloud et sans jailbreak|Photos et vidéos sont des fichiers normaux qui s’ouvrent dans Google Drive|PDF, Word, PowerPoint et Excel s’ouvrent dans la discussion|Ce que vous effacez plus tard reste dans votre sauvegarde
+see: Comment sauvegarder WhatsApp
+questions: Questions
+allq: Toutes les questions sur la sauvegarde WhatsApp sur iPhone
+menu: Guide|Questions
+nav: Accueil|Guide|Questions|Ouvrir l’app|Aide|Confidentialité
+made: Créé par
+note: Sans lien avec WhatsApp, Meta, Apple ou Google.
+alts: Une discussion de la sauvegarde WhatsApp ouverte dans My Attic sur iPhone|Les discussions WhatsApp de la sauvegarde, en liste avec recherche|Photos et vidéos WhatsApp de la sauvegarde, classées par mois
+g.slug: fr/sauvegarde-whatsapp-iphone-google-drive
+g.title: Sauvegarder WhatsApp de l’iPhone sur Google Drive
+g.about: Guide pas à pas pour sauvegarder WhatsApp de l’iPhone sur Google Drive sans iCloud, avec un Mac et l’app gratuite et open source My Attic.
+g.h1: Sauvegarder WhatsApp de l’iPhone sur Google Drive
+g.lead: Sur iPhone, WhatsApp ne sauvegarde que dans iCloud. Ce guide montre comment garder gratuitement vos discussions, photos, vidéos, messages vocaux et documents dans votre propre Google Drive, avec un Mac.
+g.by: Par|Mis à jour
+g.steps: Pas à pas
+s1: Ce qu’il vous faut|Un Mac avec une puce Apple et macOS 14 ou plus récent, votre iPhone et son câble, un disque externe avec deux fois la place de votre iPhone, et un compte Google avec de l’espace libre.
+s2: Téléchargez My Attic|<a href="DOWNLOAD">Téléchargez l’app</a>, ouvrez le fichier et glissez My Attic dans Applications. macOS la bloque la première fois : ouvrez Réglages Système, Confidentialité et sécurité, puis choisissez Ouvrir quand même.
+s3: Deux étapes et c’est prêt|Ouvrez My Attic et choisissez votre langue. Connectez-vous avec Google et cochez la case Google Drive. Choisissez ensuite votre disque. C’est tout.
+s4: Sauvegardez WhatsApp|Branchez l’iPhone et appuyez sur Sauvegarder. Tapez le code sur l’iPhone quand il le demande. La première fois peut prendre quelques heures, ensuite quelques minutes suffisent.
+s5: Lisez sur l’iPhone|Ouvrez My Attic sur votre iPhone et connectez-vous avec le même compte Google. Vos discussions sont téléchargées une fois, puis marchent hors ligne.
+s6: Faites de la place, si vous voulez|Quand My Attic a vérifié tous les fichiers, effacez les plus gros dans WhatsApp : Réglages, Stockage et données, Gérer le stockage. Effacez des photos et vidéos, pas des discussions entières.
+soon: L’app iPhone arrive bientôt sur l’App Store.
+g.cmp: My Attic ou la sauvegarde iCloud ?|Elles ne font pas la même chose, et vous pouvez avoir les deux. iCloud sert à changer d’iPhone. My Attic sert à garder, lire et chercher.
+g.icloud: Sauvegarde iCloud de WhatsApp
+c1: Enregistré dans|Votre Google Drive et votre disque|iCloud
+c2: Lisible sans WhatsApp|Oui, avec recherche|Non
+c3: Ouvre photos et vidéos directement|Oui, dans Google Drive|Non
+c4: Garde ce que vous effacez ensuite|Oui|Non, chaque sauvegarde remplace l’ancienne
+c5: Peut revenir dans WhatsApp|Non|Oui
+c6: Il faut un ordinateur|Oui, un Mac|Non
+g.common: Questions fréquentes
+q.title: Sauvegarde WhatsApp sur iPhone : questions et réponses
+q.about: Sauvegarder WhatsApp de l’iPhone sans iCloud, libérer de l’espace, lire une sauvegarde sans WhatsApp, le prix et la confidentialité.
+q.h1: Questions
+q.lead: Sur la sauvegarde de WhatsApp de l’iPhone dans Google Drive, sa lecture et sa confidentialité.
+q.more: Autre chose ? <a href="mailto:navygeeks@gmail.com">Écrivez à Navyansh</a> ou <a href="ISSUES">signalez-le sur GitHub</a>.
+qa1: Peut-on sauvegarder WhatsApp de l’iPhone sur Google Drive ?|WhatsApp seul ne peut pas : sur iPhone, sa sauvegarde va uniquement dans iCloud. My Attic est une app Mac gratuite qui le fait. Elle garde vos discussions, photos, vidéos, messages vocaux et documents dans votre propre Google Drive.
+qa2: Comment sauvegarder WhatsApp sur iPhone sans iCloud ?|Reliez l’iPhone à un Mac avec un câble, ouvrez My Attic et appuyez sur Sauvegarder. iCloud n’est pas utilisé, donc cela marche même s’il est plein. Le <a href="GUIDE">guide pas à pas</a> montre la configuration.
+qa3: Combien de temps dure une sauvegarde WhatsApp ?|La première est longue, car tout est copié. Sur un iPhone 15 avec 56 Go de données, la copie a pris 38 minutes et l’envoi de 34,5 Go environ 4 heures. La suivante a pris environ 5 minutes sur le téléphone, car seules les nouveautés sont copiées.
+qa4: Comment faire de la place dans WhatsApp sans perdre de photos ?|Sauvegardez d’abord et attendez que My Attic ait vérifié tous les fichiers. Ouvrez quelques vieilles photos dans My Attic pour être sûr. Effacez ensuite photos et vidéos dans WhatsApp : Réglages, Stockage et données, Gérer le stockage. Elles restent dans votre Google Drive.
+qa5: Sous quel format est la sauvegarde dans Google Drive ?|Photos, vidéos, messages vocaux et documents sont des fichiers normaux, comme JPG, MP4 et PDF, et s’ouvrent dans Google Drive. Les messages sont ensemble dans un fichier que My Attic ouvre.
+qa6: Comment lire une sauvegarde WhatsApp sans WhatsApp ?|Avec My Attic sur votre iPhone. Vous voyez vos discussions comme dans WhatsApp, vous cherchez dans tous les messages, et ça marche sans internet.
+qa7: Peut-on remettre la sauvegarde dans WhatsApp ou sur Android ?|Non. My Attic sert à lire, chercher et garder. Pour un nouveau téléphone, utilisez le transfert de WhatsApp ou la sauvegarde iCloud.
+qa8: My Attic est-il vraiment gratuit ?|Oui. C’est gratuit et <a href="REPO">open source</a>, sans abonnement ni publicité. Il faut seulement assez d’espace dans Google Drive.
+qa9: Est-ce sûr ? Qui peut voir mes discussions ?|Vous seul. Vos fichiers vont du Mac directement dans votre Google Drive, et la copie sur votre disque est chiffrée. Rien ne passe par un serveur à nous. Plus de détails sur la <a href="PRIVACY">page confidentialité</a>.
+p.title: Confidentialité : où est votre sauvegarde | My Attic
+p.about: Ce que My Attic fait de vos discussions WhatsApp : elles restent sur vos appareils et dans votre propre Google Drive. Ni publicité, ni suivi.
+p.h1: Confidentialité
+p1: En bref|My Attic ne collecte rien. Vos discussions restent sur votre disque, dans votre Google Drive et sur votre iPhone. NavyGeeks, qui crée My Attic, ne les reçoit jamais.
+p2: Sur votre Mac|L’app Mac fait une sauvegarde normale de votre iPhone, la garde chiffrée sur le disque de votre choix et envoie les fichiers directement dans votre Google Drive. Les mots de passe restent dans le trousseau du Mac.
+p3: Sur votre iPhone|L’app télécharge vos discussions depuis votre Google Drive et les garde sur l’iPhone, avec les photos et vidéos que vous avez ouvertes. Vous pouvez la verrouiller avec Face ID. Si vous vous déconnectez, tout est effacé de l’iPhone et l’app n’a plus accès à votre Google Drive.
+p4: Google Drive|My Attic demande une seule autorisation : voir et enregistrer les fichiers qu’elle a créés. Elle ne voit rien d’autre dans votre Drive. Votre adresse e-mail sert seulement à montrer quel compte est connecté. L’utilisation des informations reçues des API Google respecte les <a href="https://developers.google.com/terms/api-services-user-data-policy">Règles sur les données utilisateur des services API Google</a>, y compris les exigences d’utilisation limitée. Rien n’est vendu, partagé, utilisé pour la publicité ou pour entraîner une IA.
+p5: Supprimer|Déconnectez-vous dans les réglages de l’app et tout disparaît de l’iPhone. Vous pouvez aussi retirer l’accès dans votre <a href="https://myaccount.google.com/connections">compte Google</a>. Pour effacer la sauvegarde, supprimez le dossier « WhatsApp Archive » de votre Google Drive et la sauvegarde sur votre disque. My Attic n’a pas de comptes à elle, il n’y a donc rien d’autre à supprimer.
+p6: Discussions d’exemple|L’app iPhone peut montrer des discussions inventées, sans connexion. Elles sont déjà dans l’app.
+p7: Ce site|Pas de publicité, pas de suivi, pas de cookies à nous. Les pages sont chez Vercel qui, comme tout service de ce genre, voit des données simples comme l’adresse IP. La version web de l’app utilise Firebase de Google pour la connexion.
+p8: Questions|Navyansh Kothari (NavyGeeks), <a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a>. Dernière modification le 28 décembre 2026. En cas de différence, la version anglaise fait foi.
+u.title: Aide et assistance pour My Attic
+u.about: Aide pour My Attic : faire une sauvegarde sur le Mac, se connecter avec Google sur l’iPhone, photos manquantes, supprimer vos données.
+u.h1: Aide
+u.lead: Écrivez à <a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a> ou <a href="ISSUES">signalez-le sur GitHub</a>. Une personne répond.
+u1: L’app iPhone ne trouve pas de sauvegarde|Faites d’abord une sauvegarde avec l’app gratuite My Attic pour Mac : <a href="GUIDE">voici comment</a>. Connectez-vous ensuite sur l’iPhone avec le même compte Google. Quand Google le demande, cochez la case Google Drive.
+u2: Je veux juste essayer|Choisissez « Essayer avec des discussions d’exemple » sur le premier écran. Pas besoin de compte.
+u3: Une photo ou une vidéo manque|Si WhatsApp l’avait déjà retirée de l’iPhone avant la sauvegarde, elle ne peut pas être gardée. My Attic montre alors le message sans le fichier.
+u4: Me déconnecter et supprimer mes données|Dans l’app iPhone : Réglages, « Se déconnecter et tout supprimer ici ». Toutes les discussions disparaissent de l’iPhone et l’app n’a plus accès à votre Google Drive. Votre sauvegarde dans Google Drive reste jusqu’à ce que vous la supprimiez.
+u5: Changer de langue|Réglages, Langue, dans l’app iPhone et dans l’app Mac.
+404: Pas ici|Cette page n’existe pas.

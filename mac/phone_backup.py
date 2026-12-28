@@ -46,7 +46,7 @@ async def connect():
 async def back_up(volume: Path, notify) -> None:
     free_gb = shutil.disk_usage(volume).free / 1e9
     if free_gb < MIN_FREE_GB:
-        raise PhoneProblem(f"Only {free_gb:.0f} GB is free on the archive disk. {MIN_FREE_GB} GB is needed.", "disk")
+        raise PhoneProblem(f"Only {free_gb:.0f} GB is free on the backup disk. {MIN_FREE_GB} GB is needed.", "disk")
     folder = volume / FOLDER
     folder.mkdir(exist_ok=True)
     for _ in range(MAX_ATTEMPTS):

@@ -26,9 +26,10 @@ GROUPS = ["College Friends", "Family", "Office", "Weekend Trip", "Tennis Club"]
 LINES = ["Reached safely", "Let us finalise the date", "Can you send the itinerary again?", "Haha yes 😂",
          "Call me when you are free", "मैं घर पहुँच गया", "कल मिलते हैं, ठीक है?", "Sure, sending it now",
          "Look at this https://maps.google.com/?q=Lisbon", "Happy birthday! 🎉", "Meeting moved to 4 pm",
-         "Did you book the train tickets?", "Have you had lunch?", "The invoice is attached", "Good morning",
-         "This one is a longer message, because real chats have a few of those as well. It should wrap "
-         "over several lines and still look right in the bubble."]
+         "Did you book the train tickets?", "Night train or morning train?", "The train was full, but we made it 😄", "I left my umbrella on the train", "Best coffee is at the train station",
+         "Have you had lunch?", "The invoice is attached", "Good morning",
+         "Here is the plan: train at 6:10, breakfast at the station, then we walk along the coast until lunch. "
+         "Bring a jacket, it gets windy in the evening."]
 
 
 # How the newest messages in some chats read: (minutes ago, who, text or "photo"/"voice"). "me" is you.
@@ -45,11 +46,21 @@ ENDINGS = {
 }
 
 
+DAYS = ["Friday", "Saturday", "Sunday"]
+PLAN = [[("6:10", "Train from platform 4"), ("9:30", "Breakfast at the station"), ("11:00", "Walk along the coast"), ("19:30", "Dinner by the harbour")],
+        [("8:00", "Boat to the island"), ("13:00", "Lunch at the market"), ("16:00", "Swim"), ("21:00", "Music on the beach")],
+        [("9:00", "Slow breakfast"), ("12:00", "Lighthouse"), ("17:45", "Train home")]]
 REACTIONS = {"Already in my attic": [["❤️", "Diva"]], "I'm in!": [["👍", "You"], ["👍", "Sofia"], ["🎉", "Noah"]], "photo": [["😍", "You"]]}
 SPECIAL = {
     "College Friends": [(1520, "poll", "Where do we meet?", {"poll": {"q": "Where do we meet?", "options": [["The usual café", 5], ["Beach", 3], ["My place", 1]]}})],
     "Mom": [(200, "call", "", {"call": {"video": True, "answered": True, "seconds": 754}}), (240, "call", "", {"call": {"video": False, "answered": False, "seconds": 0}})],
 }
+
+
+def itinerary(path: Path, say):
+    """A travel plan of three pages, for the document viewer."""
+    pages = [{"day": say(day), "plan": [[hour, say(plan)] for hour, plan in plans]} for day, plans in zip(DAYS, PLAN)]
+    subprocess.run(["swift", str(Path(__file__).with_name("plan.swift")), str(path), json.dumps(pages)], check=True)
 
 
 def picture(path: Path, n: int):
@@ -95,10 +106,7 @@ def main(folder: Path, out: Path, total: int, own: list[Path], papers: list[Path
             target = tmp / f"{n}.{ext}"
             subprocess.run(["ffmpeg", "-v", "error", "-y", *args, str(target)], check=True)
             files[kind].append(archive.store_file(target, ext, mime, report))
-        pages = [Image.new("RGB", (800, 1100), c) for c in ("white", "#f3f6f4", "#e6f4f0")]
-        for i, page in enumerate(pages):
-            ImageDraw.Draw(page).text((80, 90), f"Weekend itinerary, page {i + 1}", fill="black", font_size=36)
-        pages[0].save(tmp / "d.pdf", save_all=True, append_images=pages[1:])
+        itinerary(tmp / "d.pdf", lambda text: text)
         files["document"].append(archive.store_file(tmp / "d.pdf", "pdf", "application/pdf", report))
 
     db.execute("INSERT INTO runs VALUES(1, ?, ?, '')", (time.time(), time.time()))
@@ -143,11 +151,11 @@ def main(folder: Path, out: Path, total: int, own: list[Path], papers: list[Path
                 jid, f"SP{name}{minutes}", 0, now - minutes * 60, 10**9 - minutes, jid if not group else chats[7][0], kind, text,
                 "", 0, 0, 0, None, "", 0, 0, None, None, json.dumps(extra), 1))
             made += 1
-    # One of every file type, newest in the first chat, to try the viewers with.
+    # One of every file type, newest in the second chat, to try the viewers with.
     for n, (name, sha) in enumerate(extra_files):
         size = db.execute("SELECT size FROM media WHERE sha = ?", (sha,)).fetchone()[0]
         db.execute(f"INSERT INTO messages VALUES({','.join('?' * 20)})", (
-            chats[0][0], f"DOC{n}", n % 2, now - 5 * 86400 - n * 700, 10**8 + n, "" if n % 2 else chats[0][0], "document", "",
+            chats[1][0], f"DOC{n}", n % 2, now - 5 * 86400 - n * 700, 10**8 + n, "" if n % 2 else chats[1][0], "document", "",
             "", 0, 0, 0, sha, name, size, 0, None, None, "", 1))
         made += 1
     db.commit()
