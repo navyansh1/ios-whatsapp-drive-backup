@@ -34,7 +34,7 @@ FAQ = [
         ("How much Google Drive space do I need?", "About as much as WhatsApp’s media uses on your iPhone • Often less: a photo sent to several chats is saved once • See the size in WhatsApp: Settings, Storage and data"),
     ]),
     ("Reading and searching", [
-        ("How can I read a WhatsApp backup without WhatsApp?", "Open My Attic on your iPhone • Your chats look like in a messenger • Search every message as you type • Works offline"),
+        ("How can I read a WhatsApp backup without WhatsApp?", "Open My Attic on your iPhone • Your chats look like in a messenger • Search every message as you type • Messages open without internet too"),
         ("Which files can I open in the WhatsApp chat viewer?", "Photos, videos and voice notes • PDF, Word, PowerPoint, Excel and CSV • Text, code and ZIP • Anything else opens in another app"),
         ("Can I restore the backup into WhatsApp or move it to Android?", "No, My Attic is for reading, searching and keeping • For a new phone, use WhatsApp’s own transfer or its iCloud backup"),
         ("Can I export a WhatsApp chat to PDF?", "Not yet • You can save or share any photo, video or document"),
@@ -99,8 +99,8 @@ PERSON = {"@type": "Person", "@id": "https://www.navygeeks.in/#person", "name": 
           "sameAs": ["https://www.linkedin.com/in/navyansh/", "https://www.youtube.com/@navygeeks", "https://github.com/navyansh1"]}
 APP = {"@type": "SoftwareApplication", "@id": f"{SITE}/#app", "name": "My Attic", "alternateName": "My Attic WhatsApp Backup", "url": f"{SITE}/", "image": f"{SITE}/og.jpg",
        "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, iOS",
-       "description": "Free, open-source app that backs up WhatsApp from an iPhone to your own Google Drive, and a fast app to read and search the archive offline.",
-       "featureList": ["Back up WhatsApp from iPhone to Google Drive", "Works without iCloud", "Copies only what is new", "Search all chats offline", "Opens photos, videos, voice notes, PDF, Word, PowerPoint and Excel files"],
+       "description": "Free, open-source app that backs up WhatsApp from an iPhone to your own Google Drive, and a fast app to read and search the backup.",
+       "featureList": ["Back up WhatsApp from iPhone to Google Drive", "Works without iCloud", "Copies only what is new", "Search all chats", "Opens photos, videos, voice notes, PDF, Word, PowerPoint and Excel files"],
        "downloadUrl": f"{REPO}/releases/latest/download/My-Attic-arm64.dmg", "softwareVersion": (HERE.parent / "VERSION").read_text().strip(), "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": f"{REPO}/blob/main/LICENSE", "author": {"@id": PERSON["@id"]}, "creator": {"@id": PERSON["@id"]}}
 VIDEO = {"@type": "VideoObject", "name": "WhatsApp backup using Google Drive, in 29 seconds", "description": "My Attic backs up WhatsApp from an iPhone to Google Drive, and shows the chats, photos and documents in a fast app.", "thumbnailUrl": f"{SITE}/demo.webp", "contentUrl": f"{SITE}/demo.mp4", "uploadDate": "2026-12-27", "duration": "PT29S"}
 WEBSITE = {"@type": "WebSite", "@id": f"{SITE}/#website", "name": "My Attic", "url": f"{SITE}/", "inLanguage": [facts[1] for facts in LANGUAGES.values()], "publisher": {"@id": PERSON["@id"]}}

@@ -1,7 +1,7 @@
 title: WhatsApp Backup Using Google Drive for iPhone | My Attic
-about: Back up WhatsApp from iPhone to Google Drive without iCloud. Free, open-source Mac app: save chats, photos and videos, free up storage, search offline.
+about: Back up WhatsApp from iPhone to Google Drive without iCloud. Free, open-source Mac app: save chats, photos and videos, free up storage, search every message.
 h1: WhatsApp backup|using Google Drive
-lead: Every chat, photo and video in your own Google Drive. No iCloud. Read it anywhere, even offline.
+lead: Every chat, photo and video in your own Google Drive. No iCloud. Read it anywhere.
 download: Download for Mac
 signin: Sign in
 open: Open My Attic
@@ -12,7 +12,7 @@ f2: Yours alone|Your own Google Drive • No server in between • No subscripti
 f3: Found fast|Search years of messages • Photos and documents too • Results as you type
 free: Free up iPhone storage, keep every photo
 ticks: Copies chats, photos, videos, voice notes|Then clear the photos from WhatsApp|What you delete stays in your Google Drive|Opens PDF, Word and Excel
-web: Or read it in your browser|Works on any phone or computer • Sign in with the same Google account • Works offline once your chats are loaded
+web: Or read it in your browser|Works on any phone or computer • Sign in with the same Google account • Messages open without internet too
 keep: Save it as an app|iPhone: Share, then Add to Home Screen • Android: browser menu, then Install app • Do this first, then sign in
 see: See how to back up WhatsApp
 questions: Questions
@@ -33,7 +33,7 @@ g.steps: Step by step
 s1: Get the Mac app|<a href="DOWNLOAD">Download My Attic</a> • Drag it to Applications • Stopped by macOS? System Settings, Privacy and Security, Open Anyway
 s2: Sign in with Google|Tick the Google Drive box • Choose where to keep the backup
 s3: Press Back up now|Connect your iPhone • Enter its passcode when asked • First time: a few hours. Later: minutes
-s4: Read it on your iPhone|Open My Attic on the iPhone • Sign in with the same Google account • Works offline too • Or <a href="WEB">read it in your browser</a>
+s4: Read it on your iPhone|Open My Attic on the iPhone • Sign in with the same Google account • Messages open without internet too • Or <a href="WEB">read it in your browser</a>
 s5: Make space, if you like|Wait until My Attic says all files were checked • In WhatsApp: Settings, Storage and data, Manage storage • Clear photos and videos, not whole chats
 soon: The iPhone app is on its way to the App Store.
 g.cmp: My Attic or the iCloud backup?|iCloud: for moving to a new iPhone • My Attic: for keeping, reading and searching • You can use both

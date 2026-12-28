@@ -1,7 +1,7 @@
 title: iPhone için Google Drive’a WhatsApp Yedekleme | My Attic
 about: iPhone’daki WhatsApp’ı iCloud olmadan Google Drive’a yedekleyin. Ücretsiz, açık kaynak Mac uygulaması: sohbet, fotoğraf ve videoları saklayın, yer açın.
 h1: WhatsApp yedeği|Google Drive’da
-lead: Tüm sohbet, fotoğraf ve videolarınız kendi Google Drive’ınızda. iCloud yok. Her yerde okuyun, internetsiz de.
+lead: Tüm sohbet, fotoğraf ve videolarınız kendi Google Drive’ınızda. iCloud yok. Her yerde okuyun.
 download: Mac için indir
 signin: Giriş yap
 open: My Attic’i aç
@@ -12,7 +12,7 @@ f2: Yalnızca sizin|Kendi Google Drive’ınız • Arada sunucu yok • Aboneli
 f3: Hemen bulun|Yılların mesajlarında arayın • Fotoğraf ve belgelerde de • Siz yazarken çıkar
 free: iPhone’da yer açın, hiçbir fotoğrafı kaybetmeyin
 ticks: Sohbet, fotoğraf, video ve sesli mesajları kopyalar|Sonra fotoğrafları WhatsApp’tan silin|Sildikleriniz Google Drive’ınızda kalır|PDF, Word ve Excel açar
-web: Ya da tarayıcınızda okuyun|Her telefonda ve bilgisayarda çalışır • Aynı Google hesabıyla giriş yapın • Sohbetler yüklendikten sonra internetsiz de çalışır
+web: Ya da tarayıcınızda okuyun|Her telefonda ve bilgisayarda çalışır • Aynı Google hesabıyla giriş yapın • Mesajlar internetsiz de açılır
 keep: Uygulama olarak kaydedin|iPhone: Paylaş, sonra Ana Ekrana Ekle • Android: tarayıcı menüsü, sonra Uygulamayı yükle • Önce bunu yapın, sonra giriş yapın
 see: WhatsApp nasıl yedeklenir
 questions: Sorular
@@ -33,7 +33,7 @@ g.steps: Adım adım
 s1: Mac uygulamasını indirin|<a href="DOWNLOAD">My Attic’i indirin</a> • Uygulamalar’a sürükleyin • macOS durdurdu mu? Sistem Ayarları, Gizlilik ve Güvenlik, Yine de Aç
 s2: Google ile giriş yapın|Google Drive kutusunu işaretleyin • Yedeğin duracağı yeri seçin
 s3: Şimdi yedekle’ye basın|iPhone’unuzu bağlayın • Sorunca parolanızı girin • İlk sefer: birkaç saat. Sonra: dakikalar
-s4: iPhone’unuzda okuyun|iPhone’da My Attic’i açın • Aynı Google hesabıyla giriş yapın • İnternetsiz de çalışır • Ya da <a href="WEB">tarayıcınızda okuyun</a>
+s4: iPhone’unuzda okuyun|iPhone’da My Attic’i açın • Aynı Google hesabıyla giriş yapın • Mesajlar internetsiz de açılır • Ya da <a href="WEB">tarayıcınızda okuyun</a>
 s5: İsterseniz yer açın|My Attic’in tüm dosyaları kontrol ettiğini söylemesini bekleyin • WhatsApp’ta: Ayarlar, Depolama ve veriler, Depolamayı yönet • Fotoğraf ve videoları silin, sohbetin tamamını değil
 soon: iPhone uygulaması yakında App Store’da.
 g.cmp: My Attic mi, iCloud yedeği mi?|iCloud: yeni bir iPhone’a geçmek için • My Attic: saklamak, okumak ve aramak için • İkisini birlikte kullanabilirsiniz
@@ -53,7 +53,7 @@ qa2: iCloud olmadan iPhone’da WhatsApp nasıl yedeklenir?|iPhone’unuzu kablo
 qa3: WhatsApp yedeği ne kadar sürer?|İlk sefer: birkaç saat, çünkü her şey kopyalanır • Sonra: birkaç dakika, yalnızca yeniler • Örnek, 56 GB’lık iPhone 15: 38 dakika kopyalama, 4 saat yükleme
 qa4: Fotoğraf kaybetmeden WhatsApp’ta nasıl yer açarım?|Yedek alın ve My Attic’in tüm dosyaları kontrol etmesini bekleyin • Emin olmak için My Attic’te birkaç eski fotoğraf açın • WhatsApp’ta: Ayarlar, Depolama ve veriler, Depolamayı yönet • Fotoğraf ve videoları silin, sohbetin tamamını değil
 qa5: Yedek Google Drive’da nasıl görünür?|Fotoğraf, video ve belgeler: JPG, MP4 ve PDF gibi normal dosyalar • Doğrudan Google Drive’da açılır • Mesajlar: My Attic’in açtığı tek bir dosya
-qa6: WhatsApp yedeğini WhatsApp olmadan nasıl okurum?|iPhone’unuzda My Attic’i açın • Sohbetleriniz WhatsApp’taki gibi görünür • Tüm mesajlarda arayın • İnternetsiz çalışır
+qa6: WhatsApp yedeğini WhatsApp olmadan nasıl okurum?|iPhone’unuzda My Attic’i açın • Sohbetleriniz WhatsApp’taki gibi görünür • Tüm mesajlarda arayın • Mesajlar internetsiz de açılır
 qa7: Yedeği WhatsApp’a geri koyabilir veya Android’e taşıyabilir miyim?|Hayır, My Attic okumak, aramak ve saklamak içindir • Yeni telefon için WhatsApp’ın aktarımını veya iCloud yedeğini kullanın
 qa8: My Attic gerçekten ücretsiz mi?|Evet: abonelik yok, reklam yok, <a href="REPO">açık kaynak</a> • Yalnızca Google Drive’da yer gerekir
 qa9: Güvenli mi? Sohbetlerimi kim görebilir?|Yalnızca siz • Dosyalar Mac’ten doğrudan Google Drive’ınıza gider • Diskteki kopya şifrelidir • Hiçbir şey bizim sunucumuzdan geçmez • Ayrıntılar <a href="PRIVACY">gizlilik sayfasında</a>

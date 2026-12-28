@@ -80,12 +80,12 @@ func part(_ mark: String, _ title: String, _ lines: [String], _ x: Double, _ top
 }
 let left = L, right = L + 268
 let rows: [[(String, String, [String])]] = [
-    [("text.magnifyingglass", "What it does", ["Shows the person’s own chats, with photos, videos, voice messages and documents", "Searches years of messages in a second", "Works without internet after the first download"]),
+    [("text.magnifyingglass", "What it does", ["Shows the person’s own chats, with photos, videos, voice messages and documents", "Searches years of messages in a second", "Messages can be read without internet after the first download"]),
      ("hand.raised", "What it does not do", ["Does not log in to WhatsApp or use its service", "Does not read other apps on the iPhone, and uses no private API", "Cannot send, change or restore messages"])],
     [("tray.and.arrow.down", "Where the chats come from", ["From Apple’s normal local iPhone backup, made with a cable on the person’s own Mac", "Our free, open-source Mac app copies the chats to that person’s own Google Drive"]),
      ("key", "Sign in with Google", ["There is no My Attic account", "It only opens the person’s own Drive, so guideline 4.8 needs no other sign-in", "Smallest permission, **drive.file**: only files My Attic made"])],
     [("lock", "Privacy and deleting", ["We have no server and collect nothing", "The privacy policy is in the app", "Settings, “**Sign out and delete everything here**” clears the iPhone and ends the Google access"]),
-     ("textformat", "Names", ["WhatsApp is named only in the description, to say what the app reads", "Not made by or connected with WhatsApp, Meta or Google"])],
+     ("textformat", "Names", ["The app name says what the app opens: the person’s own WhatsApp (WA) backup in their Google Drive", "Not made by or connected with WhatsApp, Meta or Google"])],
 ]
 for row in rows { y = max(part(row[0].0, row[0].1, row[0].2, left, y), part(row[1].0, row[1].1, row[1].2, right, y)) + 12 }
 text("Made by Navyansh Kothari, NavyGeeks. Not connected with WhatsApp, Meta or Google.", L, 817, 8.4, .regular, body, width: W, align: .center)

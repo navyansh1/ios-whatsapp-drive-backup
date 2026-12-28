@@ -10,6 +10,8 @@ C="$B/dmg/My Attic.app/Contents"; E="$C/Resources/engine"
 mkdir -p "$C/MacOS" "$E/share/app"
 
 echo "Python and the backup engine"
+# Python is kept after the first download, and a slow connection gets the time it needs.
+export UV_HTTP_TIMEOUT=900 UV_PYTHON_CACHE_DIR="${UV_PYTHON_CACHE_DIR:-$HOME/Library/Caches/my-attic-build}"; mkdir -p "$UV_PYTHON_CACHE_DIR"
 uv python install -q --install-dir "$B/python" 3.12
 FROM=$(find "$B/python" -maxdepth 1 -type d -name 'cpython-3.12*' | head -1)
 # Copied without the parts a backup never uses: graphics, tests, and small commands that mention this Mac's folders.

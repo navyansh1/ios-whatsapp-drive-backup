@@ -17,20 +17,20 @@ STORES = {"en": ["en-US"], "es": ["es-ES", "es-MX"], "pt": ["pt-BR"], "de": ["de
 # searched a lot too, but My Attic cannot do that, so it is not used. The name was chosen by the owner and is
 # the same in every language. If App Review objects to "WA" or "Google Drive" in it, go back to "Attic: Chat Backup Viewer".
 SHORT = {
-    "en": ("Attic: WA Backup Google Drive", "Find old messages & history", "chat,viewer,reader,read,archive,photos,videos,storage,search,group,voice,media,documents,offline", "Your chat backup, easy to read. Find any old message in a second, with photos, videos and voice messages, even without internet."),
-    "es": ("Attic: WA Backup Google Drive", "Historial y mensajes antiguos", "copia,seguridad,chats,respaldo,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio", "Tu copia de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, vídeos y audios, incluso sin internet."),
-    "mx": ("Attic: WA Backup Google Drive", "Historial y mensajes antiguos", "respaldo,chats,copia,seguridad,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio", "Tu respaldo de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, videos y audios, incluso sin internet."),
-    "pt": ("Attic: WA Backup Google Drive", "Leia e ache mensagens antigas", "conversas,chat,historico,fotos,videos,salvar,buscar,grupos,audios,documentos,espaco,seguranca", "Seu backup de conversas, fácil de ler. Ache qualquer mensagem antiga em um segundo, com fotos, vídeos e áudios, mesmo sem internet."),
-    "de": ("Attic: WA Backup Google Drive", "Verlauf & alte Nachrichten", "chat,lesen,finden,sichern,archiv,fotos,videos,speicher,suchen,gruppen,dokumente,offline,handy", "Dein Chat-Backup, leicht zu lesen. Finde jede alte Nachricht in einer Sekunde, mit Fotos, Videos und Sprachnachrichten, auch ohne Internet."),
-    "it": ("Attic: WA Backup Google Drive", "Cronologia e vecchi messaggi", "chat,salvare,leggere,foto,video,spazio,cercare,trova,gruppi,vocali,documenti,archivio,offline,copia", "Il tuo backup delle chat, facile da leggere. Trova ogni vecchio messaggio in un secondo, con foto, video e vocali, anche senza internet."),
-    "fr": ("Attic: WA Backup Google Drive", "Retrouvez vos vieux messages", "sauvegarde,discussion,historique,photo,video,lire,chercher,garder,groupes,vocaux,documents,stockage", "Votre sauvegarde de discussions, facile à lire. Retrouvez chaque ancien message en une seconde, avec photos, vidéos et vocaux, même sans internet."),
-    "tr": ("Attic: WA Backup Google Drive", "Eski mesajları bul ve oku", "yedekleme,sohbet,chat,gecmis,fotograf,video,kaydet,arama,saklama,grup,sesli,belge,depolama,arsiv", "Sohbet yedeğiniz, okuması kolay. Eski bir mesajı bir saniyede bulun; fotoğraf, video ve sesli mesajlarla, internetsiz de."),
-    "hi": ("Attic: WA Backup Google Drive", "पुराने मैसेज ढूंढें और पढ़ें", "chat,चैट,बैकअप,history,message,viewer,photo,video,phone,storage,फ़ोटो,वीडियो,हिस्ट्री,ग्रुप,सर्च", "आपका चैट बैकअप, पढ़ने में आसान। कोई भी पुराना मैसेज एक सेकंड में ढूंढें, फ़ोटो, वीडियो और वॉइस मैसेज के साथ, बिना इंटरनेट के भी।"),
+    "en": ("Attic: WA Backup Google Drive", "Find old messages & history", "chat,viewer,reader,read,archive,photos,videos,storage,search,group,voice,media,documents,phone", "Your chat backup, easy to read. Find any old message in a second, with photos, videos and voice messages."),
+    "es": ("Attic: WA Backup Google Drive", "Historial y mensajes antiguos", "copia,seguridad,chats,respaldo,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio", "Tu copia de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, vídeos y audios."),
+    "mx": ("Attic: WA Backup Google Drive", "Historial y mensajes antiguos", "respaldo,chats,copia,seguridad,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio", "Tu respaldo de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, videos y audios."),
+    "pt": ("Attic: WA Backup Google Drive", "Leia e ache mensagens antigas", "conversas,chat,historico,fotos,videos,salvar,buscar,grupos,audios,documentos,espaco,seguranca", "Seu backup de conversas, fácil de ler. Ache qualquer mensagem antiga em um segundo, com fotos, vídeos e áudios."),
+    "de": ("Attic: WA Backup Google Drive", "Verlauf & alte Nachrichten", "chat,lesen,finden,sichern,archiv,fotos,videos,speicher,suchen,gruppen,dokumente,handy", "Dein Chat-Backup, leicht zu lesen. Finde jede alte Nachricht in einer Sekunde, mit Fotos, Videos und Sprachnachrichten."),
+    "it": ("Attic: WA Backup Google Drive", "Cronologia e vecchi messaggi", "chat,salvare,leggere,foto,video,spazio,cercare,trova,gruppi,vocali,documenti,archivio,copia", "Il tuo backup delle chat, facile da leggere. Trova ogni vecchio messaggio in un secondo, con foto, video e vocali."),
+    "fr": ("Attic: WA Backup Google Drive", "Retrouvez vos vieux messages", "sauvegarde,discussion,historique,photo,video,lire,chercher,garder,groupes,vocaux,documents,stockage", "Votre sauvegarde de discussions, facile à lire. Retrouvez chaque ancien message en une seconde, avec photos, vidéos et vocaux."),
+    "tr": ("Attic: WA Backup Google Drive", "Eski mesajları bul ve oku", "yedekleme,sohbet,chat,gecmis,fotograf,video,kaydet,arama,saklama,grup,sesli,belge,depolama,arsiv", "Sohbet yedeğiniz, okuması kolay. Eski bir mesajı bir saniyede bulun; fotoğraf, video ve sesli mesajlarla."),
+    "hi": ("Attic: WA Backup Google Drive", "पुराने मैसेज ढूंढें और पढ़ें", "chat,चैट,बैकअप,history,message,viewer,photo,video,phone,storage,फ़ोटो,वीडियो,हिस्ट्री,ग्रुप,सर्च", "आपका चैट बैकअप, पढ़ने में आसान। कोई भी पुराना मैसेज एक सेकंड में ढूंढें, फ़ोटो, वीडियो और वॉइस मैसेज के साथ।"),
 }
 LONG = {
 "en": """WhatsApp backup using Google Drive™, finally easy to read. Your whole chat history, with search.
 
-My Attic opens the WhatsApp backup you saved in your own Google Drive. Read your WhatsApp chats just like in a messenger, search every message as you type, and open photos, videos, voice notes and documents. Once your chats are on your iPhone, it works without internet.
+My Attic opens the WhatsApp backup you saved in your own Google Drive. Read your WhatsApp chats just like in a messenger, search every message as you type, and open photos, videos, voice notes and documents. You can read and search your messages without internet. Photos and videos need internet the first time you open them.
 
 HOW IT WORKS
 1. On a Mac, the free My Attic app saves your WhatsApp chats from an iPhone backup to your own Google Drive. You find it at myattic.navygeeks.in.
@@ -57,7 +57,7 @@ Free. No subscription, nothing locked, open source.
 My Attic is an independent app. It is not made by or connected with WhatsApp, Meta or Google. Google Drive is a trademark of Google LLC.""",
 "es": """Tu copia de WhatsApp en Google Drive™, por fin fácil de leer. Todo tu historial, con buscador.
 
-My Attic abre la copia de WhatsApp que guardaste en tu propio Google Drive. Lee tus chats de WhatsApp como en una app de mensajes, busca mientras escribes y abre fotos, vídeos, notas de voz y documentos. Cuando tus chats están en el iPhone, funciona sin internet.
+My Attic abre la copia de WhatsApp que guardaste en tu propio Google Drive. Lee tus chats de WhatsApp como en una app de mensajes, busca mientras escribes y abre fotos, vídeos, notas de voz y documentos. Puedes leer y buscar tus mensajes sin internet. Las fotos y los vídeos necesitan internet la primera vez que los abres.
 
 CÓMO FUNCIONA
 1. En un Mac, la app gratis My Attic guarda tus chats de WhatsApp desde una copia del iPhone en tu propio Google Drive. La encuentras en myattic.navygeeks.in.
@@ -84,7 +84,7 @@ Gratis. Sin suscripción, sin nada bloqueado, de código abierto.
 My Attic es una app independiente. No está hecha por WhatsApp, Meta ni Google, ni tiene relación con ellos. Google Drive es una marca de Google LLC.""",
 "pt": """Seu backup do WhatsApp no Google Drive™, enfim fácil de ler. Todo o histórico, com busca.
 
-O My Attic abre o backup do WhatsApp que você salvou no seu próprio Google Drive. Leia suas conversas do WhatsApp como em um app de mensagens, busque enquanto digita e abra fotos, vídeos, áudios e documentos. Com as conversas no iPhone, funciona sem internet.
+O My Attic abre o backup do WhatsApp que você salvou no seu próprio Google Drive. Leia suas conversas do WhatsApp como em um app de mensagens, busque enquanto digita e abra fotos, vídeos, áudios e documentos. Você lê e busca suas mensagens sem internet. Fotos e vídeos precisam de internet na primeira vez que você os abre.
 
 COMO FUNCIONA
 1. No Mac, o app grátis My Attic salva suas conversas do WhatsApp, de um backup do iPhone, no seu próprio Google Drive. Ele está em myattic.navygeeks.in.
@@ -111,7 +111,7 @@ Grátis. Sem assinatura, sem nada bloqueado, código aberto.
 O My Attic é um app independente. Não é feito pelo WhatsApp, pela Meta ou pelo Google, nem tem ligação com eles. Google Drive é uma marca da Google LLC.""",
 "de": """Dein WhatsApp-Backup in Google Drive™, endlich leicht zu lesen. Dein ganzer Chatverlauf, mit Suche.
 
-My Attic öffnet das WhatsApp-Backup, das du in deinem eigenen Google Drive gesichert hast. Lies deine WhatsApp-Chats wie in einem Messenger, such schon beim Tippen und öffne Fotos, Videos, Sprachnachrichten und Dokumente. Sind deine Chats auf dem iPhone, geht alles ohne Internet.
+My Attic öffnet das WhatsApp-Backup, das du in deinem eigenen Google Drive gesichert hast. Lies deine WhatsApp-Chats wie in einem Messenger, such schon beim Tippen und öffne Fotos, Videos, Sprachnachrichten und Dokumente. Deine Nachrichten kannst du ohne Internet lesen und durchsuchen. Fotos und Videos brauchen beim ersten Öffnen Internet.
 
 SO GEHT’S
 1. Am Mac sichert die kostenlose App My Attic deine WhatsApp-Chats aus einem iPhone-Backup in deinem eigenen Google Drive. Du findest sie auf myattic.navygeeks.in.
@@ -138,7 +138,7 @@ Kostenlos. Kein Abo, nichts gesperrt, Open Source.
 My Attic ist eine unabhängige App. Sie stammt nicht von WhatsApp, Meta oder Google und ist nicht mit ihnen verbunden. Google Drive ist eine Marke von Google LLC.""",
 "it": """Il tuo backup di WhatsApp su Google Drive™, finalmente facile da leggere. Tutta la cronologia, con ricerca.
 
-My Attic apre il backup di WhatsApp che hai salvato nel tuo Google Drive. Leggi le tue chat di WhatsApp come in un’app di messaggi, cerca mentre scrivi e apri foto, video, messaggi vocali e documenti. Quando le chat sono sull’iPhone, funziona anche senza internet.
+My Attic apre il backup di WhatsApp che hai salvato nel tuo Google Drive. Leggi le tue chat di WhatsApp come in un’app di messaggi, cerca mentre scrivi e apri foto, video, messaggi vocali e documenti. Puoi leggere e cercare i tuoi messaggi senza internet. Foto e video hanno bisogno di internet la prima volta che li apri.
 
 COME FUNZIONA
 1. Sul Mac, l’app gratuita My Attic salva le tue chat di WhatsApp da un backup dell’iPhone nel tuo Google Drive. La trovi su myattic.navygeeks.in.
@@ -165,7 +165,7 @@ Gratis. Nessun abbonamento, niente bloccato, open source.
 My Attic è un’app indipendente. Non è fatta da WhatsApp, Meta o Google e non è collegata a loro. Google Drive è un marchio di Google LLC.""",
 "fr": """Votre sauvegarde WhatsApp dans Google Drive™, enfin facile à lire. Tout votre historique, avec recherche.
 
-My Attic ouvre la sauvegarde WhatsApp gardée dans votre propre Google Drive. Lisez vos discussions WhatsApp comme dans une messagerie, cherchez pendant que vous tapez, ouvrez photos, vidéos, messages vocaux et documents. Une fois vos discussions sur l’iPhone, tout marche sans internet.
+My Attic ouvre la sauvegarde WhatsApp gardée dans votre propre Google Drive. Lisez vos discussions WhatsApp comme dans une messagerie, cherchez pendant que vous tapez, ouvrez photos, vidéos, messages vocaux et documents. Vos messages se lisent et se cherchent sans internet. Les photos et vidéos ont besoin d’internet la première fois que vous les ouvrez.
 
 COMMENT ÇA MARCHE
 1. Sur un Mac, l’app gratuite My Attic garde vos discussions WhatsApp, depuis une sauvegarde de l’iPhone, dans votre propre Google Drive. Elle est sur myattic.navygeeks.in.
@@ -192,7 +192,7 @@ Gratuit. Pas d’abonnement, rien de bloqué, open source.
 My Attic est une app indépendante. Elle n’est pas faite par WhatsApp, Meta ou Google et n’a aucun lien avec eux. Google Drive est une marque de Google LLC.""",
 "tr": """Google Drive™’daki WhatsApp yedeğiniz, sonunda okuması kolay. Tüm sohbet geçmişiniz, aramayla.
 
-My Attic, kendi Google Drive’ınıza kaydettiğiniz WhatsApp yedeğini açar. WhatsApp sohbetlerinizi bir mesajlaşma uygulamasındaki gibi okuyun, yazarken arayın; fotoğraf, video, sesli mesaj ve belgeleri açın. Sohbetler iPhone’a indikten sonra internetsiz çalışır.
+My Attic, kendi Google Drive’ınıza kaydettiğiniz WhatsApp yedeğini açar. WhatsApp sohbetlerinizi bir mesajlaşma uygulamasındaki gibi okuyun, yazarken arayın; fotoğraf, video, sesli mesaj ve belgeleri açın. Mesajlarınızı internetsiz okuyup arayabilirsiniz. Fotoğraf ve videolar ilk açılışta internet ister.
 
 NASIL ÇALIŞIR
 1. Mac’te ücretsiz My Attic uygulaması, WhatsApp sohbetlerinizi iPhone yedeğinden kendi Google Drive’ınıza kaydeder. Adresi: myattic.navygeeks.in.
@@ -219,7 +219,7 @@ Reklam yok. İzleme yok. Bizde hesap yok. Sohbetleriniz Google Drive’ınızdan
 My Attic bağımsız bir uygulamadır. WhatsApp, Meta veya Google tarafından yapılmamıştır ve onlarla bağlantısı yoktur. Google Drive, Google LLC’nin markasıdır.""",
 "hi": """Google Drive™ में आपका WhatsApp बैकअप, अब पढ़ने में आसान। पूरी चैट हिस्ट्री, सर्च के साथ।
 
-My Attic आपके Google Drive में सेव WhatsApp बैकअप खोलता है। अपनी WhatsApp चैट मैसेंजर की तरह पढ़ें, टाइप करते ही खोजें और फ़ोटो, वीडियो, वॉइस नोट और डॉक्यूमेंट खोलें। चैट iPhone पर आ जाने के बाद यह बिना इंटरनेट के चलता है।
+My Attic आपके Google Drive में सेव WhatsApp बैकअप खोलता है। अपनी WhatsApp चैट मैसेंजर की तरह पढ़ें, टाइप करते ही खोजें और फ़ोटो, वीडियो, वॉइस नोट और डॉक्यूमेंट खोलें। मैसेज बिना इंटरनेट के पढ़ और खोज सकते हैं। फ़ोटो और वीडियो पहली बार खोलने पर इंटरनेट चाहिए।
 
 कैसे काम करता है
 1. Mac पर फ़्री My Attic ऐप iPhone के बैकअप से आपकी WhatsApp चैट आपके अपने Google Drive में सेव करता है। यह myattic.navygeeks.in पर मिलेगा।
@@ -263,7 +263,7 @@ A real account holds somebody's private chats, and Google asks for a confirmatio
 
 HOW IT WORKS FOR REAL USERS
 1. Our free, open-source Mac app (https://myattic.navygeeks.in) reads the user's own local iPhone backup, the kind Finder makes, and saves the chats and media to the user's own Google Drive.
-2. This iPhone app signs in to that Google Drive and downloads the user's own backup. It then works offline.
+2. This iPhone app signs in to that Google Drive and downloads the user's own backup. After that, messages can be read and searched without internet. Photos and videos come from Google Drive when they are first opened.
 The app does not read other apps' data on the iPhone, does not log in to WhatsApp, does not use any private API, and cannot send messages.
 
 SIGN-IN
@@ -279,7 +279,7 @@ EXTERNAL SERVICES
 Google sign-in and the Google Drive API, with the user's own account. Our website, only to look for small fixes to the app's own screens (see SCREEN FIXES). No analytics, no ads, no payments, no AI.
 
 SCREEN FIXES
-The screens are HTML, CSS and JavaScript files inside the app, shown by WebKit, and they work offline. For small corrections the app can download a newer edition of these same files from https://myattic.navygeeks.in/screens/, as section 3.3.1(B) of the Developer Program License Agreement allows. An edition is only accepted with our digital signature. It never changes the purpose of the app, never adds features that were not reviewed, and never contains native code. No such edition exists at the time of this submission.
+The screens are HTML, CSS and JavaScript files inside the app, shown by WebKit. For small corrections the app can download a newer edition of these same files from https://myattic.navygeeks.in/screens/, as section 3.3.1(B) of the Developer Program License Agreement allows. An edition is only accepted with our digital signature. It never changes the purpose of the app, never adds features that were not reviewed, and never contains native code. No such edition exists at the time of this submission.
 
 REGIONS
 The app works the same everywhere, in eight languages. It is not in a regulated industry.

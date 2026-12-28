@@ -1,7 +1,7 @@
 <h1 align="center">My Attic: WhatsApp backup using Google Drive</h1>
 
 <p align="center">
-  Back up WhatsApp from iPhone to Google Drive, without iCloud. Then search and read every chat, photo and document, even offline.<br>
+  Back up WhatsApp from iPhone to Google Drive, without iCloud. Then search and read every chat, photo and document.<br>
   Free and open source, by <a href="https://www.navygeeks.in/">Navyansh Kothari</a>.
 </p>
 
