@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://myattic.navygeeks.in"><b>Website</b></a> ·
   <a href="#install">Install</a> ·
+  <a href="https://myattic.navygeeks.in/app/">Read in the browser</a> ·
   <a href="https://myattic.navygeeks.in/backup-whatsapp-iphone-to-google-drive/">Step-by-step guide</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#questions">Questions</a> ·
@@ -53,11 +54,22 @@ WhatsApp on iPhone backs up to iCloud only, and you cannot open that backup to r
 - See what takes up the space: chats by size, everything over 5 MB, sorted large to small
 - Share any file, or copy its Google Drive link
 - Replies, reactions, polls, calls and starred messages
-- A native iPhone app with a Liquid Glass bar and Face ID lock, on its way to the App Store
-- Chats work without internet
+- A native iPhone app with a Liquid Glass bar and Face ID lock, now in review for the App Store
+- Messages can be read and searched without internet. Photos and videos need it the first time you open them
 - Three moving themes: Blue sky, Clear water and Pastel, light and dark
 
 The pictures show made-up chats.
+
+## In your browser
+
+Read your backup on any phone or computer, also Android and Windows:
+
+1. Open **[myattic.navygeeks.in/app](https://myattic.navygeeks.in/app/)** and sign in with the same Google account.
+2. To keep it as an app: on iPhone, Share, then **Add to Home Screen**. On Android, the browser menu, then **Install app**. Do this first, then sign in.
+
+- Your browser talks to your own Google Drive directly. There is no server of ours in between.
+- Google asks for one tap again after an hour. The messages stay readable without it.
+- Signing out deletes the chats from that browser.
 
 ## On your Mac
 
@@ -73,7 +85,7 @@ Connect the iPhone and your disk, press **Back up now**, and enter your passcode
 2. **Open it.** The app is not registered with Apple yet, so macOS stops it the first time. Go to System Settings, Privacy & Security, and choose **Open Anyway**.
 3. **Two steps:** sign in with Google and tick the Google Drive box, then choose a hard drive, or keep the backup on this Mac. No accounts to make, nothing else to install.
 4. **Press Back up now**, and enter your passcode on the iPhone.
-5. **On your iPhone**, open My Attic and sign in with the same Google account. The iPhone app is on its way to the App Store. Until it is there, your photos, videos and documents already open in Google Drive.
+5. **On your iPhone**, open My Attic and sign in with the same Google account. The iPhone app is in review for the App Store. Until it is there, [read your backup in the browser](#in-your-browser).
 
 > This is an early version. If a step fails, please [open an issue](https://github.com/navyansh1/ios-whatsapp-drive-backup/issues).
 
@@ -82,28 +94,30 @@ No Terminal needed. Programmers can also [build it themselves](docs/BUILD.md).
 ## How it works
 
 ```
-iPhone ──cable──▶ encrypted archive on your disk ──▶ your Google Drive ──▶ the app on your phone
-                  read, de-duplicate, thumbnails       checked uploads      chats, search, media
+iPhone ──cable──▶ encrypted backup on your Mac or disk ──▶ your Google Drive ──▶ iPhone app or browser
+                  read, de-duplicate, thumbnails            checked uploads      chats, search, media
 ```
 
 1. The Mac asks the iPhone for Apple's normal local backup, using [pymobiledevice3](https://github.com/doronz88/pymobiledevice3).
-2. It reads only WhatsApp from that backup and adds what is new to a permanent archive.
+2. It reads only WhatsApp from that backup and adds what is new to a lasting copy that only grows.
 3. It makes PDF copies of Word and PowerPoint files, using the Mac's own preview, so the phone can open them.
 4. It uploads media, thumbnails and a compact search database to your Drive.
-5. The phone app reads them straight from your Drive, after you sign in to Google on the phone.
+5. The iPhone app and the web app read them straight from your Drive, after you sign in to Google.
 
 | Part | What it does |
 |---|---|
 | `mac/phone_backup.py` | Asks the iPhone for a backup |
 | `mac/packed_backup.py`, `mac/packs.py` | Store many small files inside a few large ones |
 | `mac/wa_reader.py` | Reads chats and media, decrypting the backup if it has a password |
-| `mac/wa_archive.py` | The permanent, add-only archive |
+| `mac/wa_archive.py` | The lasting copy, which only grows |
 | `mac/office.py`, `mac/papers.swift` | PDF copies of Office files, and pictures of first pages |
 | `mac/wa_export.py` | Builds the database, search index and thumbnails for the phone |
 | `mac/wa_upload.py` | Resumable, checked upload to Google Drive |
 | `mac/setup.py` | The guided setup for your own Google project |
 | `mac/app/` | The Mac app (SwiftUI, Metal) |
 | `iphone/` | The iPhone app (Swift, SQLite, Liquid Glass, Face ID), which shows the screens in `app/` |
+| `site/` | The website, in eight languages |
+| `tools/` | Making the Mac app, publishing, and signed fixes for the iPhone screens |
 | `app/` | The screens and the web app (Preact, SQLite in the browser, [PhotoSwipe](https://photoswipe.com), [Media Chrome](https://www.media-chrome.org), [PDF.js](https://mozilla.github.io/pdf.js/), [SheetJS](https://sheetjs.com)) |
 
 ### Why it is fast on an ordinary hard disk
@@ -119,7 +133,7 @@ Same iPhone 15 (USB 2), same cable, same external hard disk, one run each. My At
 
 ### Is anything missing?
 
-One full archive was compared with what a separate open-source WhatsApp exporter read from the same backup. Both found the same chats and the same message IDs.
+One full backup was compared with what a separate open-source WhatsApp exporter read from the same backup. Both found the same chats and the same message IDs.
 
 ## Questions
 
@@ -159,8 +173,14 @@ The phone app keeps a key that opens only the files My Attic made. Remove it at 
 **What about other people's messages?**
 They are in your backup too, so keep it to yourself.
 
-**Android?**
-Backups are for iPhone only. 
+**Android or Windows?**
+The backup needs an iPhone and a Mac. Reading it works in the browser of any phone or computer.
+
+**Does it work without internet?**
+Messages, yes, once they are downloaded. Signing in, new backups and photos you have not opened yet need internet.
+
+**How does the iPhone app get fixes?**
+Through the App Store. Small fixes to its screens can also come from our website. The app accepts them only with our signature, and sends nothing about you.
 
 ## Development
 
