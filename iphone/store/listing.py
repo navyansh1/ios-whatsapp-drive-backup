@@ -14,17 +14,18 @@ STORES = {"en": ["en-US"], "es": ["es-ES", "es-MX"], "pt": ["pt-BR"], "de": ["de
 # name (30) | subtitle (30) | keywords (100) | promotional text (170)
 # Chosen from what the App Store itself suggests while people type (December 2026): "chat backup" leads in the US, India and Germany, then "chat history" and
 # "backup messages"; "respaldo" in Mexico, "backup" in Brazil and Italy, "sauvegarde" in France, "yedekleme" in Turkey. "Recover deleted messages" is
-# searched a lot too, but My Attic cannot do that, so it is not used. Like the closest rivals, the name carries "WA"; if App Review objects, drop those two letters.
+# searched a lot too, but My Attic cannot do that, so it is not used. The name was chosen by the owner and is
+# the same in every language. If App Review objects to "WA" or "Google Drive" in it, go back to "Attic: Chat Backup Viewer".
 SHORT = {
-    "en": ("Attic: WA Chat Backup Viewer", "Find old messages & history", "phone,message,reader,read,archive,photos,videos,storage,search,group,voice,media,documents,offline", "Your chat backup, easy to read. Find any old message in a second, with photos, videos and voice messages, even without internet."),
-    "es": ("Attic: Copia de chats WA", "Historial y mensajes antiguos", "seguridad,backup,respaldo,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio,archivo", "Tu copia de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, vídeos y audios, incluso sin internet."),
-    "mx": ("Attic: Respaldo de chats WA", "Historial y mensajes antiguos", "backup,copia,seguridad,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio", "Tu respaldo de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, videos y audios, incluso sin internet."),
-    "pt": ("Attic: Backup de conversas WA", "Leia e ache mensagens antigas", "chat,historico,fotos,videos,salvar,buscar,grupos,audios,documentos,espaco,arquivo,celular,seguranca", "Seu backup de conversas, fácil de ler. Ache qualquer mensagem antiga em um segundo, com fotos, vídeos e áudios, mesmo sem internet."),
-    "de": ("Attic: WA Chat-Backup lesen", "Verlauf & alte Nachrichten", "chat,backup,finden,sichern,archiv,fotos,videos,speicher,suchen,gruppen,dokumente,offline,handy", "Dein Chat-Backup, leicht zu lesen. Finde jede alte Nachricht in einer Sekunde, mit Fotos, Videos und Sprachnachrichten, auch ohne Internet."),
-    "it": ("Attic: Backup chat WA", "Cronologia e vecchi messaggi", "salvare,leggere,foto,video,spazio,cercare,trova,gruppi,vocali,documenti,archivio,offline,copia", "Il tuo backup delle chat, facile da leggere. Trova ogni vecchio messaggio in un secondo, con foto, video e vocali, anche senza internet."),
-    "fr": ("Attic : Sauvegarde chat WA", "Retrouvez vos vieux messages", "discussion,historique,photo,video,backup,lire,chercher,garder,groupes,vocaux,documents,stockage", "Votre sauvegarde de discussions, facile à lire. Retrouvez chaque ancien message en une seconde, avec photos, vidéos et vocaux, même sans internet."),
-    "tr": ("Attic: WA Sohbet Yedekleme", "Eski mesajları bul ve oku", "yedek,backup,chat,gecmis,fotograf,video,kaydet,arama,saklama,grup,sesli,belge,depolama,arsiv", "Sohbet yedeğiniz, okuması kolay. Eski bir mesajı bir saniyede bulun; fotoğraf, video ve sesli mesajlarla, internetsiz de."),
-    "hi": ("Attic: WA Chat Backup", "पुराने मैसेज ढूंढें और पढ़ें", "चैट,बैकअप,history,message,viewer,photo,video,phone,storage,फ़ोटो,वीडियो,हिस्ट्री,ग्रुप,सर्च,reader", "आपका चैट बैकअप, पढ़ने में आसान। कोई भी पुराना मैसेज एक सेकंड में ढूंढें, फ़ोटो, वीडियो और वॉइस मैसेज के साथ, बिना इंटरनेट के भी।"),
+    "en": ("Attic: WA Backup Google Drive", "Find old messages & history", "chat,viewer,reader,read,archive,photos,videos,storage,search,group,voice,media,documents,offline", "Your chat backup, easy to read. Find any old message in a second, with photos, videos and voice messages, even without internet."),
+    "es": ("Attic: WA Backup Google Drive", "Historial y mensajes antiguos", "copia,seguridad,chats,respaldo,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio", "Tu copia de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, vídeos y audios, incluso sin internet."),
+    "mx": ("Attic: WA Backup Google Drive", "Historial y mensajes antiguos", "respaldo,chats,copia,seguridad,leer,buscar,fotos,videos,guardar,grupos,audios,documentos,espacio", "Tu respaldo de chats, fácil de leer. Encuentra cualquier mensaje antiguo en un segundo, con fotos, videos y audios, incluso sin internet."),
+    "pt": ("Attic: WA Backup Google Drive", "Leia e ache mensagens antigas", "conversas,chat,historico,fotos,videos,salvar,buscar,grupos,audios,documentos,espaco,seguranca", "Seu backup de conversas, fácil de ler. Ache qualquer mensagem antiga em um segundo, com fotos, vídeos e áudios, mesmo sem internet."),
+    "de": ("Attic: WA Backup Google Drive", "Verlauf & alte Nachrichten", "chat,lesen,finden,sichern,archiv,fotos,videos,speicher,suchen,gruppen,dokumente,offline,handy", "Dein Chat-Backup, leicht zu lesen. Finde jede alte Nachricht in einer Sekunde, mit Fotos, Videos und Sprachnachrichten, auch ohne Internet."),
+    "it": ("Attic: WA Backup Google Drive", "Cronologia e vecchi messaggi", "chat,salvare,leggere,foto,video,spazio,cercare,trova,gruppi,vocali,documenti,archivio,offline,copia", "Il tuo backup delle chat, facile da leggere. Trova ogni vecchio messaggio in un secondo, con foto, video e vocali, anche senza internet."),
+    "fr": ("Attic: WA Backup Google Drive", "Retrouvez vos vieux messages", "sauvegarde,discussion,historique,photo,video,lire,chercher,garder,groupes,vocaux,documents,stockage", "Votre sauvegarde de discussions, facile à lire. Retrouvez chaque ancien message en une seconde, avec photos, vidéos et vocaux, même sans internet."),
+    "tr": ("Attic: WA Backup Google Drive", "Eski mesajları bul ve oku", "yedekleme,sohbet,chat,gecmis,fotograf,video,kaydet,arama,saklama,grup,sesli,belge,depolama,arsiv", "Sohbet yedeğiniz, okuması kolay. Eski bir mesajı bir saniyede bulun; fotoğraf, video ve sesli mesajlarla, internetsiz de."),
+    "hi": ("Attic: WA Backup Google Drive", "पुराने मैसेज ढूंढें और पढ़ें", "chat,चैट,बैकअप,history,message,viewer,photo,video,phone,storage,फ़ोटो,वीडियो,हिस्ट्री,ग्रुप,सर्च", "आपका चैट बैकअप, पढ़ने में आसान। कोई भी पुराना मैसेज एक सेकंड में ढूंढें, फ़ोटो, वीडियो और वॉइस मैसेज के साथ, बिना इंटरनेट के भी।"),
 }
 LONG = {
 "en": """WhatsApp backup using Google Drive™, finally easy to read. Your whole chat history, with search.
@@ -284,7 +285,7 @@ NATIVE PARTS
 SwiftUI app with the iPhone's own Liquid Glass tab bar, an SQLite database with full-text search on the device, Face ID, Keychain, share sheet, Quick Look and alternate icons. All screens are inside the app; nothing is loaded from a website.
 
 NAMES
-WhatsApp is named only in the description, to say what the app reads. Google Drive is named in the description and in one picture, with its unchanged logo, as Google's brand rules for Drive apps allow. The app is not affiliated with WhatsApp, Meta or Google, and says so."""
+The app name says what the app opens: the user's own WhatsApp ("WA") backup, kept in their own Google Drive. Google Drive is written in full, and the description names its owner. One picture shows the unchanged Drive logo, as Google's brand rules for Drive apps allow. The app is not affiliated with WhatsApp, Meta or Google, and says so. The app itself is called My Attic."""
 
 
 def build() -> dict:
@@ -292,7 +293,7 @@ def build() -> dict:
     for code, stores in STORES.items():
         for name, subtitle, keywords, promo in (SHORT[code], *([SHORT["mx"]] if code == "es" else [])):
             assert len(name) <= 30 and len(subtitle) <= 30 and len(keywords) <= 100 and len(promo) <= 170 and len(full(code, LONG[code])) <= 4000, (code, len(name), len(subtitle), len(keywords), len(promo), len(LONG[code]))
-            assert not any(word in (name + subtitle + keywords).lower() for word in ("whatsapp", "google", "meta", "telegram")), code
+            assert not any(word in (name.replace("Google Drive", "") + subtitle + keywords).lower() for word in ("whatsapp", "google", "meta", "telegram")), code
             words = lambda text: {w for w in re.split(r"[\s,:&]+", text.lower()) if w}  # noqa: E731
             assert not words(keywords) & words(name + " " + subtitle), (code, "a word is used twice")
         base = SITE + ("" if code == "en" else f"/{code}")
