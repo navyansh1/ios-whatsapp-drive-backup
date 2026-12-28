@@ -11,6 +11,8 @@ f2: Yalnızca sizin|Kendi Google Drive’ınız • Arada sunucu yok • Aboneli
 f3: Hemen bulun|Yılların mesajlarında arayın • Fotoğraf ve belgelerde de • Siz yazarken çıkar
 free: iPhone’da yer açın, hiçbir fotoğrafı kaybetmeyin
 ticks: Sohbet, fotoğraf, video ve sesli mesajları kopyalar|Sonra fotoğrafları WhatsApp’tan silin|Sildikleriniz Google Drive’ınızda kalır|PDF, Word ve Excel açar
+web: Ya da tarayıcınızda okuyun|Her telefonda ve bilgisayarda çalışır • Aynı Google hesabıyla giriş yapın • Sohbetler yüklendikten sonra internetsiz de çalışır
+keep: Uygulama olarak kaydedin|iPhone: Paylaş, sonra Ana Ekrana Ekle • Android: tarayıcı menüsü, sonra Uygulamayı yükle • Önce bunu yapın, sonra giriş yapın
 see: WhatsApp nasıl yedeklenir
 questions: Sorular
 allq: iPhone’da WhatsApp yedekleme hakkında tüm sorular
@@ -30,7 +32,7 @@ g.steps: Adım adım
 s1: Mac uygulamasını indirin|<a href="DOWNLOAD">My Attic’i indirin</a> • Uygulamalar’a sürükleyin • macOS durdurdu mu? Sistem Ayarları, Gizlilik ve Güvenlik, Yine de Aç
 s2: Google ile giriş yapın|Google Drive kutusunu işaretleyin • Yedeğin duracağı yeri seçin
 s3: Şimdi yedekle’ye basın|iPhone’unuzu bağlayın • Sorunca parolanızı girin • İlk sefer: birkaç saat. Sonra: dakikalar
-s4: iPhone’unuzda okuyun|iPhone’da My Attic’i açın • Aynı Google hesabıyla giriş yapın • İnternetsiz de çalışır
+s4: iPhone’unuzda okuyun|iPhone’da My Attic’i açın • Aynı Google hesabıyla giriş yapın • İnternetsiz de çalışır • Ya da <a href="WEB">tarayıcınızda okuyun</a>
 s5: İsterseniz yer açın|My Attic’in tüm dosyaları kontrol ettiğini söylemesini bekleyin • WhatsApp’ta: Ayarlar, Depolama ve veriler, Depolamayı yönet • Fotoğraf ve videoları silin, sohbetin tamamını değil
 soon: iPhone uygulaması yakında App Store’da.
 g.cmp: My Attic mi, iCloud yedeği mi?|iCloud: yeni bir iPhone’a geçmek için • My Attic: saklamak, okumak ve aramak için • İkisini birlikte kullanabilirsiniz
@@ -63,7 +65,7 @@ p3: iPhone’unuzda|Uygulama sohbetlerinizi Google Drive’ınızdan indirir ve 
 p4: Google Drive|My Attic tek izin ister: kendi oluşturduğu dosyaları görmek ve kaydetmek. Drive’ınızdaki başka hiçbir şeyi göremez. E-posta adresiniz yalnızca hangi hesabın bağlı olduğunu göstermek için kullanılır. Google API’lerinden alınan bilgilerin kullanımı, Sınırlı Kullanım koşulları dahil <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a>’na uyar. Hiçbir şey satılmaz, paylaşılmaz, reklam veya yapay zekâ eğitimi için kullanılmaz.
 p5: Silme|Uygulamanın ayarlarından çıkış yapın, iPhone’daki her şey silinir. Erişimi <a href="https://myaccount.google.com/connections">Google hesabınızdan</a> da kapatabilirsiniz. Yedeği silmek için Google Drive’ınızdaki “WhatsApp Archive” klasörünü ve diskinizdeki yedeği silin. My Attic’in kendi hesapları yok, silinecek başka bir şey de yok.
 p6: Örnek sohbetler|iPhone uygulaması giriş yapmadan uydurma sohbetler gösterebilir. Bunlar uygulamanın içindedir.
-p7: Bu site|Reklam yok, izleme yok, bize ait çerez yok. Sayfalar Vercel’de durur; o da benzer her hizmet gibi IP adresi gibi basit verileri görür. Uygulamanın web sürümü giriş için Google’ın Firebase’ini kullanır.
+p7: Bu site|Reklam yok, izleme yok, bize ait çerez yok. Sayfalar Vercel’de durur; o da benzer her hizmet gibi IP adresi gibi basit verileri görür. Uygulamanın web sürümü giriş için Google’ın Firebase’ini kullanır ve bu giriş kaydı hemen silinir. Sohbetleriniz Google Drive’ınızdan doğrudan tarayıcınıza gider ve orada kalır.
 p8: Sorular|Navyansh Kothari (NavyGeeks), <a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a>. Son değişiklik: 28 Aralık 2026. Fark olursa İngilizce sürüm geçerlidir.
 u.title: My Attic yardım ve destek
 u.about: My Attic için yardım: Mac’te yedek alma, iPhone’da Google ile giriş, eksik fotoğraflar, çıkış yapma ve verilerinizi silme.

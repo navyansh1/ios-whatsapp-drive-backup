@@ -1,21 +1,31 @@
-// Signing in, once. Afterwards the phone talks to Google Drive directly and Firebase isn't loaded.
+// Signing in. Afterwards the app talks to Google Drive directly and Firebase isn't loaded.
+// In a browser there are two ways. Whoever runs their own project has a lasting key, which only they can read. Everybody else gets
+// a pass from Google for one hour, for the files My Attic made in their own Drive. No server of ours is involved in either.
+import { signal } from '@preact/signals';
 import { ask, native, sample } from './native';
-import { BASE, driveSource, nativeSource, sampleSource } from './source';
+import { BASE, driveSource, nativeSource, NEWEST, sampleSource } from './source';
 import { useSource } from './store';
 import { t } from './words';
 
 interface Key { client_id: string; client_secret: string; refresh_token: string; index_id: string }
-const STORED = 'drive-key';
+interface Visit { token: string; until: number; email: string }
+const STORED = 'drive-key', VISIT = 'drive-pass';
+const FILES = 'https://www.googleapis.com/auth/drive.file';
 const RETURNING = 'signing-in';
 
 let key: Key | null = JSON.parse(localStorage.getItem(STORED) ?? 'null');
+let visit: Visit | null = JSON.parse(localStorage.getItem(VISIT) ?? 'null');
 let pass = { token: '', until: 0 };
+if (visit) pass = { token: visit.token, until: visit.until };
+/** The hour is over. One tap brings the next one. The chats themselves stay readable. */
+export const expired = signal(false);
 let asking: Promise<string> | null = null;
 
 /** A one-hour pass for Drive, renewed when needed. */
 export function driveToken(fresh = false): Promise<string> {
   if (!fresh && pass.token && Date.now() < pass.until) return Promise.resolve(pass.token);
   asking ??= (async () => {
+    if (visit) { expired.value = true; throw new Error(t('Please sign in.')); }
     if (!key) throw new Error(t('Please sign in.'));
     const answer = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -35,18 +45,21 @@ export function driveToken(fresh = false): Promise<string> {
 
 function forget() {
   key = null;
+  visit = null;
+  localStorage.removeItem(VISIT);
   pass = { token: '', until: 0 };
   localStorage.removeItem(STORED);
 }
 
 let signedIn = false;                      // in the iPhone app, which keeps the key in the Keychain
-export const connected = () => (native ? signedIn || sample.on : key !== null);
+export const connected = () => (native ? signedIn || sample.on : key !== null || visit !== null);
 export async function connect() {
   if (native) {
     signedIn = await ask<boolean>('connected');
     return useSource(sample.on ? sampleSource : nativeSource);
   }
   if (key) useSource(driveSource(() => driveToken(), key.index_id));
+  else if (visit) useSource({ ...driveSource(() => driveToken(), null), awake: () => Date.now() < pass.until });
 }
 
 async function firebase() {
@@ -60,7 +73,8 @@ async function firebase() {
   return { auth, instance: auth.getAuth(app), project: config.projectId as string };
 }
 
-export async function signIn() {
+/** With an address, Google goes on with that account, usually without asking anything. */
+export async function signIn(again = false) {
   if (native) {
     await ask('signin');
     signedIn = true;
@@ -69,7 +83,8 @@ export async function signIn() {
   }
   const { auth, instance } = await firebase();
   const provider = new auth.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+  provider.addScope(FILES);
+  provider.setCustomParameters(again && visit?.email ? { login_hint: visit.email } : { prompt: 'select_account' });
   sessionStorage.setItem(RETURNING, '1');
   await auth.signInWithRedirect(instance, provider);
 }
@@ -80,14 +95,27 @@ export async function finishSignIn(): Promise<boolean> {
   if (!sessionStorage.getItem(RETURNING)) return false;
   sessionStorage.removeItem(RETURNING);
   const { auth, instance, project } = await firebase();
-  const user = (await auth.getRedirectResult(instance))?.user ?? instance.currentUser;
+  const result = await auth.getRedirectResult(instance), user = result?.user ?? instance.currentUser;
   if (!user) return false;
   const answer = await fetch(
     `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/private/drive`,
     { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+  if (!answer.ok) {                                             // not the owner of this project, so an hourly pass for their own Drive
+    const token = result && auth.GoogleAuthProvider.credentialFromResult(result)?.accessToken, email = user.email ?? '';
+    await auth.deleteUser(user).catch(() => auth.signOut(instance));       // the project keeps no list of people
+    if (!token) return false;
+    const found = await fetch(`https://www.googleapis.com/drive/v3/files?${NEWEST}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (found.status === 403) throw new Error(t('Please tick the Google Drive box, so My Attic can open its own files.'));
+    if (!found.ok) throw new Error(t('Google Drive could not be reached.'));
+    if (!(await found.json()).files?.length) throw new Error(t('There is no backup in this Google Drive yet. Make one with the free My Attic app for Mac, then come back.'));
+    if (visit?.email && visit.email !== email) { await clear(); localStorage.removeItem('package-index'); }             // another person's chats are never mixed in
+    visit = { token, until: Date.now() + 55 * 60000, email };
+    pass = { token, until: visit.until };
+    localStorage.setItem(VISIT, JSON.stringify(visit));
+    connect();
+    return true;
+  }
   await auth.signOut(instance);                                 // only needed for that one read
-  if (answer.status === 403) throw new Error(t('This backup belongs to another Google account.'));
-  if (!answer.ok) throw new Error(t('There is no backup yet. Make one on your Mac first.'));
   const { fields } = await answer.json();
   key = Object.fromEntries(['client_id', 'client_secret', 'refresh_token', 'index_id']
     .map(name => [name, fields[name].stringValue])) as unknown as Key;
@@ -107,10 +135,13 @@ export async function signOut() {
   }
   forget();
   localStorage.clear();
+  await clear();
+  location.replace(BASE);
+}
+async function clear() {
   for (const name of await caches.keys()) if (!name.startsWith('shell-')) await caches.delete(name);
   const root = await navigator.storage.getDirectory();
   for await (const name of (root as any).keys()) await root.removeEntry(name, { recursive: true }).catch(() => {});
-  location.replace(BASE);
 }
 
 // The service worker asks for a pass whenever it streams a photo or video from Drive.

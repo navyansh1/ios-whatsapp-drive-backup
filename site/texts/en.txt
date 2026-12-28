@@ -11,6 +11,8 @@ f2: Yours alone|Your own Google Drive • No server in between • No subscripti
 f3: Found fast|Search years of messages • Photos and documents too • Results as you type
 free: Free up iPhone storage, keep every photo
 ticks: Copies chats, photos, videos, voice notes|Then clear the photos from WhatsApp|What you delete stays in your Google Drive|Opens PDF, Word and Excel
+web: Or read it in your browser|Works on any phone or computer • Sign in with the same Google account • Works offline once your chats are loaded
+keep: Save it as an app|iPhone: Share, then Add to Home Screen • Android: browser menu, then Install app • Do this first, then sign in
 see: See how to back up WhatsApp
 questions: Questions
 allq: All questions about WhatsApp backup on iPhone
@@ -30,7 +32,7 @@ g.steps: Step by step
 s1: Get the Mac app|<a href="DOWNLOAD">Download My Attic</a> • Drag it to Applications • Stopped by macOS? System Settings, Privacy and Security, Open Anyway
 s2: Sign in with Google|Tick the Google Drive box • Choose where to keep the backup
 s3: Press Back up now|Connect your iPhone • Enter its passcode when asked • First time: a few hours. Later: minutes
-s4: Read it on your iPhone|Open My Attic on the iPhone • Sign in with the same Google account • Works offline too
+s4: Read it on your iPhone|Open My Attic on the iPhone • Sign in with the same Google account • Works offline too • Or <a href="WEB">read it in your browser</a>
 s5: Make space, if you like|Wait until My Attic says all files were checked • In WhatsApp: Settings, Storage and data, Manage storage • Clear photos and videos, not whole chats
 soon: The iPhone app is on its way to the App Store.
 g.cmp: My Attic or the iCloud backup?|iCloud: for moving to a new iPhone • My Attic: for keeping, reading and searching • You can use both
@@ -54,7 +56,7 @@ p3: On your iPhone|The iPhone app downloads your chats from your Google Drive an
 p4: Google Drive|My Attic asks for one permission: to see and save the files it made itself. It cannot see anything else in your Drive. The app uses your email address only to show which account is connected. Its use of information from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Nothing is sold, shared, used for ads or used to train AI.
 p5: Deleting|Sign out in the app’s settings and everything is gone from the iPhone. You can also end access in your <a href="https://myaccount.google.com/connections">Google account</a>. To delete the backup itself, delete the folder “WhatsApp Archive” in your Google Drive and the backup on your disk. My Attic has no accounts of its own, so there is nothing else to delete.
 p6: Sample chats|The iPhone app can show made-up sample chats without signing in. They are part of the app.
-p7: This website|No ads, no tracking and no cookies of our own. Vercel hosts these pages and, like any host, handles basic request data such as IP addresses. The web version of the app uses Firebase by Google for signing in.
+p7: This website|No ads, no tracking and no cookies of our own. Vercel hosts these pages and, like any host, handles basic request data such as IP addresses. The web version of the app uses Firebase by Google for signing in, and that sign-in record is deleted right away. Your chats go straight from your Google Drive to your browser and stay there.
 p8: Questions|Navyansh Kothari (NavyGeeks), <a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a>. Last changed on 28 December 2026.
 u.title: Help and Support for My Attic
 u.about: Help with My Attic: making a backup on your Mac, signing in with Google on your iPhone, missing photos, signing out and deleting your data.

@@ -17,6 +17,8 @@ export interface Source {
   mediaUrl(item: Item): string | null;
   /** The PDF made on the Mac for a Word or PowerPoint file. */
   copyUrl(item: Item): string | null;
+  /** False while Google has to be asked again first. Looking for news waits until then. */
+  awake?(): boolean;
 }
 
 async function ok(response: Response): Promise<Response> {
@@ -34,12 +36,20 @@ export const sampleSource: Source = {
   copyUrl: item => (item.copy_sha ? `${BASE}sample/media/${item.copy_sha}.pdf` : null),
 };
 
-export function driveSource(token: () => Promise<string>, indexId: string): Source {
+/** Finds the newest list of what the Mac app has put in this person's Drive. */
+export const NEWEST = new URLSearchParams({ q: "name = 'index.json' and trashed = false", orderBy: 'modifiedTime desc', pageSize: '1', fields: 'files(id)' }).toString();
+
+export function driveSource(token: () => Promise<string>, indexId: string | null): Source {
   const get = async (id: string) => ok(await fetch(
     `https://www.googleapis.com/drive/v3/files/${id}?alt=media`,
     { headers: { Authorization: `Bearer ${await token()}` } }));
   return {
-    index: async () => (await get(indexId)).json(),
+    index: async () => {
+      if (indexId) return (await get(indexId)).json();
+      const { files } = await (await ok(await fetch(`https://www.googleapis.com/drive/v3/files?${NEWEST}`, { headers: { Authorization: `Bearer ${await token()}` } }))).json();
+      if (!files?.length) throw new Error('There is no backup in this Google Drive yet. Make one with the free My Attic app for Mac, then come back.');
+      return (await get(files[0].id)).json();
+    },
     open: ({ id }) => get(id!),
     // The service worker answers this address by streaming the file from Drive.
     mediaUrl: item => (item.drive_id

@@ -11,6 +11,8 @@ f2: Rien qu’à vous|Votre propre Google Drive • Pas de serveur au milieu •
 f3: Vite trouvé|Cherchez dans des années de messages • Photos et documents aussi • Les résultats pendant que vous tapez
 free: Plus de place sur l’iPhone, aucune photo perdue
 ticks: Copie discussions, photos, vidéos et vocaux|Effacez ensuite les photos de WhatsApp|Ce que vous effacez reste dans votre Google Drive|Ouvre PDF, Word et Excel
+web: Ou lisez dans votre navigateur|Marche sur tout téléphone ou ordinateur • Prenez le même compte Google • Marche hors ligne une fois vos discussions chargées
+keep: Gardez-la comme app|iPhone : Partager, puis Sur l’écran d’accueil • Android : menu du navigateur, puis Installer l’application • Faites cela d’abord, puis connectez-vous
 see: Comment sauvegarder WhatsApp
 questions: Questions
 allq: Toutes les questions sur la sauvegarde WhatsApp sur iPhone
@@ -30,7 +32,7 @@ g.steps: Pas à pas
 s1: Téléchargez l’app Mac|<a href="DOWNLOAD">Téléchargez My Attic</a> • Glissez-la dans Applications • Bloquée par macOS ? Réglages Système, Confidentialité et sécurité, Ouvrir quand même
 s2: Connectez-vous avec Google|Cochez la case Google Drive • Choisissez où garder la sauvegarde
 s3: Appuyez sur Sauvegarder|Branchez l’iPhone • Tapez le code quand il le demande • Première fois : quelques heures. Ensuite : des minutes
-s4: Lisez sur l’iPhone|Ouvrez My Attic sur l’iPhone • Prenez le même compte Google • Marche aussi hors ligne
+s4: Lisez sur l’iPhone|Ouvrez My Attic sur l’iPhone • Prenez le même compte Google • Marche aussi hors ligne • Ou <a href="WEB">lisez dans votre navigateur</a>
 s5: Faites de la place, si vous voulez|Attendez que My Attic ait vérifié tous les fichiers • Dans WhatsApp : Réglages, Stockage et données, Gérer le stockage • Effacez photos et vidéos, pas des discussions entières
 soon: L’app iPhone arrive bientôt sur l’App Store.
 g.cmp: My Attic ou la sauvegarde iCloud ?|iCloud : pour changer d’iPhone • My Attic : pour garder, lire et chercher • Vous pouvez avoir les deux
@@ -63,7 +65,7 @@ p3: Sur votre iPhone|L’app télécharge vos discussions depuis votre Google Dr
 p4: Google Drive|My Attic demande une seule autorisation : voir et enregistrer les fichiers qu’elle a créés. Elle ne voit rien d’autre dans votre Drive. Votre adresse e-mail sert seulement à montrer quel compte est connecté. L’utilisation des informations reçues des API Google respecte les <a href="https://developers.google.com/terms/api-services-user-data-policy">Règles sur les données utilisateur des services API Google</a>, y compris les exigences d’utilisation limitée. Rien n’est vendu, partagé, utilisé pour la publicité ou pour entraîner une IA.
 p5: Supprimer|Déconnectez-vous dans les réglages de l’app et tout disparaît de l’iPhone. Vous pouvez aussi retirer l’accès dans votre <a href="https://myaccount.google.com/connections">compte Google</a>. Pour effacer la sauvegarde, supprimez le dossier « WhatsApp Archive » de votre Google Drive et la sauvegarde sur votre disque. My Attic n’a pas de comptes à elle, il n’y a donc rien d’autre à supprimer.
 p6: Discussions d’exemple|L’app iPhone peut montrer des discussions inventées, sans connexion. Elles sont déjà dans l’app.
-p7: Ce site|Pas de publicité, pas de suivi, pas de cookies à nous. Les pages sont chez Vercel qui, comme tout service de ce genre, voit des données simples comme l’adresse IP. La version web de l’app utilise Firebase de Google pour la connexion.
+p7: Ce site|Pas de publicité, pas de suivi, pas de cookies à nous. Les pages sont chez Vercel qui, comme tout service de ce genre, voit des données simples comme l’adresse IP. La version web de l’app utilise Firebase de Google pour la connexion, et cette trace est effacée aussitôt. Vos discussions vont directement de votre Google Drive à votre navigateur et y restent.
 p8: Questions|Navyansh Kothari (NavyGeeks), <a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a>. Dernière modification le 28 décembre 2026. En cas de différence, la version anglaise fait foi.
 u.title: Aide et assistance pour My Attic
 u.about: Aide pour My Attic : faire une sauvegarde sur le Mac, se connecter avec Google sur l’iPhone, photos manquantes, supprimer vos données.

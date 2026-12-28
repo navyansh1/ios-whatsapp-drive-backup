@@ -25,7 +25,7 @@ FAQ = [
         ("How long does a WhatsApp backup take?", "First time: a few hours, because everything is copied • Later: a few minutes, only what is new • Example, iPhone 15 with 56 GB: 38 minutes to copy and 4 hours to upload"),
         ("Does the backup start by itself?", "Yes, if you switch on automatic start • It begins when your iPhone and backup disk are connected to the Mac • Apple still asks for your passcode each time"),
         ("Do I need to jailbreak my iPhone?", "No • My Attic uses Apple’s own local backup, the kind Finder makes • It only reads, and never deletes anything on the iPhone"),
-        ("Does it work with WhatsApp Business, Windows or Android?", "Not yet • It works with the regular WhatsApp app on an iPhone • You need a Mac with macOS 14 or later"),
+        ("Does it work with WhatsApp Business, Windows or Android?", "Reading: yes, in the browser of any phone or computer, also Android and Windows • Making the backup: you need an iPhone and a Mac with macOS 14 or later • WhatsApp Business: not yet"),
     ]),
     ("Storage", [
         ("How do I free up WhatsApp storage on iPhone without losing photos?", "Back up, and wait until My Attic says all files were checked • Open a few old photos in My Attic to be sure • In WhatsApp: Settings, Storage and data, Manage storage • Clear photos and videos, not whole chats"),
@@ -78,7 +78,7 @@ def address(kind: str, code: str) -> str:
 
 def say(code: str, key: str) -> str:
     text = TEXTS[code][key]
-    for name, value in {"DOWNLOAD": DOWNLOAD, "ISSUES": f"{REPO}/issues", "REPO": REPO, "GUIDE": address("guide", code), "PRIVACY": address("privacy", code)}.items():
+    for name, value in {"DOWNLOAD": DOWNLOAD, "ISSUES": f"{REPO}/issues", "REPO": REPO, "GUIDE": address("guide", code), "PRIVACY": address("privacy", code), "WEB": "/app/"}.items():
         text = text.replace(f'href="{name}"', f'href="{value}"')
     return text
 
@@ -132,14 +132,14 @@ def picker(kind: str, code: str) -> str:
 def header(kind: str, code: str) -> str:
     guide, faq = parts(code, "menu")
     return f'''<header><a class="brand" href="{address("home", code)}"><img src="/app/icon-pool.png" width="60" height="60" alt="My Attic"></a>
-  <nav class="menu" aria-label="{parts(code, "nav")[0]}"><a href="{address("guide", code)}">{guide}</a><a href="{address("faq", code)}">{faq}</a><a class="glass" href="{REPO}">GitHub</a>{picker(kind, code)}</nav></header>'''
+  <nav class="menu" aria-label="{parts(code, "nav")[0]}"><a href="{address("guide", code)}">{guide}</a><a href="{address("faq", code)}">{faq}</a><a class="glass" href="/app/">{parts(code, "nav")[3]}</a><a class="glass" href="{REPO}">GitHub</a>{picker(kind, code)}</nav></header>'''
 
 
 def footer(kind: str, code: str) -> str:
     """Small on purpose. The languages are in the menu at the top of every page."""
     home, guide, faq, app, support, privacy = parts(code, "nav")
     return f'''<footer>
-  <nav aria-label="{home}"><a href="{address("guide", code)}">{guide}</a><a href="{address("faq", code)}">{faq}</a><a href="{address("support", code)}">{support}</a><a href="{address("privacy", code)}">{privacy}</a><a href="{REPO}">GitHub</a></nav>
+  <nav aria-label="{home}"><a href="/app/">{app}</a><a href="{address("guide", code)}">{guide}</a><a href="{address("faq", code)}">{faq}</a><a href="{address("support", code)}">{support}</a><a href="{address("privacy", code)}">{privacy}</a><a href="{REPO}">GitHub</a></nav>
   <p class="made"><b>{say(code, "made")} <a href="https://www.navygeeks.in/" rel="author">NavyGeeks</a></b><span>Navyansh Kothari</span></p>
   <p class="note">{say(code, "note")}</p>
 </footer>'''
@@ -180,7 +180,8 @@ def home(code: str) -> None:
     chosen, front = some(code, HOME_QUESTIONS), (HERE / "home.html").read_text(encoding="utf-8")
     themes, alts, shots = parts(code, "themes"), parts(code, "alts"), "/shots/" if code == "en" else f"/shots/{code}/"
     body = {"H1": " <br>".join(parts(code, "h1")), "LEAD": say(code, "lead"), "DOWNLOAD": f'<a class="solid" href="{DOWNLOAD}">{say(code, "download")}</a>',
-            "SECOND": f'<a class="glass" href="{APP_STORE or address("guide", code)}">{"App Store" if APP_STORE else parts(code, "menu")[0]}</a>',       # the web app is only for people with their own Google project
+            "SECOND": f'<a class="glass" href="{APP_STORE or address("guide", code)}">{"App Store" if APP_STORE else parts(code, "menu")[0]}</a>',
+            "WEBH": parts(code, "web")[0], "WEBP": bullets(parts(code, "web")[1], "ticks"), "KEEPH": parts(code, "keep")[0], "KEEPP": bullets(parts(code, "keep")[1]), "OPEN": f'<a class="solid" href="/app/">{say(code, "open")}</a>',
             "THEMES": "".join(f'<button data-theme="{name}" aria-pressed="{"true" if name == "sky" else "false"}">{label}</button>' for name, label in zip(("sky", "water", "cloud"), themes)),
             "DEMO": html.escape(say(code, "demo")), "ALT1": html.escape(alts[0]), "ALT2": html.escape(alts[1]), "ALT3": html.escape(alts[2]), "SHOTS": shots,
             "FACTS": "".join(f"<div><h2>{name}</h2>{bullets(text)}</div>" for name, text in (parts(code, f"f{n}") for n in (1, 2, 3))),

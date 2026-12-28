@@ -2,14 +2,17 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { ask, native, SITE } from './native';
+import { signIn } from './account';
+import { ask, native, offer, SITE } from './native';
 import { look } from './look';
 import { BASE } from './source';
 import { Icon } from './ui';
 import { t } from './words';
 
 /** The small sheet that is open right now. The iPhone's own bar steps aside for it. */
-export const aid = signal<'guide' | 'missing' | null>(null);
+export const aid = signal<'guide' | 'missing' | 'again' | 'save' | null>(null);
+/** Saving the web version as an app: the browser's own question where there is one, otherwise how to do it. */
+export const save = () => { if (offer.event) { offer.event.prompt(); offer.event = undefined; } else aid.value = 'save'; };
 
 const icon = () => `${BASE}icon-${look.value.icon}.png`, sky = () => `${BASE}look-${look.value.theme}-light.webp`;
 // The pictures are 320 by 262 units large. What stands still is drawn once. What moves is a layer of its own, and only its transform and
@@ -69,11 +72,17 @@ export function Guide({ end, onDone }: { end: string; onDone: () => void }) {
 export function Aid() {
   const close = () => { aid.value = null; };
   if (!aid.value) return null;
+  const [title, points] = ({
+    guide: ['How to make a backup', []],
+    missing: ['Why are some missing?', [['image', 'WhatsApp had not kept them on your iPhone when you made the backup.'], ['down', 'To add them, open them in WhatsApp, then back up again.'], ['chat', 'Their messages are still in your chats.']]],
+    again: ['Continue with Google', [['lock', 'In a browser, Google asks for this every hour.'], ['chat', 'You can read your chats without it.']]],
+    save: ['Save as an app', [['share', 'iPhone: tap Share, then “Add to Home Screen”.'], ['down', 'Other devices: open the browser menu, then “Install app”.']]],
+  } as const)[aid.value];
   return <div class="sheetback" onClick={event => { if (event.target === event.currentTarget) close(); }}>
-    <div class="sharesheet aid" role="dialog" aria-label={aid.value === 'guide' ? t('How to make a backup') : t('Why are some missing?')}>
+    <div class="sharesheet aid" role="dialog" aria-label={t(title)}>
       <button class="iconbutton shut" aria-label={t('Close')} onClick={close}><Icon name="close" size={18} /></button>
-      {aid.value === 'guide' ? <Guide end={t('Done')} onDone={close} /> : <><h2>{t('Why are some missing?')}</h2>
-        <ul>{([['phone', 'WhatsApp had not kept them on your iPhone when you made the backup.'], ['down', 'To add them, open them in WhatsApp, then back up again.'], ['chat', 'Their messages are still in your chats.']] as const).map(([name, text]) => <li key={name}><Icon name={name === 'phone' ? 'image' : name} />{t(text)}</li>)}</ul>
-        <button class="primary wide" onClick={close}>{t('Done')}</button></>}
+      {aid.value === 'guide' ? <Guide end={t('Done')} onDone={close} /> : <><h2>{t(title)}</h2>
+        <ul>{points.map(([name, text]) => <li key={name}><Icon name={name} />{t(text)}</li>)}</ul>
+        <button class="primary wide" onClick={() => { if (aid.value === 'again') void signIn(true); else close(); }}>{aid.value === 'again' ? t('Continue with Google') : t('Done')}</button></>}
     </div></div>;
 }

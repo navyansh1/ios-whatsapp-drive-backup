@@ -1,5 +1,5 @@
-import { signal } from '@preact/signals';
-import { ask, EMAIL, MAKER, native, news, ownBar, RATE, sample, SITE, SUPPORT, type Facts } from './native';
+import { effect, signal } from '@preact/signals';
+import { ask, EMAIL, MAKER, native, news, ownBar, RATE, sample, saved, SITE, SUPPORT, type Facts } from './native';
 import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -12,9 +12,9 @@ import { ShareSheet } from './share';
 import { orderFor, SizeGrid, StorageScreen } from './storage';
 import { BASE } from './source';
 import { choose, chosen, LANGUAGES, language, locale, t, type Language } from './words';
-import { connect, connected, finishSignIn, signIn, signOut } from './account';
+import { connect, connected, expired, finishSignIn, signIn, signOut } from './account';
 import { Flow } from './flow';
-import { Aid, aid, Guide, prepare, send } from './guide';
+import { Aid, aid, Guide, prepare, save, send } from './guide';
 import { PrivacyScreen } from './privacy';
 import { change, ICONS, look, MODES, THEMES } from './look';
 import './screen';
@@ -148,6 +148,7 @@ function Settings() {
         </div>
       <div class="card">
         {native && <button class="option" onClick={() => void ask('openurl', { url: RATE })}><Icon name="star" /><span>{t('Rate My Attic')}</span><Icon name="right" size={16} /></button>}
+        {!saved && <button class="option" onClick={save}><Icon name="down" /><span>{t('Save as an app')}</span><Icon name="right" size={16} /></button>}
         <button class="option" onClick={() => void write()}><Icon name="mail" /><span>{t('Send feedback')}</span><Icon name="right" size={16} /></button>
         <button class="option" onClick={() => void send()}><Icon name="share" /><span>{t('Share the app')}</span><Icon name="right" size={16} /></button>
         <a class="option" href={SITE} target="_blank" rel="noopener noreferrer"><Icon name="link" /><span>{t('Website')}</span><Icon name="right" size={16} /></a>
@@ -192,8 +193,9 @@ function Welcome() {
       <div class="deeds">{problem.value && <p class="error">{problem}</p>}
         <button class="primary wide" disabled={busy} onClick={begin}>{LOCAL || connected() ? t('Get my chats') : busy ? <><Spinner /> {t('Opening Google')}</> : t('Sign in with Google')}</button>
         {native && <button class="quiet" onClick={() => void look_around()}>{t('Look around with sample chats')}</button>}
+        {!saved && <button class="quiet" onClick={save}>{t('Save as an app')}</button>}
         <button class="tiny" onClick={() => go('/privacy')}>{t('Privacy policy')}</button></div></>}</div></section>
-    <Layer open={route.value === '/privacy'}><PrivacyScreen /></Layer></>;
+    <Layer open={route.value === '/privacy'}><PrivacyScreen /></Layer><Aid /></>;
   return <section class="screen welcome"><Flow /><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
     {p === 'starting' && <Loading label={t('Opening My Attic')} />}
     {p === 'downloading' && <><Loading label={progress.value > 0.98 ? t('Almost ready') : t('Getting your chats')} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
@@ -285,6 +287,7 @@ function ChatLayer({ chat, params, active }: { chat: Chat; params: URLSearchPara
   return <ChatScreen key={chat.id} chat={chat} at={active && at ? Number(at) : held.at} jumpId={active && id ? Number(id) : 0} initialQuery={q} find={active && find} />;
 }
 
+effect(() => { if (expired.value) { expired.value = false; aid.value = 'again'; } });
 if ('serviceWorker' in navigator && import.meta.env.PROD && !native) void navigator.serviceWorker.register(`${BASE}sw.js`);
 void (async () => {
   if (!LOCAL) await connect();

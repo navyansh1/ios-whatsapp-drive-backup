@@ -23,5 +23,9 @@ export interface Facts { lock: boolean; icon: string; version: string }
 export const SITE = 'https://myattic.navygeeks.in', MAKER = 'https://navygeeks.in', EMAIL = 'navygeeks@gmail.com';
 /** Opens the App Store right where a rating is written. */
 export const RATE = 'https://apps.apple.com/app/id6852869037?action=write-review';
+/** In a browser: is this already the saved app, and does the browser offer to save it? */
+export const saved: boolean = native || matchMedia('(display-mode: standalone)').matches || !!(navigator as any).standalone;
+export const offer: { event?: any } = {};
+if (!native) addEventListener('beforeinstallprompt', event => { event.preventDefault(); offer.event = event; });
 export const PRIVACY = `${SITE}/privacy/`;
 export const SUPPORT = `${SITE}/support/`;

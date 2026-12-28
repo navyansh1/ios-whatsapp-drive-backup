@@ -26,7 +26,7 @@ export async function start() {
     if (rev.value) {
       chats.value = await listChats();
       phase.value = 'ready';
-      void update();                     // quietly look for a newer backup
+      if (source.awake?.() !== false) void update();                     // quietly look for a newer backup
     } else {
       phase.value = 'empty';
     }
@@ -63,7 +63,7 @@ let checked = 0;
 const EVERY = 10 * 60e3;
 // An app on the Home Screen can stay open for days, so look again when it is opened from the background.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && phase.value === 'ready' && Date.now() - checked > EVERY) void update();
+  if (!document.hidden && phase.value === 'ready' && Date.now() - checked > EVERY && source.awake?.() !== false) void update();
 });
 
 /** Download the chats if Drive has a newer backup than this phone. Returns true when something changed. */
