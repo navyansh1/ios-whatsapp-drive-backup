@@ -96,8 +96,9 @@ func link(_ words: String, _ below: String, _ language: String) {
 }
 
 /// The two wide pictures. Apple shows only the middle on some devices, so the words and the first phone stay inside the safe area.
-/// No web address, no price and no other company's logo: Apple's rules for these places.
-func banner(_ name: String, _ words: String, _ language: String, height: Double, words top: Double, size most: Double, room: Double, phones: [(String, Double, Double, Double, Double)]) {
+/// No web address, no price and no logo of another app store: Apple's rules for these places.
+/// Safe areas: 1646 x 661 at 1097, 493 for the header, 2168 x 1030 at 836, 765 for search. An iPhone shows the middle 3230 of the header, with its buttons over the top corners.
+func banner(_ name: String, _ words: String, _ language: String, height: Double, words top: Double, size most: Double, room: Double, phones: [(String, Double, Double, Double, Double)], drawing: ((String) -> Void)? = nil) {
     H = height
     let wide = 3840.0
     // enlarged five times, the small picture would show the squares of its compression, so it is softened first
@@ -113,27 +114,55 @@ func banner(_ name: String, _ words: String, _ language: String, height: Double,
     let piece = CGRect(x: 0, y: sky.size.height * 0.36, width: sky.size.width, height: sky.size.width * H / wide)
     sky.draw(in: all, from: piece, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: [.interpolation: NSImageInterpolation.high.rawValue])
     for (shot, x, y, width, tilt) in phones { if let image = NSImage(contentsOf: raw.appending(path: "\(language)-\(shot).png")) { phone(image, center: x, top: y, width: width, tilt: tilt) } else { print("missing", language, shot) } }
-    let pieces = words.components(separatedBy: "*"), text = NSMutableAttributedString()
-    var size = most
+    drawing?(language)
+    // one or two lines, both in the same size
+    let lines = words.components(separatedBy: "|").map { $0.components(separatedBy: "*") }
+    var size = most, made: [NSMutableAttributedString] = []
     while size > 60 {
         let font = language == "hi" ? NSFont.systemFont(ofSize: size * 0.8, weight: .heavy) : NSFont(name: "MyAtticDisplay", size: size)!
-        text.setAttributedString(NSAttributedString())
-        for (i, piece) in pieces.enumerated() { text.append(NSAttributedString(string: piece, attributes: [.font: font, .foregroundColor: i % 2 == 1 ? bright["sky"]! : ink["sky"]!])) }
-        if text.size().width < room { break }
+        made = lines.map { pieces in
+            let text = NSMutableAttributedString()
+            for (i, piece) in pieces.enumerated() { text.append(NSAttributedString(string: piece, attributes: [.font: font, .foregroundColor: i % 2 == 1 ? bright["sky"]! : ink["sky"]!])) }
+            return text
+        }
+        if made.allSatisfy({ $0.size().width < room }) { break }
         size -= 4
     }
-    let box = text.size()
-    text.draw(at: CGPoint(x: (wide - box.width) / 2, y: H - top - box.height / 2))
+    for (i, text) in made.enumerated() { let box = text.size(); text.draw(at: CGPoint(x: (wide - box.width) / 2, y: H - top - Double(i) * size * 1.08 - box.height / 2)) }
     let folder = out.appending(path: language)
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let png = name == "header"                 // the header has to be a PNG, the search picture may be a JPEG
     try? sheet.representation(using: png ? .png : .jpeg, properties: png ? [:] : [.compressionFactor: 0.9])!.write(to: folder.appending(path: name + (png ? ".png" : ".jpg")))
 }
+/// How a backup travels: from the iPhone, through the Mac, to Google Drive. The same picture as in both apps.
+func journey(_ language: String) {
+    let g = NSGraphicsContext.current!.cgContext, dark = NSColor(srgbRed: 0.05, green: 0.08, blue: 0.16, alpha: 1), middle = 1235.0
+    func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect { CGRect(x: x, y: H - y - h, width: w, height: h) }
+    func shade(_ body: () -> Void) { g.saveGState(); g.setShadow(offset: CGSize(width: 0, height: -26), blur: 60, color: CGColor(srgbRed: 0.03, green: 0.1, blue: 0.3, alpha: 0.38)); body(); g.restoreGState() }
+    func dots(_ from: Double, _ to: Double) { let n = 4, gap = (to - from) / Double(n - 1); for i in 0..<n { NSColor.white.withAlphaComponent(0.55 + 0.15 * Double(i)).setFill(); NSBezierPath(ovalIn: box(from + gap * Double(i) - 15, middle - 15, 30, 30)).fill() } }
+    if let list = NSImage(contentsOf: raw.appending(path: "\(language)-sky-list.png")) { phone(list, center: 1075, top: middle - 330, width: 303) }
+    dots(1300, 1462)
+    // the Mac, with this app on its screen
+    let w = 760.0, h = 486.0, x = 1920 - w / 2, y = middle - 285
+    shade { dark.setFill(); NSBezierPath(roundedRect: box(x, y, w, h), xRadius: 44, yRadius: 44).fill() }
+    g.saveGState()
+    NSBezierPath(roundedRect: box(x + 22, y + 22, w - 44, h - 44), xRadius: 26, yRadius: 26).addClip()
+    NSImage(contentsOf: project.appending(path: "app/public/look-sky-light.webp"))!.draw(in: box(x, y - 40, w, w * 900 / 780))
+    g.restoreGState()
+    shade { NSGraphicsContext.current!.imageInterpolation = .high; let icon = box(1920 - 150, y + h / 2 - 150, 300, 300); NSBezierPath(roundedRect: icon, xRadius: 68, yRadius: 68).fill() }
+    g.saveGState(); let icon = box(1920 - 150, y + h / 2 - 150, 300, 300); NSBezierPath(roundedRect: icon, xRadius: 68, yRadius: 68).addClip(); NSImage(contentsOf: project.appending(path: "app/public/icon-512.png"))!.draw(in: icon); g.restoreGState()
+    shade { NSColor(srgbRed: 0.78, green: 0.82, blue: 0.88, alpha: 1).setFill(); NSBezierPath(roundedRect: box(x - 78, y + h, w + 156, 46), xRadius: 23, yRadius: 23).fill() }
+    NSColor(srgbRed: 0.62, green: 0.67, blue: 0.75, alpha: 1).setFill(); NSBezierPath(roundedRect: box(1920 - 75, y + h, 150, 16), xRadius: 8, yRadius: 8).fill()
+    dots(2378, 2540)
+    // Google's logo, unchanged and smaller than our own, as Google asks
+    shade { NSColor.white.setFill(); NSBezierPath(roundedRect: box(2765 - 165, middle - 165, 330, 330), xRadius: 78, yRadius: 78).fill() }
+    NSImage(contentsOf: here.appending(path: "google-drive.png"))!.draw(in: box(2765 - 100, middle - 100, 200, 200), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+}
 if only.first == "banners" {
     let table = try! String(contentsOf: here.appending(path: "captions.tsv"), encoding: .utf8).split(separator: "\n").map { $0.split(separator: "\t").map(String.init) }
     func caption(_ row: String, _ language: String) -> String { table.first { $0[0] == row }![table[0].firstIndex(of: language)!] }
     for language in only.count > 1 ? Array(only.dropFirst()) : Array(table[0].dropFirst(2)) { autoreleasepool {
-        banner("header", caption("sky-list", language), language, height: 1646, words: 560, size: 210, room: 1500, phones: [("sky-chat", 1250, 830, 560, -9), ("sky-media", 2590, 830, 560, 9), ("sky-list", 1920, 720, 640, 0)])
+        banner("header", caption("header", language), language, height: 1646, words: 505, size: 200, room: 1640, phones: [], drawing: journey)
         banner("search", caption("sky-list", language), language, height: 2560, words: 900, size: 300, room: 2050, phones: [("sky-chat", 1040, 1290, 800, -9), ("search", 2800, 1290, 800, 9), ("sky-list", 1920, 1120, 900, 0)])
         print("banners", language)
     } }
@@ -150,7 +179,7 @@ if only.first == "links" {
 
 let rows = try! String(contentsOf: here.appending(path: "captions.tsv"), encoding: .utf8).split(separator: "\n").map { $0.split(separator: "\t").map(String.init) }
 var number = 0, made = 0
-for row in rows.dropFirst() {
+for row in rows.dropFirst() where row[0] != "header" {
     number += 1
     for (column, language) in rows[0].enumerated().dropFirst(2) where only.isEmpty || only.contains(language) { autoreleasepool { if picture(row[0], row[1], row[column], language) { made += 1 } } }
 }
