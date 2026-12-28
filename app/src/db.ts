@@ -53,6 +53,8 @@ async function ready(rev: number) {
   return rev;
 }
 export const openArchive = () => call<number>({ op: 'open' }).then(ready);
+/** In a browser: deletes the chats kept on this device. The iPhone app does this itself. */
+export const wipeArchive = () => call<number>({ op: 'wipe' });
 /** Safari cannot pass a stream to a worker, so the worker asks for one piece at a time instead. */
 /** The iPhone app fetches, unpacks and checks the chats by itself. */
 export const installNative = (file: { id?: string; file: string }) => ask<number>('install', { id: file.id, file: file.file, sample: sample.on }).then(ready);

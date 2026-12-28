@@ -2,6 +2,7 @@
 // In a browser there are two ways. Whoever runs their own project has a lasting key, which only they can read. Everybody else gets
 // a pass from Google for one hour, for the files My Attic made in their own Drive. No server of ours is involved in either.
 import { signal } from '@preact/signals';
+import { wipeArchive } from './db';
 import { ask, native, sample } from './native';
 import { BASE, driveSource, nativeSource, NEWEST, sampleSource } from './source';
 import { useSource } from './store';
@@ -139,6 +140,7 @@ export async function signOut() {
   location.replace(BASE);
 }
 async function clear() {
+  await Promise.race([wipeArchive(), new Promise((_, no) => setTimeout(no, 5000, new Error('busy')))]).catch(() => {});
   for (const name of await caches.keys()) if (!name.startsWith('shell-')) await caches.delete(name);
   const root = await navigator.storage.getDirectory();
   for await (const name of (root as any).keys()) await root.removeEntry(name, { recursive: true }).catch(() => {});

@@ -12,6 +12,9 @@ cp ../docs/demo.mp4 dist/demo.mp4
 cp -R ../app/dist dist/app
 rm -rf dist/app/sample               # made-up chats, only for development
 
+# Fixes for the iPhone app's screens, made and signed by tools/update-screens.py
+if [[ -f ../out/screens/current.json ]]; then cp -R ../out/screens dist/screens; fi
+
 # Google sign-in is answered on this same address, through the owner's own Firebase project.
 SETTINGS="$HOME/Library/Application Support/WA Backup/settings.json"
 PROJECT="${FIREBASE_PROJECT:-$(plutil -extract firebase_project raw "$SETTINGS" 2>/dev/null)}"

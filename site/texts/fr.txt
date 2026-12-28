@@ -3,6 +3,7 @@ about: Sauvegardez WhatsApp de l’iPhone sur Google Drive sans iCloud. App Mac 
 h1: Sauvegarde WhatsApp|avec Google Drive
 lead: Toutes vos discussions, photos et vidéos dans votre propre Google Drive. Sans iCloud. À lire partout, même hors ligne.
 download: Télécharger pour Mac
+signin: Se connecter
 open: Ouvrir My Attic
 themes: Ciel bleu|Eau claire|Pastel
 demo: My Attic en 29 secondes : sauvegarder WhatsApp de l’iPhone sur Google Drive, puis chercher discussions, photos et documents
@@ -61,7 +62,7 @@ p.about: Ce que My Attic fait de vos discussions WhatsApp : elles restent sur vo
 p.h1: Confidentialité
 p1: En bref|My Attic ne collecte rien. Vos discussions restent sur votre disque, dans votre Google Drive et sur votre iPhone. NavyGeeks, qui crée My Attic, ne les reçoit jamais.
 p2: Sur votre Mac|L’app Mac fait une sauvegarde normale de votre iPhone, la garde chiffrée sur le disque de votre choix et envoie les fichiers directement dans votre Google Drive. Les mots de passe restent dans le trousseau du Mac.
-p3: Sur votre iPhone|L’app télécharge vos discussions depuis votre Google Drive et les garde sur l’iPhone, avec les photos et vidéos que vous avez ouvertes. Vous pouvez la verrouiller avec Face ID. Si vous vous déconnectez, tout est effacé de l’iPhone et l’app n’a plus accès à votre Google Drive.
+p3: Sur votre iPhone|L’app télécharge vos discussions depuis votre Google Drive et les garde sur l’iPhone, avec les photos et vidéos que vous avez ouvertes. Vous pouvez la verrouiller avec Face ID. Si vous vous déconnectez, tout est effacé de l’iPhone et l’app n’a plus accès à votre Google Drive. De temps en temps, l’app demande à notre site s’il y a de petites corrections pour ses écrans. Elle n’envoie rien sur vous.
 p4: Google Drive|My Attic demande une seule autorisation : voir et enregistrer les fichiers qu’elle a créés. Elle ne voit rien d’autre dans votre Drive. Votre adresse e-mail sert seulement à montrer quel compte est connecté. L’utilisation des informations reçues des API Google respecte les <a href="https://developers.google.com/terms/api-services-user-data-policy">Règles sur les données utilisateur des services API Google</a>, y compris les exigences d’utilisation limitée. Rien n’est vendu, partagé, utilisé pour la publicité ou pour entraîner une IA.
 p5: Supprimer|Déconnectez-vous dans les réglages de l’app et tout disparaît de l’iPhone. Vous pouvez aussi retirer l’accès dans votre <a href="https://myaccount.google.com/connections">compte Google</a>. Pour effacer la sauvegarde, supprimez le dossier « WhatsApp Archive » de votre Google Drive et la sauvegarde sur votre disque. My Attic n’a pas de comptes à elle, il n’y a donc rien d’autre à supprimer.
 p6: Discussions d’exemple|L’app iPhone peut montrer des discussions inventées, sans connexion. Elles sont déjà dans l’app.

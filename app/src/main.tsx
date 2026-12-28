@@ -103,7 +103,7 @@ function Starred() {
 
 function Settings() {
   const [used, setUsed] = useState<number | null>(null);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(''), [told, tellIt] = useState('');
   const [facts, setFacts] = useState<Facts | null>(null);
   const measure = () => (native ? ask<number>('usage').then(setUsed) : navigator.storage?.estimate?.().then(e => setUsed(e.usage ?? 0)));
   useEffect(() => { if (native) void ask<Facts>('facts').then(setFacts); }, []);
@@ -134,13 +134,13 @@ function Settings() {
         <button class="option" onClick={() => go('/storage')}><Icon name="disk" /><span>{t('Storage by chat')}</span><Icon name="right" size={16} /></button>
         <div class="option"><Icon name="document" /><span>{t('Backup number')}</span><small>{rev}</small></div>
         <div class="option"><Icon name="image" /><span>{t('Stored on this phone')}</span><small>{used == null ? <Spinner /> : bytes(used)}</small></div></div>
-      <div class="card">
-        <button class="option" disabled={updating.value} onClick={async () => setNote(await update() ? t('Updated to the newest backup.') : problem.value || t('You already have the newest backup.'))}>{updating.value ? <Spinner size={22} /> : <Icon name="down" />}<span>{updating.value ? (progress.value ? t('Getting new messages, {0}%', Math.round(progress.value * 100)) : t('Checking…')) : t('Check for a newer backup')}</span></button>
-        <button class="option" onClick={async () => { await (native ? ask('clearmedia') : caches.delete('media')); await measure(); setNote(t('Opened photos and videos were removed from this phone. They are still in your backup.')); }}><Icon name="close" /><span>{t('Free up space on this phone')}</span></button></div>
+      {!(native && sample.on) && <div class="card">
+        <button class="option" disabled={updating.value} onClick={async () => { tellIt(''); const changed = await update(); tellIt(changed ? t('New messages added') : problem.value || t('Up to date')); }}>{updating.value ? <Spinner size={22} /> : <Icon name="down" />}
+          <span>{t('Update chats')}<em>{updating.value ? (progress.value ? t('Getting new messages, {0}%', Math.round(progress.value * 100)) : t('Checking…')) : told || t('Brings in the newest backup from your Mac')}</em></span></button></div>}
       {facts && <div class="card"><button class="option" role="switch" aria-checked={facts.lock} onClick={async () => { const lock = await ask<boolean>('lock', { on: !facts.lock }); setFacts({ ...facts, lock }); }}>
         <Icon name="lock" /><span>{t('Lock with Face ID')}</span><i class={`switch ${facts.lock ? 'on' : ''}`} /></button></div>}
       {native && sample.on && <div class="card"><button class="option" onClick={() => void signOut()}><Icon name="close" /><span>{t('Leave the sample chats')}</span></button></div>}
-      {!LOCAL && !(native && sample.on) && <div class="card"><button class="option" onClick={() => { if (confirm(native ? t('Sign out and delete all chats, photos and videos from this iPhone? Your backup in Google Drive stays safe.') : t('Remove all chats, photos and videos from this phone? Your backup in Google Drive stays safe.'))) void signOut(); }}><Icon name="person" /><span>{native ? t('Sign out and delete everything here') : t('Sign out and clear this phone')}</span></button></div>}
+      {!LOCAL && !(native && sample.on) && <div class="card"><button class="option danger" onClick={() => { aid.value = 'bye'; }}><Icon name="person" /><span>{native ? t('Sign out and delete everything here') : t('Sign out and clear this phone')}</span></button></div>}
       <div class="card">
         <button class="option" onClick={() => { aid.value = 'guide'; }}><Icon name="help" /><span>{t('How to make a backup')}</span><Icon name="right" size={16} /></button>
         <a class="option" href={SUPPORT} target="_blank" rel="noopener noreferrer"><Icon name="chat" /><span>{t('Help and support')}</span><Icon name="right" size={16} /></a>
@@ -183,22 +183,22 @@ function Welcome() {
   // Lets anyone look around before they have an archive of their own.
   const look_around = async () => { sample.set(true); problem.value = ''; await connect(); await update(); };
   if (p === 'empty') return <><section class="screen welcome first"><Flow /><div class="stage" key={step}>
-    {step === 'language' && <><div class="head"><img class="logo small" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" /><h1>{t('Choose your language')}</h1></div>
+    {step === 'language' && <><div class="head"><img class="logo small" src={`${BASE}logo-${look.value.icon}.webp`} alt="My Attic" /><h1>{t('Choose your language')}</h1></div>
       <div class="languages">{[...LANGUAGES].sort((a, b) => Number(b[0] === language) - Number(a[0] === language)).map(([key, name]) =>
         <button key={key} lang={key} class={key === language ? 'on' : ''} onClick={() => { void choose(key, key !== language); if (key === language) turn(after()); }}>{name}{key === language && <Icon name="check" size={18} />}</button>)}</div></>}
     {step === 'guide' && <><button class="skip" onClick={guided}>{t('Skip')}</button><Guide end={t('Start')} onDone={guided} /></>}
     {step === 'in' && <><button class="iconbutton tongue left" aria-label={t('How to make a backup')} onClick={() => turn('guide')}><Icon name="help" /></button>
       <button class="iconbutton tongue" aria-label={t('Language')} onClick={() => turn('language')}><Icon name="globe" /></button>
-      <div class="head"><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" /><p>{t('Sign in to read your chats')}</p></div>
+      <div class="head"><img class="logo" src={`${BASE}logo-${look.value.icon}.webp`} alt="My Attic" /><p>{t('Sign in to read your chats')}</p></div>
       <div class="deeds">{problem.value && <p class="error">{problem}</p>}
         <button class="primary wide" disabled={busy} onClick={begin}>{LOCAL || connected() ? t('Get my chats') : busy ? <><Spinner /> {t('Opening Google')}</> : t('Sign in with Google')}</button>
         {native && <button class="quiet" onClick={() => void look_around()}>{t('Look around with sample chats')}</button>}
         {!saved && <button class="quiet" onClick={save}>{t('Save as an app')}</button>}
         <button class="tiny" onClick={() => go('/privacy')}>{t('Privacy policy')}</button></div></>}</div></section>
     <Layer open={route.value === '/privacy'}><PrivacyScreen /></Layer><Aid /></>;
-  return <section class="screen welcome"><Flow /><img class="logo" src={`${BASE}icon-${look.value.icon}.png`} alt="My Attic" />
-    {p === 'starting' && <Loading label={t('Opening My Attic')} />}
-    {p === 'downloading' && <><Loading label={progress.value > 0.98 ? t('Almost ready') : t('Getting your chats')} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></>}
+  return <section class="screen welcome loadup"><Flow /><img class="logo" src={`${BASE}logo-${look.value.icon}.webp`} alt="My Attic" />
+    {p === 'starting' && <div class="lower"><Loading label={t('Opening My Attic')} /></div>}
+    {p === 'downloading' && <div class="lower"><Loading label={progress.value > 0.98 ? t('Almost ready') : t('Getting your chats')} part={progress.value > 0.98 ? undefined : progress.value} /><div class="progress"><span style={{ width: `${progress.value * 100}%` }} /></div></div>}
     {p === 'failed' && <><p class="error">{problem}</p><button class="primary" onClick={() => location.reload()}>{t('Try again')}</button></>}
   </section>;
 }
@@ -299,3 +299,5 @@ void (async () => {
   await start();
 })();
 render(<App />, document.getElementById('app')!);
+// Tells the iPhone app that these screens work. Without this word it goes back to the ones it came with.
+if (native) requestAnimationFrame(() => setTimeout(() => void ask('ready').catch(() => {}), 300));

@@ -124,7 +124,7 @@ actor Drive {
     #if DEBUG
     /// For tests: "slow-<file>" is one of the sample videos, sent the way Drive sends it on a weak connection.
     private static func slow(_ id: String, _ range: ClosedRange<Int>?) -> AsyncThrowingStream<Part, Error>? {
-        guard id.hasPrefix("slow-"), let all = try? Data(contentsOf: Files.web.appending(path: "sample/media/" + id.dropFirst(5))) else { return nil }
+        guard id.hasPrefix("slow-"), let all = try? Data(contentsOf: Updates.own.appending(path: "sample/media/" + id.dropFirst(5))) else { return nil }
         let speed = max(20, UserDefaults.standard.integer(forKey: "speed"))      // kilobytes a second
         NSLog("SCREENS drive asked for %@", range.map { "\($0.lowerBound)-\($0.upperBound)" } ?? "all")
         return AsyncThrowingStream { flow in

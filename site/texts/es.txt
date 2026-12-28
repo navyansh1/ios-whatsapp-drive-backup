@@ -3,6 +3,7 @@ about: Guarda WhatsApp del iPhone en Google Drive sin iCloud. App gratuita y de 
 h1: Copia de WhatsApp|en Google Drive
 lead: Todos tus chats, fotos y vídeos en tu propio Google Drive. Sin iCloud. Léelos donde quieras, incluso sin internet.
 download: Descargar para Mac
+signin: Iniciar sesión
 open: Abrir My Attic
 themes: Cielo azul|Agua clara|Pastel
 demo: My Attic en 29 segundos: copia WhatsApp del iPhone a Google Drive y busca en chats, fotos y documentos
@@ -61,7 +62,7 @@ p.about: Qué hace My Attic con tus chats de WhatsApp: se quedan en tus disposit
 p.h1: Privacidad
 p1: En resumen|My Attic no recoge nada. Tus chats se quedan en tu disco, en tu Google Drive y en tu iPhone. NavyGeeks, que hace My Attic, nunca los recibe.
 p2: En tu Mac|La app para Mac hace una copia normal de tu iPhone, la guarda cifrada en el disco que elijas y envía los archivos directamente a tu Google Drive. Las contraseñas se quedan en el Llavero del Mac.
-p3: En tu iPhone|La app descarga tus chats de tu Google Drive y los guarda en el iPhone, junto con las fotos y vídeos que abras. Puedes bloquearla con Face ID. Si cierras sesión, todo se borra del iPhone y la app ya no puede entrar en tu Google Drive.
+p3: En tu iPhone|La app descarga tus chats de tu Google Drive y los guarda en el iPhone, junto con las fotos y vídeos que abras. Puedes bloquearla con Face ID. Si cierras sesión, todo se borra del iPhone y la app ya no puede entrar en tu Google Drive. De vez en cuando, la app pregunta a nuestra web si hay pequeños arreglos para sus pantallas. No envía nada sobre ti.
 p4: Google Drive|My Attic pide un solo permiso: ver y guardar los archivos que ha creado. No puede ver nada más en tu Drive. La app usa tu correo solo para mostrar qué cuenta está conectada. El uso de la información de las API de Google cumple la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Datos de Usuario de los Servicios de API de Google</a>, incluidos los requisitos de uso limitado. Nada se vende, se comparte, se usa para anuncios ni para entrenar IA.
 p5: Borrar|Cierra sesión en los ajustes de la app y todo desaparece del iPhone. También puedes quitar el acceso en tu <a href="https://myaccount.google.com/connections">cuenta de Google</a>. Para borrar la copia, elimina la carpeta «WhatsApp Archive» de tu Google Drive y la copia de tu disco. My Attic no tiene cuentas propias, así que no hay nada más que borrar.
 p6: Chats de ejemplo|La app para iPhone puede mostrar chats inventados, sin iniciar sesión. Vienen dentro de la app.

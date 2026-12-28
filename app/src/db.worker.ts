@@ -3,6 +3,7 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
 type Request =
   | { id: number; op: 'open' }
+  | { id: number; op: 'wipe' }
   | { id: number; op: 'install'; rev: number; feed: MessagePort }
   | { id: number; op: 'query'; sql: string; bind?: unknown[] };
 
@@ -54,8 +55,20 @@ async function install(rev: number, feed: MessagePort): Promise<number> {
   return opened;
 }
 
+/** Everything goes. The files can only be deleted once the database has let go of them. */
+async function wipe(): Promise<number> {
+  const p = await getPool();
+  db?.close();
+  db = null;
+  await p.wipeFiles();
+  await p.removeVfs();
+  pool = null;
+  return 0;
+}
+
 async function handle(message: Request) {
   if (message.op === 'open') return open();
+  if (message.op === 'wipe') return wipe();
   if (message.op === 'install') return install(message.rev, message.feed);
   if (!db) throw new Error('No archive on this phone yet.');
   return db.exec({ sql: message.sql, bind: message.bind?.length ? message.bind : undefined,

@@ -69,7 +69,7 @@ struct Cover: View {
         }
         .ignoresSafeArea()
         .overlay {
-            Image(uiImage: picture("icon-\(UIApplication.shared.alternateIconName ?? "pool").png"))
+            Image(uiImage: picture("logo-\(UIApplication.shared.alternateIconName ?? "pool").webp"))
                 .resizable().frame(width: 136, height: 136).clipShape(RoundedRectangle(cornerRadius: 31, style: .continuous))
                 .shadow(color: .black.opacity(0.28), radius: 26, y: 16).offset(y: -46).accessibilityLabel(Text(verbatim: "My Attic"))
         }

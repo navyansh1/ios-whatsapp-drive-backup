@@ -276,13 +276,16 @@ PRIVACY
 The full privacy policy is inside the app, under Settings. We run no server for this app and collect nothing. Chats go directly from the user's Google Drive to the iPhone.
 
 EXTERNAL SERVICES
-Google sign-in and the Google Drive API, with the user's own account. Nothing else: no analytics, no ads, no payments, no AI.
+Google sign-in and the Google Drive API, with the user's own account. Our website, only to look for small fixes to the app's own screens (see SCREEN FIXES). No analytics, no ads, no payments, no AI.
+
+SCREEN FIXES
+The screens are HTML, CSS and JavaScript files inside the app, shown by WebKit, and they work offline. For small corrections the app can download a newer edition of these same files from https://myattic.navygeeks.in/screens/, as section 3.3.1(B) of the Developer Program License Agreement allows. An edition is only accepted with our digital signature. It never changes the purpose of the app, never adds features that were not reviewed, and never contains native code. No such edition exists at the time of this submission.
 
 REGIONS
 The app works the same everywhere, in eight languages. It is not in a regulated industry.
 
 NATIVE PARTS
-SwiftUI app with the iPhone's own Liquid Glass tab bar, an SQLite database with full-text search on the device, Face ID, Keychain, share sheet, Quick Look and alternate icons. All screens are inside the app; nothing is loaded from a website.
+SwiftUI app with the iPhone's own Liquid Glass tab bar, an SQLite database with full-text search on the device, Face ID, Keychain, share sheet, Quick Look and alternate icons. The app is complete without any download of screens.
 
 NAMES
 The app name says what the app opens: the user's own WhatsApp ("WA") backup, kept in their own Google Drive. Google Drive is written in full, and the description names its owner. One picture shows the unchanged Drive logo, as Google's brand rules for Drive apps allow. The app is not affiliated with WhatsApp, Meta or Google, and says so. The app itself is called My Attic."""

@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { signIn } from './account';
+import { signIn, signOut } from './account';
 import { ask, native, offer, SITE } from './native';
 import { look } from './look';
 import { BASE } from './source';
@@ -10,11 +10,11 @@ import { Icon } from './ui';
 import { t } from './words';
 
 /** The small sheet that is open right now. The iPhone's own bar steps aside for it. */
-export const aid = signal<'guide' | 'missing' | 'again' | 'save' | null>(null);
+export const aid = signal<'guide' | 'missing' | 'again' | 'save' | 'bye' | null>(null);
 /** Saving the web version as an app: the browser's own question where there is one, otherwise how to do it. */
 export const save = () => { if (offer.event) { offer.event.prompt(); offer.event = undefined; } else aid.value = 'save'; };
 
-const icon = () => `${BASE}icon-${look.value.icon}.png`, sky = () => `${BASE}look-${look.value.theme}-light.webp`;
+const icon = () => `${BASE}logo-${look.value.icon}.webp`, sky = () => `${BASE}look-${look.value.theme}-light.webp`;
 // The pictures are 320 by 262 units large. What stands still is drawn once. What moves is a layer of its own, and only its transform and
 // opacity change, so the graphics chip does all the moving.
 const Art = ({ children, class: name = '' }: { children: ComponentChildren; class?: string }) => <svg class={`art ${name}`} viewBox="0 0 320 262" aria-hidden="true">{children}</svg>;
@@ -72,6 +72,10 @@ export function Guide({ end, onDone }: { end: string; onDone: () => void }) {
 export function Aid() {
   const close = () => { aid.value = null; };
   if (!aid.value) return null;
+  if (aid.value === 'bye') return <div class="sheetback middle" onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <div class="asking" role="alertdialog" aria-label={t('Sign out?')}><h2>{t('Sign out?')}</h2>
+      <ul><li>{native ? t('Chats, photos and videos leave this iPhone.') : t('Chats, photos and videos leave this phone.')}</li><li>{t('Your backup in Google Drive stays safe.')}</li></ul>
+      <button class="primary wide red" onClick={() => void signOut()}>{t('Sign out and delete')}</button><button class="quiet" onClick={close}>{t('Cancel')}</button></div></div>;
   const [title, points] = ({
     guide: ['How to make a backup', []],
     missing: ['Why are some missing?', [['image', 'WhatsApp had not kept them on your iPhone when you made the backup.'], ['down', 'To add them, open them in WhatsApp, then back up again.'], ['chat', 'Their messages are still in your chats.']]],

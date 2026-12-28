@@ -180,7 +180,7 @@ def home(code: str) -> None:
     chosen, front = some(code, HOME_QUESTIONS), (HERE / "home.html").read_text(encoding="utf-8")
     themes, alts, shots = parts(code, "themes"), parts(code, "alts"), "/shots/" if code == "en" else f"/shots/{code}/"
     body = {"H1": " <br>".join(parts(code, "h1")), "LEAD": say(code, "lead"), "DOWNLOAD": f'<a class="solid" href="{DOWNLOAD}">{say(code, "download")}</a>',
-            "SECOND": f'<a class="glass" href="{APP_STORE or address("guide", code)}">{"App Store" if APP_STORE else parts(code, "menu")[0]}</a>',
+            "SECOND": (f'<a class="glass" href="{APP_STORE}">App Store</a>' if APP_STORE else "") + f'<a class="glass" href="/app/">{say(code, "signin")}</a>',
             "WEBH": parts(code, "web")[0], "WEBP": bullets(parts(code, "web")[1], "ticks"), "KEEPH": parts(code, "keep")[0], "KEEPP": bullets(parts(code, "keep")[1]), "OPEN": f'<a class="solid" href="/app/">{say(code, "open")}</a>',
             "THEMES": "".join(f'<button data-theme="{name}" aria-pressed="{"true" if name == "sky" else "false"}">{label}</button>' for name, label in zip(("sky", "water", "cloud"), themes)),
             "DEMO": html.escape(say(code, "demo")), "ALT1": html.escape(alts[0]), "ALT2": html.escape(alts[1]), "ALT3": html.escape(alts[2]), "SHOTS": shots,

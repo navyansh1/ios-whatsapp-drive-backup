@@ -3,6 +3,7 @@ about: iPhone’daki WhatsApp’ı iCloud olmadan Google Drive’a yedekleyin. �
 h1: WhatsApp yedeği|Google Drive’da
 lead: Tüm sohbet, fotoğraf ve videolarınız kendi Google Drive’ınızda. iCloud yok. Her yerde okuyun, internetsiz de.
 download: Mac için indir
+signin: Giriş yap
 open: My Attic’i aç
 themes: Mavi gökyüzü|Berrak su|Pastel
 demo: 29 saniyede My Attic: iPhone’daki WhatsApp’ı Google Drive’a yedekleyin; sohbet, fotoğraf ve belgelerde arayın
@@ -61,7 +62,7 @@ p.about: My Attic WhatsApp sohbetlerinizle ne yapar: cihazlarınızda ve kendi G
 p.h1: Gizlilik
 p1: Kısaca|My Attic hiçbir şey toplamaz. Sohbetleriniz diskinizde, Google Drive’ınızda ve iPhone’unuzda kalır. My Attic’i yapan NavyGeeks onları hiç görmez.
 p2: Mac’inizde|Mac uygulaması iPhone’unuzun normal bir yedeğini alır, seçtiğiniz diskte şifreli saklar ve dosyaları doğrudan Google Drive’ınıza gönderir. Parolalar Mac’in Anahtar Zinciri’nde kalır.
-p3: iPhone’unuzda|Uygulama sohbetlerinizi Google Drive’ınızdan indirir ve açtığınız fotoğraf ve videolarla birlikte iPhone’da saklar. Face ID ile kilitleyebilirsiniz. Çıkış yapınca her şey iPhone’dan silinir ve uygulama artık Google Drive’ınıza giremez.
+p3: iPhone’unuzda|Uygulama sohbetlerinizi Google Drive’ınızdan indirir ve açtığınız fotoğraf ve videolarla birlikte iPhone’da saklar. Face ID ile kilitleyebilirsiniz. Çıkış yapınca her şey iPhone’dan silinir ve uygulama artık Google Drive’ınıza giremez. Uygulama arada bir web sitemize ekranları için küçük düzeltmeler olup olmadığını sorar. Sizinle ilgili hiçbir şey göndermez.
 p4: Google Drive|My Attic tek izin ister: kendi oluşturduğu dosyaları görmek ve kaydetmek. Drive’ınızdaki başka hiçbir şeyi göremez. E-posta adresiniz yalnızca hangi hesabın bağlı olduğunu göstermek için kullanılır. Google API’lerinden alınan bilgilerin kullanımı, Sınırlı Kullanım koşulları dahil <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a>’na uyar. Hiçbir şey satılmaz, paylaşılmaz, reklam veya yapay zekâ eğitimi için kullanılmaz.
 p5: Silme|Uygulamanın ayarlarından çıkış yapın, iPhone’daki her şey silinir. Erişimi <a href="https://myaccount.google.com/connections">Google hesabınızdan</a> da kapatabilirsiniz. Yedeği silmek için Google Drive’ınızdaki “WhatsApp Archive” klasörünü ve diskinizdeki yedeği silin. My Attic’in kendi hesapları yok, silinecek başka bir şey de yok.
 p6: Örnek sohbetler|iPhone uygulaması giriş yapmadan uydurma sohbetler gösterebilir. Bunlar uygulamanın içindedir.

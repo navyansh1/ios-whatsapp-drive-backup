@@ -9,7 +9,9 @@ import WebKit
 @MainActor final class Files: NSObject, WKURLSchemeHandler {
     static let shared = Files()
     nonisolated static let keep = 12_000_000, keepClip = 1_500_000, limit = 400_000_000
-    static let web = Bundle.main.bundleURL.appending(path: "web")
+    /// The screens in use: the ones the app came with, or a newer edition of them. The sample chats always come with the app.
+    nonisolated(unsafe) static var web = Updates.choose()
+    nonisolated static func place(_ path: String) -> URL { (path.hasPrefix("sample/") ? Updates.own : web).appending(path: path) }
     nonisolated static let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "media")
     nonisolated static let packs = Archive.folder.appending(path: "previews")
     private var running: [ObjectIdentifier: Task<Void, Never>] = [:]
@@ -39,8 +41,8 @@ import WebKit
         } else if parts.count >= 3, parts[1] == "pack" {
             try await send(task, try await fetched(parts[2], into: Self.packs), "application/octet-stream", range)
         } else {
-            let path = parts.dropFirst().joined(separator: "/").removingPercentEncoding ?? "", file = Self.web.appending(path: path.isEmpty ? "index.html" : path)
-            guard file.standardizedFileURL.path.hasPrefix(Self.web.standardizedFileURL.path), FileManager.default.fileExists(atPath: file.path) else { throw Problem(404, "Not found") }
+            let path = parts.dropFirst().joined(separator: "/").removingPercentEncoding ?? "", file = Self.place(path.isEmpty ? "index.html" : path)
+            guard [Self.web, Updates.own].contains(where: { file.standardizedFileURL.path.hasPrefix($0.standardizedFileURL.path + "/") }), FileManager.default.fileExists(atPath: file.path) else { throw Problem(404, "Not found") }
             try await send(task, file, Self.type(of: file.pathExtension), range)
         }
     }

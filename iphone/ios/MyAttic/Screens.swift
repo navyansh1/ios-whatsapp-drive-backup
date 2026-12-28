@@ -1,4 +1,4 @@
-// Shows the app's own screens, which are files inside this app. Nothing is loaded from a website.
+// Shows the app's own screens, which are files on this iPhone: the ones inside the app, or a newer signed edition of them (see Updates.swift).
 import SwiftUI
 import WebKit
 
@@ -52,6 +52,7 @@ struct Screens: UIViewRepresentable {
         let stage = Stage(view), bridge = context.coordinator
         stage.picked = { [weak bridge] at in bridge?.tell(["tab": at]) }
         bridge.stage = stage
+        bridge.watch()
         return stage
     }
     func updateUIView(_ view: Stage, context: Context) {}

@@ -9,6 +9,7 @@ import WebKit
     weak var stage: Stage?
     private var previewed: URL?
     private var sharing: Task<Void, Never>?
+    private var awake = false, looked = false
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, let ask = message.body as? [String: Any], let name = ask["op"] as? String else { return (nil, "Unknown request") }
@@ -31,7 +32,7 @@ import WebKit
         case "index": return String(decoding: try await Drive.shared.index(), as: UTF8.self)
         case "install":
             let packed: URL
-            if ask["sample"] as? Bool == true { packed = Files.web.appending(path: "sample/" + text("file")) } else {
+            if ask["sample"] as? Bool == true { packed = Files.place("sample/" + text("file")) } else {
                 packed = try await Drive.shared.download(text("id"), progress: { part in Task { @MainActor in self.tell(["progress": part]) } })
             }
             let sample = ask["sample"] as? Bool == true
@@ -66,7 +67,6 @@ import WebKit
             guard let url = URL(string: text("url")), ["https", "http", "mailto"].contains(url.scheme) else { return false }
             return await UIApplication.shared.open(url)
         case "usage": return await Task.detached { Archive.size(of: Archive.folder) + Archive.size(of: Files.cache) }.value
-        case "clearmedia": try? FileManager.default.removeItem(at: Files.cache); return true
         case "icon":
             let wanted = text("name") == "pool" ? nil : text("name")
             if UIApplication.shared.alternateIconName != wanted { try await UIApplication.shared.setAlternateIconName(wanted) }
@@ -88,8 +88,24 @@ import WebKit
             UserDefaults.standard.set(text("theme"), forKey: "theme")          // for the unlock page, which is not one of the screens
             view?.window?.overrideUserInterfaceStyle = text("mode") == "dark" ? .dark : text("mode") == "light" ? .light : .unspecified
             return true
+        case "ready":
+            awake = true
+            Updates.work()
+            if !looked { looked = true; Task { try? await Task.sleep(for: .seconds(4)); _ = try? await Updates.look(now: Files.web) } }
+            return true
         case "touch": UISelectionFeedbackGenerator().selectionChanged(); return true
         default: throw Problem(0, "Unknown request")
+        }
+    }
+    /// Newer screens that do not come up are dropped, and the ones that came with the app take over.
+    func watch() {
+        guard Files.web != Updates.own else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(12))
+            guard !awake, UIApplication.shared.applicationState == .active else { return }
+            Updates.drop(Updates.number(in: Files.web))
+            Files.web = Updates.own
+            view?.reload()
         }
     }
     /// Sends news to the screens, such as how far a download is.
@@ -113,8 +129,8 @@ import WebKit
             from = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
             try data.write(to: from)
         } else {
-            from = Files.web.appending(path: ask["path"] as? String ?? "")
-            guard from.standardizedFileURL.path.hasPrefix(Files.web.standardizedFileURL.path) else { throw Problem(404, "Not found") }
+            from = Files.place(ask["path"] as? String ?? "")
+            guard [Files.web, Updates.own].contains(where: { from.standardizedFileURL.path.hasPrefix($0.standardizedFileURL.path + "/") }) else { throw Problem(404, "Not found") }
         }
         try Task.checkCancellation()
         let place = FileManager.default.temporaryDirectory.appending(path: "shared"), name = (ask["name"] as? String ?? "File").replacingOccurrences(of: "/", with: " ")
